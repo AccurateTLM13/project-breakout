@@ -1,0 +1,50 @@
+{
+  "chromium": "160.0.8195.19",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "errors": [],
+  "results": [
+    "ELIMINATION / POINT 1\nPOINT LOST\nRAPTORS\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n7\nVega\n0\n1\n26\nBanks\n0\n1\n40\nCruz\n1\n1\n4\nFrost\n1\n1\n24\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n2\n0\n53\nPace\n2\n0\n47\nStone\n0\n1\n13\nWest\n1\n0\n6\nMoss\n0\n1\n17\nNext breakout\nBalanced\nNEXT POINT\nREPLAY POINT\nMAIN MENU",
+    "ELIMINATION / POINT 2\nPOINT WON\nRAPTORS\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n20\nVega\n1\n2\n35\nBanks\n2\n1\n66\nCruz\n3\n1\n10\nFrost\n1\n1\n33\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n2\n1\n63\nPace\n2\n1\n50\nStone\n0\n2\n14\nWest\n2\n1\n12\nMoss\n0\n2\n28\nNext breakout\nSnake pressure\nNEXT POINT\nREPLAY POINT\nMAIN MENU",
+    "ELIMINATION / FULL TIME\nVICTORY\nRAPTORS\n2\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n33\nVega\n3\n2\n48\nBanks\n3\n1\n77\nCruz\n5\n1\n17\nFrost\n1\n1\n43\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n2\n2\n75\nPace\n2\n2\n56\nStone\n0\n3\n42\nWest\n2\n2\n13\nMoss\n0\n3\n59\n+140 XP   /   00:47 PLAYED   /   0% ACCURACY\nSTANDINGS\nREPLAY POINT\nMAIN MENU"
+  ],
+  "file": "dist/index.html",
+  "pointerLock": true,
+  "performance": {
+    "graphics": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "drawArea": "760x428",
+    "frames": 411,
+    "wallMs": 46081.49999999999,
+    "meanFps": 8.918980501936787,
+    "p50FrameMs": 116.59999999999854,
+    "p95FrameMs": 133.40000000000146,
+    "peakDrawCalls": 88,
+    "peakTriangles": 114550
+  },
+  "heap": {
+    "usedSize": 13638920,
+    "totalSize": 18665472,
+    "embedderHeapUsedSize": 8179664,
+    "backingStorageSize": 47036696
+  },
+  "resultsAfterRestart": [
+    {
+      "a": 0,
+      "b": 1,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "a": 2,
+      "b": 3,
+      "score": [
+        1,
+        2
+      ]
+    }
+  ]
+}

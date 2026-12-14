@@ -1,0 +1,574 @@
+import { useEffect, useRef, useState } from 'react'
+import { RefreshCcw } from 'lucide-react'
+import { Arena } from '../arena/Arena'
+import { applyResult, CupResolution, reward, type Save } from '../sim/career'
+import { DT, FIELD, FIRE_MODE_LABELS, MARKERS, ROUTES, TEAM, VARIANTS, wrap, type MatchSpec } from '../sim/content'
+import { keyLabel } from '../sim/controls'
+import { Match } from '../sim/match'
+import { Input } from '../input'
+import { sound } from '../sound'
+import { Action, Guide, Overlay, SettingsPanel, Title, useNavigation } from './Menu'
+import {
+  HUD,
+  Result,
+  TAG_POOL,
+  clock,
+  createFastHud,
+  type Back,
+  type BoardSide,
+  type FastHud,
+  type HudSnap,
+  type ResultSnap,
+} from './Hud'
+import { PointTape } from '../sim/replay'
+import { Replay } from './Replay'
+import './play.css'
+
+type Layer = '' | 'pause' | 'quit' | 'settings' | 'guide' | 'point' | 'final' | 'error' | 'replay'
+interface Props {
+  save: Save
+  update: (s: Save) => void
+  spec: MatchSpec
+  exit: (page: Back) => void
+}
+export function Play({ save, update, spec, exit }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const arena = useRef<Arena | undefined>(undefined),
+    input = useRef<Input | undefined>(undefined)
+  const [game] = useState(() => new Match({ ...spec }))
+  const [tape] = useState(() => (game.practice || game.range ? null : new PointTape(spec)))
+  const [layer, setLayer] = useState<Layer>(''),
+    layerRef = useRef<Layer>('')
+  const [plan, setPlan] = useState(spec.routes.join() === ROUTES[spec.plan].join() ? spec.plan : 4)
+  const view = useRef(0)
+  const [snap, setSnap] = useState<HudSnap | null>(null)
+  const [result, setResult] = useState<ResultSnap | null>(null)
+  const snapSig = useRef('')
+  const [cup] = useState(() => CupResolution.schedule(save, game))
+  const fastRef = useRef<FastHud | null>(null)
+  if (!fastRef.current) fastRef.current = createFastHud()
+  const saved = useRef(save)
+  saved.current = save
+  function show(m: Layer) {
+    layerRef.current = m
+    setLayer(m)
+    input.current?.reset()
+    if (m && document.pointerLockElement) document.exitPointerLock()
+    if (!m && !spec.watch && game.players[game.control].alive) input.current?.capture()
+    sound.mode(!!m && !['final', 'point', 'replay'].includes(m))
+  }
+  function next() {
+    game.setRoutes(plan === 4 ? spec.routes : [...ROUTES[plan]])
+    tape?.reset()
+    game.prepare()
+    view.current = 0
+    arena.current?.reset()
+    show('')
+  }
+  function cycle(delta: number) {
+    const list = game.players.filter((p) => p.alive && (spec.watch || !p.side)).map((p) => p.id)
+    if (spec.watch) list.push(10)
+    if (!list.length) return
+    const index = list.indexOf(view.current)
+    view.current = list[index === -1 ? 0 : wrap(index + delta, list.length)]
+  }
+  function takeover() {
+    if (game.takeover(view.current)) {
+      input.current?.capture()
+    }
+  }
+  function rangeMarkerStep(delta: number) {
+    if (!game.range) return
+    game.setMarker(game.players[0].gear.marker + delta)
+  }
+  function rangeReset() {
+    if (!game.range) return
+    game.resetRange()
+    arena.current?.reset()
+  }
+  function back() {
+    if (layer === 'pause') show('')
+    else if (layer === 'replay') show(game.phase === 'final' ? 'final' : 'point')
+    else if (layer === 'point') next()
+    else if (layer === 'final' || layer === 'error') exit(spec.mode === 'cup' ? 'cup' : 'home')
+    else if (layer) show('pause')
+  }
+  useNavigation(layer, back, () => {
+    if (layer === 'pause' || layer === 'settings') show('guide')
+  })
+  function boardSides(): BoardSide[] {
+    return [0, 1].map((side) => ({
+      team: side ? game.spec.away : game.spec.home,
+      name: TEAM[side ? game.spec.away : game.spec.home],
+      score: game.score[side],
+      rows: game.players
+        .filter((p) => p.side === side)
+        .map((p) => ({
+          id: p.id,
+          name: p.athlete.name,
+          alive: p.alive,
+          tags: game.stats[p.id].tags,
+          outs: game.stats[p.id].outs,
+          shots: game.stats[p.id].shots,
+          hl: p.id === game.control,
+        })),
+    }))
+  }
+  function buildSnap(boardOpen: boolean): HudSnap {
+    const overhead = view.current === 10,
+      viewId = overhead ? 0 : view.current
+    const actor = game.players[game.control],
+      p = game.players[viewId],
+      t = game.seconds,
+      spec = game.spec,
+      ready = game.phase === 'ready'
+    const watching = spec.watch || !actor.alive
+    const tagged = !spec.watch && !actor.alive && t - actor.outTime < 1.2
+    const hit = !spec.watch && game.lastTag >= 0 && t - game.lastTag < 0.32
+    const b = saved.current.settings.binds
+    const canTakeover =
+      !spec.watch &&
+      !game.practice &&
+      !game.range &&
+      !actor.alive &&
+      !overhead &&
+      p.side === 0 &&
+      p.alive
+    return {
+      focus: p.focus,
+      showPause: !document.pointerLockElement,
+      ready,
+      count: Math.max(1, Math.ceil(game.countdown)),
+      countKey: Math.ceil(game.countdown),
+      countText: spec.watch
+        ? 'Broadcast'
+        : game.practice
+          ? 'Tag the moving targets'
+          : `Your route: ${game.field[spec.routes[0]].name}`,
+      go: !ready && !game.range && t < 0.76,
+      fieldName: [FIELD[spec.field], spec.variant && VARIANTS[spec.variant].name].filter(Boolean).join(' / '),
+      practice: game.practice,
+      range: game.range,
+      rangeHits: game.rangeHits,
+      rangeShots: game.stats[0].shots,
+      rangeDist: game.lastRangeDist,
+      rangeMarker: MARKERS[game.players[0].gear.marker].name,
+      bannerClock: clock(Math.ceil(game.remaining)),
+      bannerPoint: game.number,
+      bannerTags: game.stats[game.control].tags,
+      bannerTeams: [0, 1].map((side) => ({
+        team: side ? spec.away : spec.home,
+        name: TEAM[side ? spec.away : spec.home],
+        score: game.score[side],
+        live: game.live[side],
+      })),
+      hit,
+      tagged,
+      hitBy: game.players[actor.taggedBy]?.athlete.name ?? null,
+      feed: game.feed
+        .filter((e) => t - e.at < 4.2)
+        .map((e) => ({
+          key: `${e.out}-${e.at}`,
+          byName: game.players[e.by].athlete.name,
+          bySide: game.players[e.by].side,
+          outName: game.players[e.out].athlete.name,
+          outSide: game.players[e.out].side,
+        })),
+      radio: game.radio
+        .filter((r) => t - r.at < 3.25)
+        .map((r, i) => ({ key: `${r.at}-${i}`, speaker: r.speaker, message: r.message })),
+      watching,
+      canTakeover,
+      takeoverKey: keyLabel(b.takeover),
+      fireModeKey: keyLabel(b.fireMode),
+      controlledName: !spec.watch && actor.alive && game.control !== 0 ? actor.athlete.name : null,
+      viewedName: overhead ? 'Field view' : p.athlete.name,
+      tip: !watching && !ready && !game.range && t < 6 && !game.stats[game.control].shots,
+      tipText: `${keyLabel(b.sprint)} Sprint / ${keyLabel(b.leanLeft)} ${keyLabel(b.leanRight)} Snap / ${keyLabel(b.fireMode)} Fire mode / ${keyLabel(b.callMark)} Call lane`,
+      overhead,
+      board: boardOpen && !game.practice && !game.range ? boardSides() : null,
+    }
+  }
+  function buildResult(): ResultSnap {
+    const g = game,
+      final = g.phase === 'final',
+      cup = g.spec.mode === 'cup',
+      watching = g.spec.watch
+    const outcome = watching
+      ? `${TEAM[g.winner ? g.spec.away : 0]} ${final ? 'win' : 'score'}`
+      : final
+        ? g.winner === 0
+          ? 'Victory'
+          : 'Defeat'
+        : g.winner === 0
+          ? 'Point won'
+          : 'Point lost'
+    const stat = g.stats[0]
+    return {
+      final,
+      cup,
+      watching,
+      practice: g.practice,
+      over: g.practice ? 'Practice' : `${g.reason} / ${final ? 'Full time' : `Point ${g.number}`}`,
+      title: g.practice ? 'Drill complete' : outcome,
+      board: g.practice ? null : boardSides(),
+      tags: stat.tags,
+      shots: stat.shots,
+      accuracy: stat.shots ? Math.round((stat.tags * 100) / stat.shots) : 0,
+      rewardXp: reward(g.outcome(), 0),
+      duration: clock(g.duration),
+    }
+  }
+  function writeFast() {
+    const f = fastRef.current
+    if (!f) return
+    const overhead = view.current === 10,
+      viewId = overhead ? 0 : view.current
+    const p = game.players[viewId]
+    if (!p) return
+    const tags = arena.current?.tags ?? []
+    for (let i = 0; i < TAG_POOL; i++) {
+      const node = f.tags[i]
+      if (!node) continue
+      const tag = tags[i]
+      if (!tag) {
+        if (node.style.display !== 'none') node.style.display = 'none'
+        continue
+      }
+      const text = overhead
+        ? game.phase === 'ready' || game.seconds < 1 || tag.id < 0
+          ? ''
+          : String(game.players[tag.id]?.athlete.number ?? '')
+        : tag.text
+      const cls = `field-label side-${tag.side}${overhead ? ' aerial' : ''}`
+      if (node.className !== cls) node.className = cls
+      const span = f.tagText[i]
+      if (span && span.textContent !== text) span.textContent = text
+      const left = `${tag.x}%`,
+        top = `${tag.y}%`
+      if (node.style.left !== left) node.style.left = left
+      if (node.style.top !== top) node.style.top = top
+      if (node.style.display !== 'flex') node.style.display = 'flex'
+    }
+    const text = (el: HTMLElement | null, v: string) => {
+      if (el && el.textContent !== v) el.textContent = v
+    }
+    const width = (el: HTMLElement | null, v: string) => {
+      if (el && el.style.width !== v) el.style.width = v
+    }
+    if (f.incoming) {
+      const o = !overhead && p.danger > 0.4 ? String(p.danger * 0.65) : '0'
+      if (f.incoming.style.opacity !== o) f.incoming.style.opacity = o
+    }
+    if (f.cross) {
+      const gap = Math.round(4 + p.scatter * 615 + p.stroke * 5)
+      f.cross.style.setProperty('--gap', gap + 'px')
+      f.cross.dataset.busy = String(!p.balls || p.needsPump || !!p.reload || !!(p.marker.pump && p.cooldown))
+    }
+    text(f.pose, p.pose)
+    text(f.hand, p.hand === 1 ? 'RH' : 'LH')
+    width(f.stamina, `${100 * p.stamina}%`)
+    text(f.marker, MARKERS[p.gear.marker].name)
+    text(f.fireMode, p.marker.pump ? 'Pump' : FIRE_MODE_LABELS[p.fireMode])
+    text(f.balls, String(p.balls))
+    if (f.balls) {
+      const c = p.balls <= Math.min(23, p.capacity * .2) ? 'low' : ''
+      if (f.balls.className !== c) f.balls.className = c
+    }
+    text(f.loader, ` / ${p.capacity}`)
+    f.pods.forEach((el, i) => {
+      if (el) {
+        el.style.display = p.limit ? 'none' : ''
+        const v = String(i < p.pods)
+        if (el.dataset.full !== v) el.dataset.full = v
+      }
+    })
+    text(
+      f.podsText,
+      game.practice || game.range ? 'Unlimited' : p.limit ? VARIANTS[game.spec.variant].name : `${p.pods} pods`,
+    )
+    if (f.reloadBox) {
+      const b = saved.current.settings.binds
+      const cycling = !!p.marker.pump && !!p.cooldown
+      const prompt = p.reload
+        ? 'Reloading'
+        : !p.balls
+          ? p.pods
+            ? `${keyLabel(b.reload)} / X   Reload`
+            : 'Out of paint'
+          : cycling
+            ? 'Cycling'
+            : p.needsPump
+              ? `Pump  ·  ${keyLabel(b.pump)} / Middle click / D-pad right`
+              : p.marker.pump && p.triggerDown
+                ? 'Release fire'
+                : ''
+      const showR = !!prompt && ((!game.spec.watch && p.id === game.control) || !!p.reload || cycling)
+      const d = showR ? 'block' : 'none'
+      if (f.reloadBox.style.display !== d) f.reloadBox.style.display = d
+      if (showR) {
+        text(f.reloadText, prompt)
+        if (f.reloadMeter) {
+          const md = p.reload || cycling ? 'block' : 'none'
+          if (f.reloadMeter.style.display !== md) f.reloadMeter.style.display = md
+        }
+        if (cycling) width(f.reloadBar, `${100 * (1 - p.cooldown / p.marker.interval)}%`)
+        else if (p.reload) width(f.reloadBar, `${100 * (1 - p.reload / p.loader.seconds)}%`)
+      }
+    }
+  }
+  useEffect(() => {
+    if (layer !== 'point' || !spec.watch) return
+    const timer = window.setTimeout(next, 4300)
+    return () => clearTimeout(timer)
+  }, [layer])
+  useEffect(() => {
+    const surface = canvas.current!,
+      controller = new Input(surface)
+    input.current = controller
+    let frame = 0,
+      prev = 0,
+      accumulator = 0,
+      total = 0,
+      lastHud = -1,
+      soundAt = 4,
+      locked = false
+    const pause = () => {
+      if (!layerRef.current) show('pause')
+    }
+    const lock = () => {
+      const now = document.pointerLockElement === surface
+      if (locked && !now && game.players[game.control].alive && !spec.watch) pause()
+      locked = now
+    }
+    const stop = (e: Event) => {
+      e.preventDefault()
+      show('error')
+    }
+    window.addEventListener('blur', pause)
+    document.addEventListener('pointerlockchange', lock)
+    surface.addEventListener('webglcontextlost', stop)
+    sound.mode(false)
+    if (!spec.watch) controller.capture()
+    const tick = (now: number) => {
+      if (!arena.current) {
+        try {
+          arena.current = new Arena(surface, game, saved.current.settings)
+        } catch (error) {
+          console.error(error)
+          show('error')
+          return
+        }
+      }
+      const world = arena.current
+      const dt = prev ? Math.min(0.15, (now - prev) * 0.001) : 0
+      prev = now
+      frame = requestAnimationFrame(tick)
+      if (layerRef.current) {
+        controller.reset()
+        return
+      }
+      // Simulate the other fixture during this one. A single save at the whistle
+      // includes both scores even when the results screen is dismissed immediately.
+      if (cup && !cup.done) cup.step(game.phase === 'ready' ? 1.5 : .7)
+      const actor = game.players[game.control]
+      controller.allowCapture = !spec.watch && actor.alive
+      controller.poll()
+      const keys = controller.tapped
+      if (keys.has('Escape') || keys.has('KeyP')) {
+        pause()
+        return
+      }
+      const s = saved.current.settings
+      if (game.range) {
+        if (keys.has('BracketLeft')) {
+          game.setMarker(game.players[0].gear.marker - 1)
+          keys.delete('BracketLeft')
+        }
+        if (keys.has('BracketRight')) {
+          game.setMarker(game.players[0].gear.marker + 1)
+          keys.delete('BracketRight')
+        }
+        if (keys.has('KeyN')) {
+          game.resetRange()
+          world.reset()
+          keys.delete('KeyN')
+        }
+      }
+      if (spec.watch || !actor.alive) {
+        const takeKey = s.binds.takeover
+        if (!spec.watch && !game.practice && !game.range && (keys.has(takeKey) || controller.padTapped.has('Space'))) {
+          if (game.takeover(view.current)) {
+            controller.capture()
+            keys.delete(takeKey)
+            keys.delete('Space')
+            controller.padTapped.delete('Space')
+          }
+        }
+        if (keys.has('ArrowLeft')) cycle(-1)
+        if (keys.has('ArrowRight') || keys.has('PadRight') || (spec.watch && keys.has('Space'))) cycle(1)
+        keys.delete('ArrowLeft')
+        keys.delete('ArrowRight')
+        keys.delete('PadRight')
+        keys.delete('Space')
+        const current = game.players[view.current]
+        if (current && !current.alive && game.seconds - current.outTime > 1.12) cycle(1)
+      }
+      const overhead = view.current === 10,
+        id = overhead ? 0 : view.current
+      total += dt
+      accumulator += dt
+      if (game.phase === 'ready' && game.countdown > 2.8 && soundAt < 2) soundAt = 4
+      while (accumulator >= DT) {
+        const currentActor = game.players[game.control]
+        const fresh = currentActor.alive
+        game.step(controller.sample(s, DT))
+        tape?.record(game)
+        accumulator -= DT
+        if (fresh && !currentActor.alive && document.pointerLockElement) document.exitPointerLock()
+        const beat = Math.ceil(game.countdown)
+        if (!game.range && beat !== soundAt) {
+          soundAt = beat
+          sound.horn(!beat)
+        }
+        for (const event of game.effects) {
+          if (event.kind === 'paint') world.impact(event.hit, game.seconds)
+          sound.effect(event, game.players, game.players[id].eye, game.players[id].yaw, id, game.field)
+        }
+        if (game.phase === 'point' || game.phase === 'final') {
+          sound.point(game.winner === 0 || game.practice)
+          setResult(buildResult())
+          show(game.phase)
+          if (game.phase === 'final' && !game.practice && !spec.watch) {
+            const applied = applyResult(saved.current, game)
+            if (cup && !cup.done) cup.step(Infinity)
+            update(cup ? cup.finish(applied) : applied)
+          }
+          accumulator = 0
+          break
+        }
+      }
+      world.draw(game, s, id, overhead, dt, total, game.phase === 'live' && game.ticks ? accumulator / DT : 1)
+      writeFast()
+      if (total - lastHud > 0.024) {
+        lastHud = total
+        const next = buildSnap(!!controller.boardFor(s))
+        const sig = JSON.stringify(next)
+        if (sig !== snapSig.current) {
+          snapSig.current = sig
+          setSnap(next)
+        }
+        surface.dataset.phase = game.phase
+        surface.dataset.time = String(game.seconds)
+        surface.dataset.build = String(world.buildMs)
+        surface.dataset.calls = String(world.calls)
+        surface.dataset.triangles = String(world.triangles)
+      }
+    }
+    frame = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('blur', pause)
+      document.removeEventListener('pointerlockchange', lock)
+      surface.removeEventListener('webglcontextlost', stop)
+      if (document.pointerLockElement === surface) document.exitPointerLock()
+      controller.destroy()
+      arena.current?.dispose()
+      arena.current = undefined
+      sound.mode(true)
+    }
+  }, [game, spec, update])
+  const leave = () => exit(spec.mode === 'cup' ? 'cup' : 'home')
+  return (
+    <div className="match-root">
+      <canvas ref={canvas} aria-label="First person speedball arena" />
+      {!snap && (
+        <div className="loading">
+          <RefreshCcw />
+          Entering {FIELD[spec.field]}
+        </div>
+      )}
+      {!layer && snap && (
+        <HUD
+          snap={snap}
+          fast={fastRef.current!}
+          commit={writeFast}
+          cycle={cycle}
+          takeover={takeover}
+          rangeMarkerStep={rangeMarkerStep}
+          rangeReset={rangeReset}
+          pause={() => show('pause')}
+        />
+      )}
+      {layer === 'replay' && tape && arena.current ? (
+        <Replay tape={tape} arena={arena.current} settings={save.settings} close={back} point={game.number} />
+      ) : layer === 'point' || layer === 'final' ? (
+        result && <Result snap={result} leave={exit} next={next} plan={plan} setPlan={setPlan}
+          replay={tape ? () => show('replay') : undefined} />
+      ) : (
+        layer && (
+          <Overlay close={back} wide={layer === 'guide'}>
+            {layer === 'settings' ? (
+              <SettingsPanel
+                close={back}
+                value={save.settings}
+                update={(settings) => update({ ...save, settings })}
+                help={() => show('guide')}
+              />
+            ) : layer === 'guide' ? (
+              <Guide
+                close={back}
+                value={save.settings}
+                update={(settings) => update({ ...save, settings })}
+              />
+            ) : layer === 'pause' ? (
+              <div className="pause-options stack">
+                <Title over={game.range ? 'Target practice' : FIELD[spec.field]}>Paused</Title>
+                <Action primary onClick={() => show('')}>
+                  Resume
+                </Action>
+                <button className="text-button" data-nav onClick={() => show('guide')}>
+                  Controls
+                </button>
+                <button className="text-button" data-nav onClick={() => show('settings')}>
+                  Settings
+                </button>
+                <button
+                  className="text-button"
+                  data-nav
+                  onClick={() => (game.range ? leave() : show('quit'))}
+                >
+                  {game.range ? 'Leave range' : 'Leave match'}
+                </button>
+              </div>
+            ) : layer === 'error' ? (
+              <>
+                <Title over="Renderer">Field offline</Title>
+                <p className="copy">
+                  WebGL 2 is unavailable. Enable hardware acceleration or restart the game to restore the
+                  graphics context.
+                </p>
+                <Action primary onClick={leave}>
+                  Back
+                </Action>
+              </>
+            ) : (
+              <>
+                <Title over="Confirm">Leave match?</Title>
+                <p className="copy">This match will not count toward your record.</p>
+                <div className="flex items-center gap-5">
+                  <Action primary onClick={back}>
+                    Stay
+                  </Action>
+                  <button className="text-button" data-nav onClick={leave}>
+                    Leave
+                  </button>
+                </div>
+              </>
+            )}
+          </Overlay>
+        )
+      )}
+    </div>
+  )
+}

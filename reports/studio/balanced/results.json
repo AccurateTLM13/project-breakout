@@ -1,0 +1,46 @@
+{
+  "sha256": "29a6ee8f8557aa3d0df23e9b8f97087770ada3792c79f5d0dba47bc164ad9de6",
+  "errors": [],
+  "audio": {
+    "state": "running",
+    "peak": 0.013686656020581722
+  },
+  "observations": [
+    {
+      "name": "timberline",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "2.7666666666666666",
+      "build": "661",
+      "calls": "58",
+      "triangles": "88060",
+      "kit": "RELAY P\n160 / 160\nUNLIMITED"
+    },
+    {
+      "name": "switchyard",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "2.783333333333333",
+      "build": "178",
+      "calls": "76",
+      "triangles": "104746",
+      "kit": "MERIDIAN P\n10 / 10\nPUMP 10"
+    },
+    {
+      "name": "high-desert",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "2.6166666666666667",
+      "build": "147",
+      "calls": "65",
+      "triangles": "91292",
+      "kit": "VECTOR 10\n3 / 30\nLIMITED 30"
+    }
+  ]
+}

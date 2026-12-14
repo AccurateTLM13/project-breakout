@@ -1,0 +1,92 @@
+{
+  "sha256": "dc779dbfb7bd8de96696d49e74b644d6de6d8be899634a45736565ea6a51d99a",
+  "gear": {
+    "marker": 8,
+    "hopper": 0,
+    "color": 0,
+    "hand": 1,
+    "fireMode": "auto"
+  },
+  "views": [
+    {
+      "name": "loadout",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180"
+    },
+    {
+      "name": "reverse",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180"
+    },
+    {
+      "name": "pulse",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180"
+    },
+    {
+      "name": "mini",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180"
+    },
+    {
+      "name": "range",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1.2166666666666666",
+      "build": "652",
+      "calls": "106",
+      "triangles": "125820"
+    },
+    {
+      "name": "focus",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1.9333333333333333",
+      "build": "652",
+      "calls": "105",
+      "triangles": "125684"
+    },
+    {
+      "name": "left",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "2.7333333333333334",
+      "build": "652",
+      "calls": "106",
+      "triangles": "125820"
+    },
+    {
+      "name": "restored",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "5.3",
+      "build": "652",
+      "calls": "106",
+      "triangles": "125820"
+    },
+    {
+      "name": "match",
+      "error": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "0.6166666666666667",
+      "build": "71",
+      "calls": "173",
+      "triangles": "400880"
+    }
+  ],
+  "errors": []
+}

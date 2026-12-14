@@ -1,0 +1,42 @@
+{
+  "sha256": "9099dd90094fa13451c68cdb9f25e49f05c6ca3ab81ab3b1238ffd8ae161db4e",
+  "errors": [],
+  "observations": [
+    {
+      "name": "timberline",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1.1666666666666667",
+      "build": "487",
+      "calls": "126",
+      "triangles": "194284",
+      "kit": "RELAY P\n160 / 160\nUNLIMITED"
+    },
+    {
+      "name": "switchyard",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1",
+      "build": "122",
+      "calls": "202",
+      "triangles": "243654",
+      "kit": "MERIDIAN P\n10 / 10\nPUMP 10"
+    },
+    {
+      "name": "high-desert",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1.0833333333333333",
+      "build": "134",
+      "calls": "195",
+      "triangles": "234932",
+      "kit": "VECTOR 10\n30 / 30\nLIMITED 30"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "sha256": "29a6ee8f8557aa3d0df23e9b8f97087770ada3792c79f5d0dba47bc164ad9de6",
+  "errors": [],
+  "audio": {
+    "state": "running",
+    "peak": 0.02367185801267624
+  },
+  "observations": [
+    {
+      "name": "timberline",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1.3666666666666667",
+      "build": "1797",
+      "calls": "106",
+      "triangles": "223736",
+      "kit": "RELAY P\n160 / 160\nUNLIMITED"
+    },
+    {
+      "name": "switchyard",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1.2333333333333334",
+      "build": "226",
+      "calls": "182",
+      "triangles": "392338",
+      "kit": "MERIDIAN P\n10 / 10\nPUMP 10"
+    },
+    {
+      "name": "high-desert",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "error": 0,
+      "engine": "three.js r180",
+      "phase": "live",
+      "time": "1.1166666666666667",
+      "build": "224",
+      "calls": "142",
+      "triangles": "301056",
+      "kit": "VECTOR 10\n18 / 30\nLIMITED 30"
+    }
+  ]
+}

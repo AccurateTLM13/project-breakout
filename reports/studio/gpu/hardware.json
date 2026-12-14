@@ -1,0 +1,65 @@
+{
+  "edge": "159.0.4402.55",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "file": "dist/index.html",
+  "sha256": "29a6ee8f8557aa3d0df23e9b8f97087770ada3792c79f5d0dba47bc164ad9de6",
+  "seed": 8244,
+  "errors": [],
+  "samples": [
+    {
+      "mode": "High",
+      "width": 1920,
+      "height": 1080,
+      "buildMs": 714,
+      "frames": 937,
+      "elapsedMs": 6507,
+      "meanFps": 144,
+      "p50Ms": 6.9,
+      "p95Ms": 7.1,
+      "worstMs": 7.2,
+      "worstAtMs": 3326,
+      "calls": 161,
+      "triangles": 372360,
+      "phase": "live",
+      "simSeconds": 6.8
+    },
+    {
+      "mode": "Balanced",
+      "width": 1920,
+      "height": 1080,
+      "buildMs": 729,
+      "frames": 937,
+      "elapsedMs": 6507,
+      "meanFps": 144,
+      "p50Ms": 6.9,
+      "p95Ms": 7,
+      "worstMs": 7.2,
+      "worstAtMs": 1667,
+      "calls": 91,
+      "triangles": 150136,
+      "phase": "live",
+      "simSeconds": 6.733333333333333
+    },
+    {
+      "mode": "Performance",
+      "width": 1120,
+      "height": 630,
+      "buildMs": 629,
+      "frames": 937,
+      "elapsedMs": 6507,
+      "meanFps": 144,
+      "p50Ms": 6.9,
+      "p95Ms": 7,
+      "worstMs": 7.4,
+      "worstAtMs": 3230,
+      "calls": 86,
+      "triangles": 147216,
+      "phase": "live",
+      "simSeconds": 6.75
+    }
+  ],
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

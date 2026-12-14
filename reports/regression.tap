@@ -1,0 +1,80 @@
+TAP version 13
+# Subtest: continuous paint flight, gravity and drag, including a sub-tick hit and a miss
+ok 1 - continuous paint flight, gravity and drag, including a sub-tick hit and a miss
+  ---
+  duration_ms: 5.028134
+  ...
+# Subtest: can and wedge occlusion use their actual profile, not a bounding box
+ok 2 - can and wedge occlusion use their actual profile, not a bounding box
+  ---
+  duration_ms: 0.231665
+  ...
+# Subtest: cover blocks sprint and lean; movement and stance transitions remain bounded
+ok 3 - cover blocks sprint and lean; movement and stance transitions remain bounded
+  ---
+  duration_ms: 13.148547
+  ...
+# Subtest: all layouts and breakout destinations have traversable routes for either side
+ok 4 - all layouts and breakout destinations have traversable routes for either side
+  ---
+  duration_ms: 144.297566
+  ...
+# Subtest: a slide at the Split Peak home corner cannot wedge into an adjacent can
+ok 5 - a slide at the Split Peak home corner cannot wedge into an adjacent can
+  ---
+  duration_ms: 0.673008
+  ...
+# Subtest: no contacts through opaque cover; calls order real movements
+ok 6 - no contacts through opaque cover; calls order real movements
+  ---
+  duration_ms: 49.791419
+  ...
+# Subtest: cadence, empty, reload completion, kit and hand state
+ok 7 - cadence, empty, reload completion, kit and hand state
+  ---
+  duration_ms: 24.679798
+  ...
+# Subtest: live gate, buzzer, timeout tiebreak, and match termination
+ok 8 - live gate, buzzer, timeout tiebreak, and match termination
+  ---
+  duration_ms: 15.622417
+  ...
+# Subtest: same seed replays, both teams score actions, take cover and communicate
+ok 9 - same seed replays, both teams score actions, take cover and communicate
+  ---
+  duration_ms: 1073.599303
+  ...
+# Subtest: play and serialize a complete season; practice and viewing cannot earn XP
+ok 10 - play and serialize a complete season; practice and viewing cannot earn XP
+  ---
+  duration_ms: 1782.804016
+  ...
+# Subtest: one clean hit, including friendly paint, changes live count only once
+ok 11 - one clean hit, including friendly paint, changes live count only once
+  ---
+  duration_ms: 1.448769
+  ...
+# Subtest: track expires behind a bunker; observing a team through a closed lane is impossible
+ok 12 - track expires behind a bunker; observing a team through a closed lane is impossible
+  ---
+  duration_ms: 5.993788
+  ...
+# Subtest: practice clock has a terminal result even if all moving targets are ignored
+ok 13 - practice clock has a terminal result even if all moving targets are ignored
+  ---
+  duration_ms: 330.461334
+  ...
+# Subtest: scaled radial stick deadzone is symmetric, continuous and normalized
+ok 14 - scaled radial stick deadzone is symmetric, continuous and normalized
+  ---
+  duration_ms: 0.261451
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4012.572735

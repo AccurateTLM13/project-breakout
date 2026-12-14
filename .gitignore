@@ -1,0 +1,10 @@
+node_modules/
+dist/
+public/downloads/
+out/
+.cache/
+*.log
+*.tsbuildinfo
+playwright-report/
+__pycache__/
+*.pyc

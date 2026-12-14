@@ -1,0 +1,15 @@
+{
+  "frames": 274,
+  "poses": [
+    "Sprint",
+    "Slide",
+    "Crouch",
+    "Stand",
+    "Dive"
+  ],
+  "contacts": 116,
+  "maxDrift": 7.473660473822363e-7,
+  "minAnkle": 0.099,
+  "maxLift": 0.23499940789879267,
+  "badMatrices": 0
+}

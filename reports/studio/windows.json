@@ -1,0 +1,13 @@
+{
+  "name": "Project Breakout",
+  "platform": "win32",
+  "version": "1.0.0",
+  "engine": "45.7.0",
+  "packaged": true,
+  "games": 1,
+  "replay": true,
+  "balls": "9",
+  "lock": true,
+  "isolated": true,
+  "errors": []
+}

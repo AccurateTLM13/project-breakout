@@ -1,0 +1,17 @@
+PROJECT BREAKOUT  /  1.0.0
+
+Extract the entire ZIP, then open Breakout.exe in the Breakout directory.
+Keep the runtime files and resources next to it. No installer, account or
+network is required. This is an unsigned x64 build. Windows and RTX hardware
+acceptance testing is still outstanding. See the source bundle for reports.
+
+Choose Quick Match, then Start Match. Use C in the menu to open Controls.
+WASD move, mouse look, left click shoot, right click focus, Q/E snap,
+F swap hand, R reload, Shift sprint, C crouch/slide, Space dive.
+G calls a lane. 1 pushes, 2 holds. Esc or P pauses. F11 fullscreen.
+One tag means out, even from a teammate. Clear the opposition or reach
+their center start buzzer. You can watch a teammate after elimination.
+
+If input or drawing stutters, try Settings > Rendering > Performance.
+Profiles save to local application data. There is no automatic update.
+See LICENSE, LICENSES.chromium.html and THIRD_PARTY.txt for notices.
