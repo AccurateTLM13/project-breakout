@@ -1,0 +1,9 @@
+name = "breakout-alpha"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist-alpha"
+
+# Replace with the id returned by: npx wrangler d1 create breakout-alpha
+[[d1_databases]]
+binding = "DB"
+database_name = "breakout-alpha"
+database_id = "REPLACE_WITH_DATABASE_ID"

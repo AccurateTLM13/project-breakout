@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCcw } from 'lucide-react'
 import { Arena } from '../arena/Arena'
+import { track, trackError, trackPerf } from '../alpha/telemetry'
+import { FeedbackPanel } from '../alpha/FeedbackPanel'
 import { applyResult, CupResolution, reward, type Save } from '../sim/career'
 import { recordDaily } from '../sim/daily'
 import { loadDaily, saveDaily } from './dailyStore'
@@ -26,7 +28,7 @@ import { PointTape } from '../sim/replay'
 import { Replay } from './Replay'
 import './play.css'
 
-type Layer = '' | 'pause' | 'quit' | 'settings' | 'guide' | 'point' | 'final' | 'error' | 'replay'
+type Layer = '' | 'pause' | 'quit' | 'settings' | 'guide' | 'point' | 'final' | 'error' | 'replay' | 'feedback'
 interface Props {
   save: Save
   update: (s: Save) => void
@@ -51,7 +53,26 @@ export function Play({ save, update, spec, exit }: Props) {
   if (!fastRef.current) fastRef.current = createFastHud()
   const saved = useRef(save)
   saved.current = save
+  const tracked = useRef(false)
+  useEffect(() => {
+    if (tracked.current) return
+    tracked.current = true
+    track('match_start', {
+      mode: spec.mode,
+      field: FIELD[spec.field],
+      away: TEAM[spec.away],
+      variant: spec.variant ? VARIANTS[spec.variant].name : 'standard',
+      difficulty: spec.skill,
+      race: spec.race,
+      seed: spec.seed,
+      daily: spec.daily ?? '',
+      watch: spec.watch,
+      practice: game.practice,
+      range: game.range,
+    })
+  }, [game, spec])
   function show(m: Layer) {
+    if (m === 'replay') track('replay_open', { point: game.number, camera: view.current })
     layerRef.current = m
     setLayer(m)
     input.current?.reset()
@@ -338,7 +359,9 @@ export function Play({ save, update, spec, exit }: Props) {
       total = 0,
       lastHud = -1,
       soundAt = 4,
-      locked = false
+      locked = false,
+      perfAt = 30,
+      frameTimes: number[] = []
     const pause = () => {
       if (!layerRef.current) show('pause')
     }
@@ -349,6 +372,7 @@ export function Play({ save, update, spec, exit }: Props) {
     }
     const stop = (e: Event) => {
       e.preventDefault()
+      trackError(new Error('WebGL context lost'), 'play')
       show('error')
     }
     window.addEventListener('blur', pause)
@@ -370,6 +394,24 @@ export function Play({ save, update, spec, exit }: Props) {
       const dt = prev ? Math.min(0.15, (now - prev) * 0.001) : 0
       prev = now
       frame = requestAnimationFrame(tick)
+      if (dt > 0 && !layerRef.current) {
+        frameTimes.push(dt * 1000)
+        if (frameTimes.length > 240) frameTimes.shift()
+      }
+      if (!layerRef.current && total >= perfAt && frameTimes.length > 20) {
+        perfAt = total + 30
+        const sorted = [...frameTimes].sort((a, b) => a - b)
+        const avg = sorted.reduce((sum, value) => sum + value, 0) / sorted.length
+        trackPerf({
+          fps: Math.round(1000 / avg),
+          p50: Math.round(sorted[Math.floor(sorted.length * 0.5)] * 10) / 10,
+          p95: Math.round(sorted[Math.floor(sorted.length * 0.95)] * 10) / 10,
+          drawCalls: world.calls,
+          triangles: world.triangles,
+          buildMs: Math.round(world.buildMs),
+          mode: spec.mode,
+        })
+      }
       if (layerRef.current) {
         controller.reset()
         return
@@ -443,24 +485,60 @@ export function Play({ save, update, spec, exit }: Props) {
         }
         if (game.phase === 'point' || game.phase === 'final') {
           sound.point(game.winner === 0 || game.practice)
+          const outcome = game.outcome()
+          if (!game.practice && !game.range) {
+            track('point_end', {
+              point: game.number,
+              winner: outcome.winner,
+              score: `${outcome.score[0]}-${outcome.score[1]}`,
+              tags: outcome.stats[0].tags,
+              shots: outcome.stats[0].shots,
+              duration: Math.round(game.seconds * 10) / 10,
+              reason: game.reason,
+            })
+          }
           setResult(buildResult())
           show(game.phase)
           if (game.phase === 'final' && !game.practice && !spec.watch) {
+            if (!game.range) {
+              track('match_end', {
+                mode: spec.mode,
+                result: outcome.winner === 0 ? 'win' : 'loss',
+                score: `${outcome.score[0]}-${outcome.score[1]}`,
+                tags: outcome.stats[0].tags,
+                shots: outcome.stats[0].shots,
+                points: game.number,
+                duration: Math.round(game.duration),
+              })
+            }
             const applied = applyResult(saved.current, game)
             if (cup && !cup.done) cup.step(Infinity)
             update(cup ? cup.finish(applied) : applied)
+            if (spec.mode === 'cup') {
+              track('cup_result', {
+                away: TEAM[spec.away],
+                result: outcome.winner === 0 ? 'win' : 'loss',
+                score: `${outcome.score[0]}-${outcome.score[1]}`,
+              })
+            }
             if (game.spec.mode === 'daily' && game.spec.daily) {
-              const o = game.outcome()
-              saveDaily(
-                recordDaily(loadDaily(), {
-                  day: game.spec.daily,
-                  win: o.winner === 0,
-                  score: [o.score[0], o.score[1]],
-                  tags: o.stats[0].tags,
-                  shots: o.stats[0].shots,
-                  attempts: 1,
-                }),
-              )
+              const o = outcome
+              const nextDay = recordDaily(loadDaily(), {
+                day: game.spec.daily,
+                win: o.winner === 0,
+                score: [o.score[0], o.score[1]],
+                tags: o.stats[0].tags,
+                shots: o.stats[0].shots,
+                attempts: 1,
+              })
+              saveDaily(nextDay)
+              track('daily_result', {
+                day: game.spec.daily,
+                win: o.winner === 0,
+                score: `${o.score[0]}-${o.score[1]}`,
+                tags: o.stats[0].tags,
+                streak: nextDay.streak,
+              })
             }
           }
           accumulator = 0
@@ -497,7 +575,11 @@ export function Play({ save, update, spec, exit }: Props) {
       sound.mode(true)
     }
   }, [game, spec, update])
-  const leave = () => exit(spec.mode === 'cup' ? 'cup' : 'home')
+  const leave = () => {
+    if (game.range)
+      track('range_end', { hits: game.rangeHits, shots: game.stats[0].shots })
+    exit(spec.mode === 'cup' ? 'cup' : 'home')
+  }
   return (
     <div className="match-root">
       <canvas ref={canvas} aria-label="First person speedball arena" />
@@ -526,8 +608,10 @@ export function Play({ save, update, spec, exit }: Props) {
           replay={tape ? () => show('replay') : undefined} />
       ) : (
         layer && (
-          <Overlay close={back} wide={layer === 'guide'}>
-            {layer === 'settings' ? (
+          <Overlay close={back} wide={layer === 'guide' || layer === 'feedback'}>
+            {layer === 'feedback' ? (
+              <FeedbackPanel close={back} />
+            ) : layer === 'settings' ? (
               <SettingsPanel
                 close={back}
                 value={save.settings}
@@ -553,6 +637,16 @@ export function Play({ save, update, spec, exit }: Props) {
                 </button>
                 <button className="text-button" data-nav onClick={() => show('settings')}>
                   Settings
+                </button>
+                <button
+                  className="text-button"
+                  data-nav
+                  onClick={() => {
+                    track('feedback_open', { from: 'pause' })
+                    show('feedback')
+                  }}
+                >
+                  Send feedback
                 </button>
                 <button
                   className="text-button"

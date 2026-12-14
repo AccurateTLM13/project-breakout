@@ -13,6 +13,7 @@ import {
   Download,
   Gamepad2,
   Maximize,
+  MessageSquarePlus,
   Minimize,
   Play,
   Settings,
@@ -24,6 +25,13 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
+import {
+  alphaBuild,
+  alphaEnabled,
+  consentState,
+  grantConsent,
+  track,
+} from '../alpha/telemetry'
 import { drainNavEdges, primeNavEdges } from '../input'
 import { sound } from '../sound'
 import { defaultSettings, readSave, type Save, type Settings as Prefs } from '../sim/career'
@@ -338,13 +346,17 @@ export function Footer({
   back,
   help,
   alpha,
+  feedback,
 }: {
   controller: boolean
   home: boolean
   back: () => void
   help: () => void
   alpha: () => void
+  feedback?: () => void
 }) {
+  const alphaOn = alphaEnabled()
+  const { version, build } = alphaBuild()
   return (
     <footer className="foot flex items-center justify-between">
       <div className="flex items-center foot-left">
@@ -375,12 +387,22 @@ export function Footer({
         )}
       </div>
       <div className="foot-right flex items-center">
+        {alphaOn && feedback && (
+          <button className="keyhint" data-nav onClick={feedback} title="Send feedback">
+            <MessageSquarePlus aria-hidden="true" />
+            <b>Feedback</b>
+          </button>
+        )}
         <button className="keyhint" onClick={help} title="Controls (C)">
           {controller ? <kbd>View</kbd> : <Gamepad2 />}
           <b>Controls</b>
         </button>
-        <button className="version" onClick={alpha} title="What is in this alpha?">
-          ALPHA 0.2.0
+        <button
+          className="version"
+          onClick={alpha}
+          title={alphaOn ? `Private alpha build ${build}` : 'What is in this alpha?'}
+        >
+          {alphaOn ? `${version} · ${build.slice(0, 7)}` : 'ALPHA 0.2.0'}
         </button>
       </div>
     </footer>
@@ -541,6 +563,10 @@ export function SettingsPanel({
 }) {
   const file = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState('')
+  const [telemetry, setTelemetry] = useState(() => consentState() === 'granted')
+  useEffect(() => {
+    track('settings_open')
+  }, [])
   function exportCareer() {
     const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -549,6 +575,7 @@ export function SettingsPanel({
     link.download = `breakout-career-${new Date().toISOString().slice(0, 10)}.json`
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1500)
+    track('save_export', { ok: true })
     setNotice('Career file downloaded.')
   }
   async function importCareer(file: File) {
@@ -558,8 +585,10 @@ export function SettingsPanel({
       const raw = JSON.parse(text)
       if (raw?.version !== 1 || typeof raw.name !== 'string') throw new Error('not a career')
       replace(readSave(text))
+      track('save_import', { ok: true })
       setNotice('Career imported. Open My Team to see the record.')
     } catch {
+      track('save_import', { ok: false })
       setNotice('That file is not a Breakout career.')
     }
   }
@@ -609,7 +638,28 @@ export function SettingsPanel({
           index={value.quality}
           onChange={(quality) => update({ ...value, quality })}
         />
+        {alphaEnabled() && (
+          <button
+            className="rowline toggle"
+            data-nav
+            onClick={() => {
+              const next = !telemetry
+              setTelemetry(next)
+              grantConsent(next)
+            }}
+          >
+            <span>Anonymous telemetry</span>
+            <b>{telemetry ? 'On' : 'Off'}</b>
+            <i className={telemetry ? 'on' : ''} />
+          </button>
+        )}
       </div>
+      {alphaEnabled() && (
+        <p className="copy hint">
+          Telemetry records gameplay events and performance only — no account, email or IP. You can turn
+          it off at any time. <a href="https://playprojectbreakout.com/privacy.html" target="_blank" rel="noreferrer">Privacy notice</a>.
+        </p>
+      )}
       <div className="setting-buttons flex items-center justify-between gap-4">
         <Action primary onClick={close}>
           Apply
@@ -645,15 +695,21 @@ export function SettingsPanel({
       <p className="copy hint" aria-live="polite">
         {notice || 'No account: the file carries your callsign, XP, record, kit and settings.'}
       </p>
-      <a
-        className="text-button report-link"
-        data-nav
-        href="https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Report a playtest <ArrowRight />
-      </a>
+      {alphaEnabled() ? (
+        <p className="copy hint">
+          Private alpha. Use <b>Feedback</b> in the footer to send a bug, confusion or idea with build diagnostics.
+        </p>
+      ) : (
+        <a
+          className="text-button report-link"
+          data-nav
+          href="https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Report a playtest <ArrowRight />
+        </a>
+      )}
       {navigator.userAgent.includes('Electron/') && (
         <div className="download-links">
           <button data-nav className="text-button" onClick={() => window.close()}>

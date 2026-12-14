@@ -1,10 +1,16 @@
 node_modules/
 dist/
+dist-alpha/
 public/downloads/
 out/
 .cache/
+.wrangler/
+.dev.vars
+.env.alpha.local
+alpha-export-*.sql
 *.log
 *.tsbuildinfo
 playwright-report/
+reports/site/
 __pycache__/
 *.pyc

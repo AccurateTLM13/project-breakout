@@ -1,0 +1,49 @@
+name: Deploy private alpha
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to deploy
+        required: true
+        default: both
+        type: choice
+        options: [both, site, alpha]
+
+concurrency:
+  group: private-alpha-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build alpha
+        if: inputs.target == 'both' || inputs.target == 'alpha'
+        run: npm run build:alpha
+        env:
+          VITE_BUILD_ID: ${{ github.sha }}
+      - name: Deploy landing site
+        if: inputs.target == 'both' || inputs.target == 'site'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name breakout-site
+      - name: Deploy alpha build
+        if: inputs.target == 'both' || inputs.target == 'alpha'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist-alpha --project-name breakout-alpha

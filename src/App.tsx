@@ -6,6 +6,9 @@ import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
 import { sound } from './sound'
 import { ink } from './ui/Brand'
+import { AlphaBriefing } from './alpha/AlphaBriefing'
+import { FeedbackPanel } from './alpha/FeedbackPanel'
+import { alphaEnabled, consentState, grantConsent, track } from './alpha/telemetry'
 import { Footer, Guide, Header, Home, Overlay, SettingsPanel, useNavigation, type Entry } from './ui/Menu'
 import { AlphaWelcome } from './ui/AlphaWelcome'
 import { DesktopGate, needsDesktop } from './ui/DesktopGate'
@@ -45,11 +48,17 @@ export default function App() {
   const [save, update] = useState<Save>(load)
   const [persistent, persist] = useState(true)
   const [page, navigate] = useState<Page>('home')
-  const [modal, setModal] = useState<'' | 'controls' | 'settings' | 'alpha'>(() => (seenAlpha() ? '' : 'alpha'))
+  const [modal, setModal] = useState<'' | 'controls' | 'settings' | 'alpha' | 'feedback'>(() => {
+    if (alphaEnabled()) return consentState() === 'unset' ? 'alpha' : ''
+    return seenAlpha() ? '' : 'alpha'
+  })
   const [spec, setSpec] = useState<MatchSpec>(() => setup(save, 'quick', seed()))
   const [previous, setPrevious] = useState<Page>('home')
   const [gate, setGate] = useState(needsDesktop)
   const playing = page === 'match'
+  useEffect(() => {
+    if (gate) track('device_gate', { stage: 'shown', viewport: `${innerWidth}x${innerHeight}` })
+  }, [gate])
   useEffect(() => {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(save))
@@ -59,20 +68,28 @@ export default function App() {
     sound.apply(save.settings)
   }, [save])
   function enter(mode: MatchSpec['mode']) {
+    track('setup_view', { mode })
+    if (mode === 'cup') track('cup_start', { round: Math.floor(save.results.length / 2) })
     setSpec(setup(save, mode, seed()))
     navigate('setup')
   }
   function openRange() {
+    track('range_start')
     setSpec({ ...setup(save, 'range', seed()), squad: squad(0, save.xp, save.name), watch: false })
     navigate('match')
   }
   function choose(which: Entry) {
+    track('mode_select', { mode: which })
     if (which === 'quick' || which === 'practice' || which === 'daily') enter(which)
     else if (which === 'range') openRange()
     else {
       setPrevious('home')
       navigate(which)
     }
+  }
+  function chooseAlpha(granted: boolean) {
+    grantConsent(granted)
+    setModal('')
   }
   function dismissAlpha() {
     try {
@@ -83,8 +100,10 @@ export default function App() {
     setModal('')
   }
   function back() {
-    if (modal === 'alpha') dismissAlpha()
-    else if (modal) setModal('')
+    if (modal === 'alpha') {
+      if (alphaEnabled()) chooseAlpha(false)
+      else dismissAlpha()
+    } else if (modal) setModal('')
     else if (page === 'setup' && spec.mode === 'cup') navigate('cup')
     else if (page === 'setup' && spec.mode === 'daily') navigate('home')
     else if (page === 'kit') navigate(previous)
@@ -153,24 +172,43 @@ export default function App() {
                 }}
               />
             )}
-            <Footer home={page === 'home'} back={back} controller={controller} help={help} alpha={() => setModal('alpha')} />
+            <Footer
+              home={page === 'home'}
+              back={back}
+              controller={controller}
+              help={help}
+              alpha={() => {
+                track('alpha_open', { from: page })
+                setModal('alpha')
+              }}
+              feedback={() => {
+                track('feedback_open', { from: page })
+                setModal('feedback')
+              }}
+            />
             {!persistent && <p className="notice !top-2">Storage unavailable. Progress is temporary.</p>}
           </div>
           {!gate && modal && (
-            <Overlay close={back} wide={modal === 'controls' || modal === 'alpha'}>
+            <Overlay close={back} wide={modal === 'controls' || modal === 'alpha' || modal === 'feedback'}>
               {modal === 'alpha' ? (
-                <AlphaWelcome
-                  close={dismissAlpha}
-                  cup={() => {
-                    dismissAlpha()
-                    setPrevious('home')
-                    navigate('cup')
-                  }}
-                  quick={() => {
-                    dismissAlpha()
-                    enter('quick')
-                  }}
-                />
+                alphaEnabled() ? (
+                  <AlphaBriefing choose={chooseAlpha} />
+                ) : (
+                  <AlphaWelcome
+                    close={dismissAlpha}
+                    cup={() => {
+                      dismissAlpha()
+                      setPrevious('home')
+                      navigate('cup')
+                    }}
+                    quick={() => {
+                      dismissAlpha()
+                      enter('quick')
+                    }}
+                  />
+                )
+              ) : modal === 'feedback' ? (
+                <FeedbackPanel close={back} />
               ) : modal === 'controls' ? (
                 <Guide
                   close={back}
@@ -189,7 +227,14 @@ export default function App() {
               )}
             </Overlay>
           )}
-          {gate && <DesktopGate close={() => setGate(false)} />}
+          {gate && (
+            <DesktopGate
+              close={() => {
+                track('device_gate', { stage: 'dismissed' })
+                setGate(false)
+              }}
+            />
+          )}
         </>
       )}
     </div>

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project Breakout — 5v5 speedball in your browser</title>
+    <meta
+      name="description"
+      content="Project Breakout is a free 5v5 speedball game that runs in your browser. Read the field, pick your breakout, win the point. No install, no account."
+    />
+    <meta property="og:title" content="Project Breakout — 5v5 speedball in your browser" />
+    <meta property="og:description" content="Read the field. Pick your lane. Win the point. Free browser speedball, no install." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://playprojectbreakout.com/" />
+    <meta property="og:image" content="https://playprojectbreakout.com/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0a0c09" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <a class="brand" href="/" aria-label="Project Breakout home">
+        <img src="/mark.svg" alt="" width="30" height="30" />
+        <span>Project <b>Breakout</b></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#game">The game</a>
+        <a href="#daily">Daily Breakout</a>
+        <a href="#alpha">Private alpha</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-small btn-primary" href="https://accuratetlm13.github.io/project-breakout/" target="_blank" rel="noreferrer">
+        Play free
+      </a>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> 5v5 SPEEDBALL · DESKTOP BROWSER · NO INSTALL</p>
+          <h1>Real speedball.<br /><em>No walk-on fee.</em></h1>
+          <p class="lede">
+            One hit and you're out for the point. Read the field, call your breakout, take the lane
+            or hit the buzzer. A complete 5v5 paintball match that loads in your browser tab — free,
+            no account, no download.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://accuratetlm13.github.io/project-breakout/" target="_blank" rel="noreferrer">
+              Play the public alpha
+            </a>
+            <a class="btn btn-ghost" href="#alpha">Apply for the private alpha</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>Format</dt><dd>5v5 · first to 2</dd></div>
+            <div><dt>Match</dt><dd>~3 minutes</dd></div>
+            <div><dt>Cost</dt><dd>Free</dd></div>
+            <div><dt>Install</dt><dd>None</dd></div>
+          </dl>
+        </div>
+        <figure class="hero-art">
+          <img src="/assets/home.jpg" alt="Project Breakout home screen: the Raptors lineup behind an inflatable breakout field." width="960" height="540" fetchpriority="high" />
+          <figcaption>Raptors home field · Club difficulty</figcaption>
+        </figure>
+      </section>
+
+      <section class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>ONE HIT ONE OUT</span><i></i><span>PICK YOUR BREAKOUT</span><i></i><span>TAG ALL FIVE OR HIT THE BUZZER</span><i></i><span>SAME SEED EVERY DAY</span><i></i>
+          <span>ONE HIT ONE OUT</span><i></i><span>PICK YOUR BREAKOUT</span><i></i><span>TAG ALL FIVE OR HIT THE BUZZER</span><i></i><span>SAME SEED EVERY DAY</span><i></i>
+        </div>
+      </section>
+
+      <section class="section" id="game">
+        <div class="section-head">
+          <p class="eyebrow"><span></span> THE LOOP</p>
+          <h2>Speedball is a <em>thinking</em> game at 300 frames a second.</h2>
+          <p class="section-sub">
+            Every point starts with a horn and a choice. Snap left, snap right, or hold and shoot
+            your way out. The field is small, the lanes are tight, and one paint check decides it.
+          </p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <span class="num">01</span>
+            <h3>Read the break</h3>
+            <p>
+              Six real layouts, mirrored and flipped, each with named lanes. The recommended route
+              is a hint, not a script — the defence learns your habits fast.
+            </p>
+          </article>
+          <article class="card">
+            <span class="num">02</span>
+            <h3>Win the point</h3>
+            <p>
+              Bunkers stop paint, not bodies. Trade snap shots, reload behind cover, call a push
+              and hit the buzzer when the lane opens. Tag all five or press the button.
+            </p>
+          </article>
+          <article class="card">
+            <span class="num">03</span>
+            <h3>Take over</h3>
+            <p>
+              Get tagged and you are not done. Watch the point through your teammates' eyes, take
+              control of the next live player, and keep calling the lane from the sideline.
+            </p>
+          </article>
+        </div>
+        <div class="shots">
+          <figure>
+            <img src="/assets/break.jpg" alt="First-person view of a speedball breakout with inflatable bunkers and HUD." loading="lazy" width="960" height="540" />
+            <figcaption>Breakout · paint, pods and a live scoreboard</figcaption>
+          </figure>
+          <figure>
+            <img src="/assets/result.jpg" alt="Post-match result screen with scoreboard, XP reward and playtime." loading="lazy" width="960" height="540" />
+            <figcaption>Full time · every match trains the squad</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section split" id="daily">
+        <div class="split-copy">
+          <p class="eyebrow"><span></span> DAILY BREAKOUT</p>
+          <h2>One field. One seed. <em>Every day.</em></h2>
+          <p class="section-sub">
+            Everyone gets the same Daily Breakout: same rival, same lanes, same paint. Play it once
+            a day, chase your best score, and build a streak. No login — your run lives in this
+            browser, and you can export the career file whenever you want.
+          </p>
+          <ul class="ticks">
+            <li>Deterministic field and rival for the whole day</li>
+            <li>Streak counter that rewards showing up</li>
+            <li>Export and import your career between browsers</li>
+            <li>Keyboard, mouse or standard gamepad</li>
+          </ul>
+        </div>
+        <figure class="split-art">
+          <img src="/assets/daily.jpg" alt="Daily Breakout screen showing today's deterministic field and rival." loading="lazy" width="960" height="540" />
+          <figcaption>Today's Daily Breakout</figcaption>
+        </figure>
+      </section>
+
+      <section class="section" id="alpha">
+        <div class="alpha-wrap">
+          <div class="alpha-copy">
+            <p class="eyebrow"><span></span> PRIVATE ALPHA · 20–30 TESTERS</p>
+            <h2>Play the bare build. <em>Shape the next one.</em></h2>
+            <p class="section-sub">
+              The public alpha is out. A small invited cohort gets the current build behind an email
+              gate for a focused 10-day test: real sessions, real telemetry (only if you opt in), and
+              a direct line to the people building it.
+            </p>
+            <ul class="ticks">
+              <li>10-day remote playtest · 3+ sessions of 20–40 minutes</li>
+              <li>Desktop browser, keyboard and mouse or gamepad, 18+</li>
+              <li>Short surveys plus optional 20-minute interview</li>
+              <li>$25 gift card for completing the test; extra for interviews</li>
+              <li>No feature creep: you test the loop that exists today</li>
+            </ul>
+            <p class="fine">
+              Applications are reviewed in batches. The alpha is free and invite-only; applying does
+              not guarantee a spot. Read the <a href="/tester-agreement.html">tester agreement</a> and
+              <a href="/privacy.html">privacy notice</a> before applying.
+            </p>
+          </div>
+
+          <div class="form-card" id="apply">
+            <h3>Apply for the alpha</h3>
+            <p class="form-intro">Takes about two minutes. We only use this to pick and contact testers.</p>
+            <form id="apply-form" novalidate>
+              <div class="form-grid">
+                <label class="field">
+                  <span>Name or callsign *</span>
+                  <input name="name" type="text" maxlength="80" autocomplete="nickname" required />
+                </label>
+                <label class="field">
+                  <span>Email *</span>
+                  <input name="email" type="email" maxlength="200" autocomplete="email" required />
+                </label>
+                <label class="field">
+                  <span>Discord handle</span>
+                  <input name="discord" type="text" maxlength="80" autocomplete="off" placeholder="optional" />
+                </label>
+                <label class="field">
+                  <span>Country / timezone</span>
+                  <input name="timezone" type="text" maxlength="80" autocomplete="off" placeholder="e.g. UK / GMT" />
+                </label>
+                <label class="field">
+                  <span>Paintball experience</span>
+                  <select name="paintball">
+                    <option value="none">None — never played</option>
+                    <option value="rec">Rec / walk-on</option>
+                    <option value="tournament">Tournament / speedball</option>
+                    <option value="pro">Pro / semi-pro</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Competitive FPS experience</span>
+                  <select name="fps">
+                    <option value="none">None</option>
+                    <option value="casual">Casual</option>
+                    <option value="ranked">Ranked</option>
+                    <option value="tournament">Tournament</option>
+                  </select>
+                </label>
+                <label class="field field-full">
+                  <span>Browser, OS and GPU if you know it</span>
+                  <input name="specs" type="text" maxlength="300" autocomplete="off" placeholder="e.g. Chrome on Windows 11 · RTX 3060 laptop" />
+                </label>
+                <label class="field field-full">
+                  <span>Availability over a 10-day test</span>
+                  <select name="availability">
+                    <option value="3-5">3–5 sessions</option>
+                    <option value="1-2">1–2 sessions</option>
+                    <option value="6+">6+ sessions</option>
+                  </select>
+                </label>
+                <label class="field field-full">
+                  <span>What do you want to test, or what would make this alpha a success for you?</span>
+                  <textarea name="motivation" rows="3" maxlength="2000"></textarea>
+                </label>
+              </div>
+              <label class="check">
+                <input name="age" type="checkbox" required />
+                <span>I am 18 or older and I have read the tester agreement and privacy notice. *</span>
+              </label>
+              <label class="check">
+                <input name="interview" type="checkbox" />
+                <span>I'm open to a 20-minute interview during the test.</span>
+              </label>
+              <label class="hp" aria-hidden="true">
+                Website
+                <input name="website" type="text" tabindex="-1" autocomplete="off" />
+              </label>
+              <input name="ref" type="hidden" value="" />
+              <button class="btn btn-primary btn-block" type="submit">Send application</button>
+              <p class="form-status" id="apply-status" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="section-head">
+          <p class="eyebrow"><span></span> QUESTIONS</p>
+          <h2>Before you ask.</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Is it actually free?</summary>
+            <p>Yes. The public alpha is free to play in the browser. No account, no purchase, no ads.</p>
+          </details>
+          <details>
+            <summary>Does it work on my phone?</summary>
+            <p>No. It needs a desktop or laptop with WebGL 2 and a keyboard and mouse or a standard gamepad. Phones and tablets are blocked.</p>
+          </details>
+          <details>
+            <summary>Is there multiplayer?</summary>
+            <p>Not yet. The current build is single-player 5v5 against AI squads. The engine is deterministic so online play can be added later as a state-sync layer, not bolted on as fake bots.</p>
+          </details>
+          <details>
+            <summary>What is the difference between Quick Match, Tournament and Daily Breakout?</summary>
+            <p>Quick Match is a single exhibition. Tournament is the Breakout Cup — qualifiers, standings and a playoff. Daily Breakout is one seeded fixture per day that everyone shares.</p>
+          </details>
+          <details>
+            <summary>Will I lose my progress?</summary>
+            <p>Progress is saved in your browser. Private alpha builds can change saves between updates — export your career from Settings before each new build.</p>
+          </details>
+          <details>
+            <summary>What data does the alpha collect?</summary>
+            <p>The public build has no telemetry. Private alpha testers choose whether to share anonymous gameplay events and performance samples; we never store names, emails or IP addresses in events. See the <a href="/privacy.html">privacy notice</a>.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="/mark.svg" alt="" width="26" height="26" />
+        <span>Project Breakout</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://accuratetlm13.github.io/project-breakout/" target="_blank" rel="noreferrer">Public alpha</a>
+        <a href="#alpha">Private alpha</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
+        <a href="/tester-agreement.html">Tester agreement</a>
+        <a href="mailto:hello@playprojectbreakout.com">hello@playprojectbreakout.com</a>
+      </nav>
+      <p class="footer-note">Independent browser paintball project. Not affiliated with any paintball manufacturer or league.</p>
+    </footer>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

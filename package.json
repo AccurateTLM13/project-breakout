@@ -5,17 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:alpha": "vite --mode alpha",
     "build": "vite build",
+    "build:alpha": "vite build --mode alpha --outDir dist-alpha",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts",
     "league": "tsx tests/league.ts 108 8200",
     "test:browser": "node tests/browser.mjs",
+    "test:alpha": "node tests/alpha.mjs",
+    "test:site": "node tests/site.mjs",
     "test:controller": "node tests/controller.mjs",
     "test:pump": "node tests/pump.mjs",
     "test:cobalt": "node tests/cobalt.mjs",
     "art": "tsx tools/art/run.ts",
     "verify": "npm run typecheck && npm test && npm run league && npm run build",
+    "verify:alpha": "npm run typecheck && npm test && npm run build:alpha && npm run test:alpha && npm run test:site",
     "verify:full": "npm run verify && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt"
   },
   "dependencies": {
