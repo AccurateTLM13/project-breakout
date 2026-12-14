@@ -4,11 +4,70 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#090a09" />
+    <meta
+      name="description"
+      content="Free browser alpha: 5v5 tournament paintball. Read the field, call the breakout, win the point and take the Raptors through the Breakout Cup. No account, no install."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Project Breakout — Alpha" />
+    <meta
+      property="og:description"
+      content="A free single-player 5v5 tournament paintball alpha. Pick a breakout, play the point, build a career. Desktop browser, no account."
+    />
+    <meta property="og:image" content="https://accuratetlm13.github.io/project-breakout/og.jpg" />
+    <meta property="og:url" content="https://accuratetlm13.github.io/project-breakout/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Project Breakout — Alpha" />
+    <meta
+      name="twitter:description"
+      content="A free single-player 5v5 tournament paintball alpha. Desktop browser, no account."
+    />
+    <meta name="twitter:image" content="https://accuratetlm13.github.io/project-breakout/og.jpg" />
+    <link rel="canonical" href="https://accuratetlm13.github.io/project-breakout/" />
     <link rel="icon" type="image/svg+xml" href="./mark.svg" />
-    <title>Project Breakout | Tournament Paintball</title>
+    <title>Project Breakout — Alpha | Free Browser Tournament Paintball</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #090a09;
+        color: #e8eee2;
+      }
+      .boot {
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        gap: 14px;
+        text-align: center;
+        font: 600 13px/1.5 "Segoe UI", system-ui, sans-serif;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .boot b {
+        font-size: clamp(28px, 7vw, 68px);
+        letter-spacing: -0.035em;
+        color: #fff;
+        font-style: italic;
+        font-weight: 900;
+      }
+      .boot i {
+        color: #cef928;
+        font-style: normal;
+      }
+      .boot span {
+        color: #8d998a;
+        font-size: 11px;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot">
+        <b>PROJECT <i>BREAKOUT</i></b>
+        <span>Alpha · loading the arena</span>
+      </div>
+    </div>
+    <noscript>Project Breakout is a WebGL 2 game and needs JavaScript enabled.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
