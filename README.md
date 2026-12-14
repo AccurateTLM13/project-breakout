@@ -1,6 +1,6 @@
 # Project Breakout
 
-**Public alpha:** [play in a desktop browser](https://accuratetlm13.github.io/project-breakout/) — no account, no install, progress saves locally. The same single-player build also ships for Windows x64. This is an original sports game with AI competition, not network multiplayer or an official league product.
+**Public alpha:** [play in a desktop browser](https://accuratetlm13.github.io/project-breakout/) — no account, no install, progress saves locally. This is an original sports game with AI competition, not network multiplayer or an official league product.
 
 ![Main menu](reports/screens/home.jpg)
 
@@ -18,12 +18,12 @@ Playtest reports are welcome through [GitHub Issues](https://github.com/Accurate
 
 ## Launch
 
-1. Open the [public alpha](https://accuratetlm13.github.io/project-breakout/) in a desktop browser with WebGL 2. The first visit offers a 60-second briefing and a direct route into the Cup. To run the packaged build instead, extract **all** of `Breakout-Windows-x64.zip`. Inside `Breakout/`, launch **`Breakout.exe`**. Keep `resources/` and the runtime files beside it. No Node install, account, subscription or online connection is needed. The Windows release candidate is unsigned. A [Windows smoke test](reports/studio/windows.json) passed on one PC. Physical Xbox controls and sustained GPU performance still need [acceptance checks](docs/LIMITATIONS.md).
+1. Open the [public alpha](https://accuratetlm13.github.io/project-breakout/) in a desktop browser with WebGL 2. The first visit offers a 60-second briefing and a direct route into the Cup. The public build is web-only: the original Windows/Electron packaging is not part of this Pages artifact. No Node install, account, subscription or online connection is needed to play.
 2. Choose **Quick Match**. Set the field, opponent, difficulty and point target or keep Club defaults. Pick a breakout or reassign a teammate's route in the diagram. The white numbered route is the selected player. Choose **Start match**. **Spectate** instead puts bots in all ten slots.
 3. The horn starts the point. Tag every rival or reach the center buzzer at their end. One direct hit, including friendly paint, puts you out for the point. If tagged, follow a live teammate. Select a different breakout or go straight into the next point. The default is race to two.
 4. **Tournament** is the saved Breakout Cup. There are three qualifying fixtures, then either the championship or a third-place match. Progress, callsign, team attributes, record, settings and gear save locally. Use **My Team** to edit your callsign and view the roster. **Practice** offers a 90-second moving-target drill without return fire.
 
-The web distribution also exposes the release archives through **Settings**. For a development server use `npm ci` then `npm run dev`. A local web build is produced by `npm run build`; open `dist/index.html` in a WebGL 2 browser or run `npm run preview`. This is a desktop-input game. In constrained embedded views, use the standalone build for reliable gamepad and mouse capture.
+The public alpha also exposes **Settings** for save export/import and a playtest report link. For a development server use `npm ci` then `npm run dev`. A local web build is produced by `npm run build`; open `dist/index.html` in a WebGL 2 browser or run `npm run preview`. This is a desktop-input game. In constrained embedded views, a desktop browser is the supported environment.
 
 ### Cobalt ’05
 
@@ -89,7 +89,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 
 | Artifact | Path |
 | --- | --- |
-| Release downloads after packaging | `public/downloads/Breakout-Windows-x64.zip`, `public/downloads/Breakout-Source.zip` and `.sha256` files |
+| Release downloads produced locally by packaging (not in the Pages artifact) | `public/downloads/Breakout-Windows-x64.zip`, `public/downloads/Breakout-Source.zip` and `.sha256` files |
 | Game design, format and progression | [docs/DESIGN.md](docs/DESIGN.md) |
 | Engine boundaries, AI and data flow | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Future online seam (no sockets implemented) | [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md) |

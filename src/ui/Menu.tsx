@@ -654,16 +654,6 @@ export function SettingsPanel({
       >
         Report a playtest <ArrowRight />
       </a>
-      {window.location.protocol !== 'file:' && (
-        <div className="download-links">
-          <a data-nav href="./downloads/Breakout-Windows-x64.zip" download>
-            Windows x64 build <ArrowRight />
-          </a>
-          <a data-nav href="./downloads/Breakout-Source.zip" download>
-            Source and reports <ArrowRight />
-          </a>
-        </div>
-      )}
       {navigator.userAgent.includes('Electron/') && (
         <div className="download-links">
           <button data-nav className="text-button" onClick={() => window.close()}>
