@@ -1,6 +1,6 @@
 # Venue art
 
-The built-in image generation tool produced the [transparent venue atlas](../../src/art/venues.png) at 1536 × 1024 pixels. The local file is embedded by Vite. The sky and field-selection banner share it. The three strips are Switchyard, High Desert and Timberline in that order. The game renders the players and playable field in 3D.
+The built-in image generation tool produced the [venue atlas](../../src/art/venues.jpg) at 1536 × 1024 pixels. The local file is embedded by Vite. The sky and field-selection banner share it. The three strips are Switchyard, High Desert and Timberline in that order. The game renders the players and playable field in 3D.
 
 ## Final generation prompt
 

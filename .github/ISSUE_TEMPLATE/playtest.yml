@@ -1,0 +1,51 @@
+name: Playtest report
+description: Tell us what happened in the Project Breakout alpha.
+title: "[Playtest] "
+labels: ["playtest"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for playing. Short, specific reports are the most useful. Please do not include personal information.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did the game do instead?
+      placeholder: I called a push on Crosswind, the point ended, and...
+    validations:
+      required: true
+  - type: input
+    id: mode
+    attributes:
+      label: Mode, field and difficulty
+      placeholder: Daily Breakout / Crosswind / Open
+  - type: input
+    id: device
+    attributes:
+      label: Browser, OS and input
+      placeholder: Chrome 142, Windows 11, mouse + keyboard
+    validations:
+      required: true
+  - type: dropdown
+    id: graphics
+    attributes:
+      label: Rendering preset
+      options:
+        - Performance
+        - Balanced
+        - High
+        - Not sure
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Tournament
+        2. Start qualifier 2
+        3. ...
+  - type: textarea
+    id: feel
+    attributes:
+      label: Did you want another match?
+      description: What made you want to continue or stop? This is the most valuable part.

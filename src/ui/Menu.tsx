@@ -5,10 +5,12 @@ import {
   ArrowRight,
   ArrowUp,
   BriefcaseBusiness,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   ChevronsRight,
   Crosshair,
+  Download,
   Gamepad2,
   Maximize,
   Minimize,
@@ -16,6 +18,7 @@ import {
   Settings,
   Target,
   Trophy,
+  Upload,
   UsersRound,
   Volume2,
   VolumeX,
@@ -23,7 +26,7 @@ import {
 } from 'lucide-react'
 import { drainNavEdges, primeNavEdges } from '../input'
 import { sound } from '../sound'
-import { defaultSettings, type Save, type Settings as Prefs } from '../sim/career'
+import { defaultSettings, readSave, type Save, type Settings as Prefs } from '../sim/career'
 import {
   ACTION_META,
   CONTROL_PRESETS,
@@ -37,9 +40,10 @@ import {
 import { wrap } from '../sim/content'
 import { Brand, Identity } from './Brand'
 
-export type Entry = 'quick' | 'cup' | 'practice' | 'range' | 'team' | 'kit'
+export type Entry = 'quick' | 'daily' | 'cup' | 'practice' | 'range' | 'team' | 'kit'
 export const entries: [Entry, string, typeof Trophy][] = [
   ['quick', 'Quick Match', Play],
+  ['daily', 'Daily Breakout', CalendarDays],
   ['cup', 'Tournament', Trophy],
   ['team', 'My Team', UsersRound],
   ['kit', 'Loadout', BriefcaseBusiness],
@@ -226,7 +230,7 @@ export function Cycle({
     </div>
   )
 }
-export function Home({ choose }: { choose: (entry: Entry) => void }) {
+export function Home({ choose, daily }: { choose: (entry: Entry) => void; daily: string }) {
   const [index, setIndex] = useState(0)
   function select(i: number) {
     if (i !== index) {
@@ -261,6 +265,7 @@ export function Home({ choose }: { choose: (entry: Entry) => void }) {
               aria-hidden="true"
             />
             <span className="menu-text">{label}</span>
+            {value === 'daily' && <em className="menu-badge" aria-hidden="true">{daily}</em>}
             <ChevronsRight className="chevrons" strokeWidth={3} aria-hidden="true" />
           </button>
         ))}
@@ -332,11 +337,13 @@ export function Footer({
   home,
   back,
   help,
+  alpha,
 }: {
   controller: boolean
   home: boolean
   back: () => void
   help: () => void
+  alpha: () => void
 }) {
   return (
     <footer className="foot flex items-center justify-between">
@@ -372,7 +379,9 @@ export function Footer({
           {controller ? <kbd>View</kbd> : <Gamepad2 />}
           <b>Controls</b>
         </button>
-        <span className="version">v1.0.0</span>
+        <button className="version" onClick={alpha} title="What is in this alpha?">
+          ALPHA 0.2.0
+        </button>
       </div>
     </footer>
   )
@@ -520,12 +529,40 @@ export function SettingsPanel({
   update,
   help,
   close,
+  save,
+  replace,
 }: {
   value: Prefs
   update: (s: Prefs) => void
   help: () => void
   close: () => void
+  save: Save
+  replace: (s: Save) => void
 }) {
+  const file = useRef<HTMLInputElement>(null)
+  const [notice, setNotice] = useState('')
+  function exportCareer() {
+    const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `breakout-career-${new Date().toISOString().slice(0, 10)}.json`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1500)
+    setNotice('Career file downloaded.')
+  }
+  async function importCareer(file: File) {
+    if (file.size > 200_000) return setNotice('That file is too large for a career save.')
+    try {
+      const text = await file.text()
+      const raw = JSON.parse(text)
+      if (raw?.version !== 1 || typeof raw.name !== 'string') throw new Error('not a career')
+      replace(readSave(text))
+      setNotice('Career imported. Open My Team to see the record.')
+    } catch {
+      setNotice('That file is not a Breakout career.')
+    }
+  }
   function slider(label: string, id: 'volume' | 'sensitivity' | 'stick' | 'fov', min = 0, max = 100) {
     return (
       <label className="slider rowline">
@@ -584,6 +621,39 @@ export function SettingsPanel({
           Reset
         </button>
       </div>
+      <div className="download-links save-transfer">
+        <button data-nav className="text-button" onClick={exportCareer}>
+          <Download />
+          Export career
+        </button>
+        <button data-nav className="text-button" onClick={() => file.current?.click()}>
+          <Upload />
+          Import career
+        </button>
+        <input
+          ref={file}
+          hidden
+          type="file"
+          accept="application/json,.json"
+          onChange={(e) => {
+            const picked = e.currentTarget.files?.[0]
+            if (picked) importCareer(picked)
+            e.currentTarget.value = ''
+          }}
+        />
+      </div>
+      <p className="copy hint" aria-live="polite">
+        {notice || 'No account: the file carries your callsign, XP, record, kit and settings.'}
+      </p>
+      <a
+        className="text-button report-link"
+        data-nav
+        href="https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Report a playtest <ArrowRight />
+      </a>
       {window.location.protocol !== 'file:' && (
         <div className="download-links">
           <a data-nav href="./downloads/Breakout-Windows-x64.zip" download>

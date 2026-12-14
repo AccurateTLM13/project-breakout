@@ -1,5 +1,12 @@
 # Release boundaries and known issues
 
+## Public alpha scope
+
+- The browser alpha is served from GitHub Pages at `https://accuratetlm13.github.io/project-breakout/`. It is a static build: no accounts, telemetry, ads, cloud saves or remote gameplay. Progress lives in the browser origin and can be exported/imported from Settings. Clearing site data, using a different browser or importing a file from someone else can change the career; imported saves are user-controlled data, not a competitive trust boundary.
+- Daily Breakout derives its fixture from the device's local calendar. Changing the system clock changes the fixture. There is no global leaderboard, verified daily result or anti-cheat. A daily result still uses the normal competitive reward path and counts in the local record.
+- This is not online multiplayer. [MULTIPLAYER.md](MULTIPLAYER.md) records the deterministic seam and the work deliberately left out; there are no sockets, lobbies, matchmaking, reconnection or fake remote players in the alpha.
+- Public hosting and a first-run briefing do not replace human playtesting. The Windows/controller/GPU gates above still apply to the packaged build, and the browser alpha needs a desktop keyboard/mouse or standard gamepad.
+
 ## Open acceptance gates
 
 - An additional Linux Wine 8 compatibility probe of the Windows runtime stopped at a Wine program error (exception 0x80000003) before a usable menu. Do not treat this as Wine support or as a result from Windows. The Linux-native browser and desktop checks used working software WebGL.

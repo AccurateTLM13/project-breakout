@@ -78,12 +78,12 @@
     "calls": 2530,
     "sight": 147016,
     "occluded": 809587,
-    "wallSeconds": 9.468453299999998,
-    "ticksPerSecond": 41339.909233116254,
-    "cpuSeconds": 9.985,
-    "startHeapBytes": 9392104,
-    "endHeapBytes": 37140336,
-    "peakRssKiB": 125792
+    "wallSeconds": 12.6220564,
+    "ticksPerSecond": 31011.19085476436,
+    "cpuSeconds": 11.531,
+    "startHeapBytes": 9457040,
+    "endHeapBytes": 37067304,
+    "peakRssKiB": 128924
   },
   "rows": [
     {

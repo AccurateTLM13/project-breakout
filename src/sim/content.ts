@@ -85,7 +85,9 @@ export const ROUTES = [
   [6, 0, 2, 8, 13],
 ]
 export interface MatchSpec {
-  mode: 'quick' | 'cup' | 'practice' | 'range'
+  mode: 'quick' | 'cup' | 'daily' | 'practice' | 'range'
+  /** Local calendar day for a Daily Breakout fixture. */
+  daily?: string
   variant: number
   home: number
   away: number

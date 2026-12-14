@@ -342,6 +342,25 @@ a {
   height: 1.6em;
   opacity: 0;
 }
+.menu-badge {
+  margin-left: auto;
+  margin-right: 0.4em;
+  padding: 0.42em 0.5em;
+  border: 1px solid currentColor;
+  color: var(--lime);
+  font: 700 0.72em/1 Barlow, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+  white-space: nowrap;
+}
+.menu-item .menu-badge + .chevrons {
+  margin-left: 0.2em;
+}
+.menu-item.current .menu-badge {
+  color: #0c1007;
+  border-color: #0c100799;
+}
 .menu-highlight {
   position: absolute;
   inset: 0 0.9em 0 0;
@@ -442,6 +461,17 @@ a {
   padding-left: clamp(16px, 2vw, 40px);
   border-left: 1px solid #ffffff45;
   line-height: 1.15;
+}
+button.version {
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: none;
+  cursor: pointer;
+}
+button.version:hover,
+button.version:focus-visible {
+  color: var(--lime);
 }
 @keyframes push-in {
   to {

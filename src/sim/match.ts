@@ -71,7 +71,7 @@ export class Match {
   private seed: number
   private commands: Controls[] = []
   constructor(spec: MatchSpec) {
-    const variant = spec.mode === 'quick' ? spec.variant : 0
+    const variant = spec.mode === 'quick' || spec.mode === 'daily' ? spec.variant : 0
     this.spec = { ...spec, variant, routes: [...spec.routes], gear: matchGear(spec.gear, variant) }
     this.seed = spec.seed >>> 0
     this.nav = navigation(spec.field, spec.flip)

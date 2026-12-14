@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { RefreshCcw } from 'lucide-react'
 import { Arena } from '../arena/Arena'
 import { applyResult, CupResolution, reward, type Save } from '../sim/career'
+import { recordDaily } from '../sim/daily'
+import { loadDaily, saveDaily } from './dailyStore'
 import { DT, FIELD, FIRE_MODE_LABELS, MARKERS, ROUTES, TEAM, VARIANTS, wrap, type MatchSpec } from '../sim/content'
 import { keyLabel } from '../sim/controls'
 import { Match } from '../sim/match'
@@ -209,7 +211,11 @@ export function Play({ save, update, spec, exit }: Props) {
       cup,
       watching,
       practice: g.practice,
-      over: g.practice ? 'Practice' : `${g.reason} / ${final ? 'Full time' : `Point ${g.number}`}`,
+      over: g.practice
+        ? 'Practice'
+        : g.spec.mode === 'daily'
+          ? `Daily Breakout / ${final ? 'Full time' : `Point ${g.number}`}`
+          : `${g.reason} / ${final ? 'Full time' : `Point ${g.number}`}`,
       title: g.practice ? 'Drill complete' : outcome,
       board: g.practice ? null : boardSides(),
       tags: stat.tags,
@@ -443,6 +449,19 @@ export function Play({ save, update, spec, exit }: Props) {
             const applied = applyResult(saved.current, game)
             if (cup && !cup.done) cup.step(Infinity)
             update(cup ? cup.finish(applied) : applied)
+            if (game.spec.mode === 'daily' && game.spec.daily) {
+              const o = game.outcome()
+              saveDaily(
+                recordDaily(loadDaily(), {
+                  day: game.spec.daily,
+                  win: o.winner === 0,
+                  score: [o.score[0], o.score[1]],
+                  tags: o.stats[0].tags,
+                  shots: o.stats[0].shots,
+                  attempts: 1,
+                }),
+              )
+            }
           }
           accumulator = 0
           break
@@ -514,6 +533,8 @@ export function Play({ save, update, spec, exit }: Props) {
                 value={save.settings}
                 update={(settings) => update({ ...save, settings })}
                 help={() => show('guide')}
+                save={save}
+                replace={update}
               />
             ) : layer === 'guide' ? (
               <Guide

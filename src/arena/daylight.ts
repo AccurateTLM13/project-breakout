@@ -1,5 +1,5 @@
 import * as T from 'three'
-import venues from '../art/venues.png?inline'
+import venues from '../art/venues.jpg?inline'
 import { randomSource } from './surfaces'
 import { bitmap, canvasMap, share } from './model'
 

@@ -1,12 +1,24 @@
 # Project Breakout
 
-Offline, single-player 5v5 tournament paintball for Windows x64, with the same game playable in a WebGL 2 desktop browser. This is an original sports game with AI competition, not network multiplayer or an official league product.
+**Public alpha:** [play in a desktop browser](https://accuratetlm13.github.io/project-breakout/) — no account, no install, progress saves locally. The same single-player build also ships for Windows x64. This is an original sports game with AI competition, not network multiplayer or an official league product.
 
 ![Main menu](reports/screens/home.jpg)
 
+![Daily Breakout setup](reports/screens/daily.jpg)
+
+## What is in this alpha
+
+- **Breakout Cup career.** Three qualifiers, a championship and a third-place match, with a persistent callsign, squad growth, record and trophies. Start a new season without losing the roster.
+- **Daily Breakout.** One deterministic fixture per local day: fixed field, rival, rules and seed. Replay it to beat your best and build a streak. No login and no server.
+- **A real match, not a score calculator.** Fixed-step 5v5 speedball with breakouts, roles, paint arcs, pumps, limited paint, bot perception, live calls and point replays.
+- **Portable career file.** Export and import the save from Settings, so a browser change or a wiped profile does not erase the career.
+- **One honest limitation:** this is a desktop-input alpha. It needs a keyboard and mouse or a standard gamepad, and it is not online multiplayer. See [release boundaries](docs/LIMITATIONS.md) and the [multiplayer boundary](docs/MULTIPLAYER.md).
+
+Playtest reports are welcome through [GitHub Issues](https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml). The alpha has no analytics, ads or remote gameplay services.
+
 ## Launch
 
-1. Extract **all** of `Breakout-Windows-x64.zip`. Inside `Breakout/`, launch **`Breakout.exe`**. Keep `resources/` and the runtime files beside it. No Node install, account, subscription or online connection is needed. The Windows release candidate is unsigned. A [Windows smoke test](reports/studio/windows.json) passed on one PC. Physical Xbox controls and sustained GPU performance still need [acceptance checks](docs/LIMITATIONS.md).
+1. Open the [public alpha](https://accuratetlm13.github.io/project-breakout/) in a desktop browser with WebGL 2. The first visit offers a 60-second briefing and a direct route into the Cup. To run the packaged build instead, extract **all** of `Breakout-Windows-x64.zip`. Inside `Breakout/`, launch **`Breakout.exe`**. Keep `resources/` and the runtime files beside it. No Node install, account, subscription or online connection is needed. The Windows release candidate is unsigned. A [Windows smoke test](reports/studio/windows.json) passed on one PC. Physical Xbox controls and sustained GPU performance still need [acceptance checks](docs/LIMITATIONS.md).
 2. Choose **Quick Match**. Set the field, opponent, difficulty and point target or keep Club defaults. Pick a breakout or reassign a teammate's route in the diagram. The white numbered route is the selected player. Choose **Start match**. **Spectate** instead puts bots in all ten slots.
 3. The horn starts the point. Tag every rival or reach the center buzzer at their end. One direct hit, including friendly paint, puts you out for the point. If tagged, follow a live teammate. Select a different breakout or go straight into the next point. The default is race to two.
 4. **Tournament** is the saved Breakout Cup. There are three qualifying fixtures, then either the championship or a third-place match. Progress, callsign, team attributes, record, settings and gear save locally. Use **My Team** to edit your callsign and view the roster. **Practice** offers a 90-second moving-target drill without return fire.
@@ -80,6 +92,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 | Release downloads after packaging | `public/downloads/Breakout-Windows-x64.zip`, `public/downloads/Breakout-Source.zip` and `.sha256` files |
 | Game design, format and progression | [docs/DESIGN.md](docs/DESIGN.md) |
 | Engine boundaries, AI and data flow | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Future online seam (no sockets implemented) | [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md) |
 | Decision journal and research | [JOURNAL.md](JOURNAL.md) |
 | Reproduction, packaging and recovery | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 | Incomplete and unverified capabilities | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) |
@@ -90,7 +103,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 
 ## Technology and assets
 
-Godot was preferred but unavailable in the required React/Vite environment. This release uses TypeScript, Three.js, React, Tailwind and a portable Electron runtime. The same fixed-step rules power both interactive clients and the headless league harness. No hosted gameplay services, analytics or external AI calls are used. The four original, generated JPG plates in `src/art/` supply the cover, turf, background horizon and crowd. The [venue atlas](reports/studio/ART.md) adds three more skylines. Geometry, marks, effects, skins, animation and synthesized audio are authored in this repository. Fonts are Barlow and Barlow Condensed via Fontsource; icons use Lucide and custom vectors. See `THIRD_PARTY.txt` plus the notices in the Windows folder.
+Godot was preferred but unavailable in the required React/Vite environment. This release uses TypeScript, Three.js, React, Tailwind and a portable Electron runtime. The same fixed-step rules power both interactive clients and the headless league harness. No hosted gameplay services, accounts, analytics or external AI calls are used. Daily Breakout is derived from the local calendar and a hash, not a server clock. The four original, generated JPG plates in `src/art/` supply the cover, turf, background horizon and crowd. The [venue atlas](reports/studio/ART.md) adds three more skylines. Geometry, marks, effects, skins, animation and synthesized audio are authored in this repository. Fonts are Barlow and Barlow Condensed via Fontsource; icons use Lucide and custom vectors. See `THIRD_PARTY.txt` plus the notices in the Windows folder.
 
 ## Quick verification
 

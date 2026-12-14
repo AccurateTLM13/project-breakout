@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts",
+    "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts",
     "league": "tsx tests/league.ts 108 8200",
     "test:browser": "node tests/browser.mjs",
     "test:controller": "node tests/controller.mjs",

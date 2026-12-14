@@ -220,6 +220,61 @@ h3,
 .game-rules {
   min-height: 2.9em;
 }
+.alpha-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: alpha;
+}
+.alpha-step {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.62em 0.9em;
+  border-left: 2px solid var(--lime);
+  background: #ffffff08;
+  font-size: 1.02em;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #d5dad5;
+}
+.alpha-step svg {
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  color: var(--lime);
+  stroke-width: 2.2;
+}
+.device-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 6vh 5vw;
+  background: #060706ed;
+}
+.device-card {
+  width: min(560px, 100%);
+  padding: clamp(1.4rem, 3vw, 2.6rem);
+  background: #11140fe8;
+  border: 1px solid #ffffff2e;
+  box-shadow: 0 40px 120px #00000080;
+}
+.device-card .setting-buttons {
+  flex-wrap: wrap;
+}
+.report-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.7em;
+  font-size: 0.9em;
+  color: #b9c0b8;
+}
 .venue-strip {
   display: flex;
   justify-content: space-between;
@@ -600,7 +655,8 @@ h3,
   font-size: 0.88em;
   color: #c1c4bf;
 }
-.download-links a {
+.download-links a,
+.download-links button {
   display: inline-flex;
   align-items: center;
   gap: 0.55em;

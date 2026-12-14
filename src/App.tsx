@@ -2,14 +2,26 @@ import { useEffect, useState } from 'react'
 import { KitPreview } from './arena/Marker'
 import cover from './art/breakout.jpg?inline'
 import { readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
+import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
 import { sound } from './sound'
 import { ink } from './ui/Brand'
 import { Footer, Guide, Header, Home, Overlay, SettingsPanel, useNavigation, type Entry } from './ui/Menu'
+import { AlphaWelcome } from './ui/AlphaWelcome'
+import { DesktopGate, needsDesktop } from './ui/DesktopGate'
+import { loadDaily } from './ui/dailyStore'
 import { Cup, Loadout, Setup, Team } from './ui/Screens'
 import { Play } from './ui/Play'
 
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
+const ALPHA_SEEN = 'breakout.alpha.v1'
+function seenAlpha() {
+  try {
+    return localStorage.getItem(ALPHA_SEEN) === '1'
+  } catch {
+    return false
+  }
+}
 function load() {
   try {
     return readSave(localStorage.getItem(SAVE_KEY))
@@ -33,9 +45,10 @@ export default function App() {
   const [save, update] = useState<Save>(load)
   const [persistent, persist] = useState(true)
   const [page, navigate] = useState<Page>('home')
-  const [modal, setModal] = useState<'' | 'controls' | 'settings'>('')
+  const [modal, setModal] = useState<'' | 'controls' | 'settings' | 'alpha'>(() => (seenAlpha() ? '' : 'alpha'))
   const [spec, setSpec] = useState<MatchSpec>(() => setup(save, 'quick', seed()))
   const [previous, setPrevious] = useState<Page>('home')
+  const [gate, setGate] = useState(needsDesktop)
   const playing = page === 'match'
   useEffect(() => {
     try {
@@ -54,16 +67,26 @@ export default function App() {
     navigate('match')
   }
   function choose(which: Entry) {
-    if (which === 'quick' || which === 'practice') enter(which)
+    if (which === 'quick' || which === 'practice' || which === 'daily') enter(which)
     else if (which === 'range') openRange()
     else {
       setPrevious('home')
       navigate(which)
     }
   }
+  function dismissAlpha() {
+    try {
+      localStorage.setItem(ALPHA_SEEN, '1')
+    } catch {
+      /* session-only acknowledgement */
+    }
+    setModal('')
+  }
   function back() {
-    if (modal) setModal('')
+    if (modal === 'alpha') dismissAlpha()
+    else if (modal) setModal('')
     else if (page === 'setup' && spec.mode === 'cup') navigate('cup')
+    else if (page === 'setup' && spec.mode === 'daily') navigate('home')
     else if (page === 'kit') navigate(previous)
     else if (page !== 'home') navigate('home')
   }
@@ -71,6 +94,7 @@ export default function App() {
     setModal(modal === 'controls' ? '' : 'controls')
   }
   const controller = useNavigation(playing ? '' : modal || page, back, help)
+  const daily = dailyBadge(loadDaily())
   function start(watch: boolean) {
     if (spec.mode === 'quick')
       update({
@@ -110,7 +134,7 @@ export default function App() {
               mute={() => update({ ...save, settings: { ...save.settings, muted: !save.settings.muted } })}
             />
             {page === 'home' ? (
-              <Home choose={choose} />
+              <Home choose={choose} daily={daily} />
             ) : page === 'setup' ? (
               <Setup spec={spec} update={setSpec} start={start} />
             ) : page === 'cup' ? (
@@ -129,12 +153,25 @@ export default function App() {
                 }}
               />
             )}
-            <Footer home={page === 'home'} back={back} controller={controller} help={help} />
+            <Footer home={page === 'home'} back={back} controller={controller} help={help} alpha={() => setModal('alpha')} />
             {!persistent && <p className="notice !top-2">Storage unavailable. Progress is temporary.</p>}
           </div>
-          {modal && (
-            <Overlay close={back} wide={modal === 'controls'}>
-              {modal === 'controls' ? (
+          {!gate && modal && (
+            <Overlay close={back} wide={modal === 'controls' || modal === 'alpha'}>
+              {modal === 'alpha' ? (
+                <AlphaWelcome
+                  close={dismissAlpha}
+                  cup={() => {
+                    dismissAlpha()
+                    setPrevious('home')
+                    navigate('cup')
+                  }}
+                  quick={() => {
+                    dismissAlpha()
+                    enter('quick')
+                  }}
+                />
+              ) : modal === 'controls' ? (
                 <Guide
                   close={back}
                   value={save.settings}
@@ -146,10 +183,13 @@ export default function App() {
                   update={(settings) => update({ ...save, settings })}
                   close={back}
                   help={help}
+                  save={save}
+                  replace={update}
                 />
               )}
             </Overlay>
           )}
+          {gate && <DesktopGate close={() => setGate(false)} />}
         </>
       )}
     </div>

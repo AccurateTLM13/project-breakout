@@ -21,10 +21,12 @@ import {
   type MatchSpec,
 } from '../sim/content'
 import { fixture, type Save } from '../sim/career'
+import { dailyPlan, dayKey } from '../sim/daily'
+import { loadDaily } from './dailyStore'
 import { makeLayout, navigation, SELECTABLE_HOME, spawnOf, stance } from '../sim/field'
 import { Action, Cycle, Title } from './Menu'
 import { Crest, level } from './Brand'
-import venues from '../art/venues.png?inline'
+import venues from '../art/venues.jpg?inline'
 import horizon from '../art/horizon.jpg?inline'
 
 type Store = { save: Save; update: (s: Save) => void }
@@ -164,7 +166,11 @@ export function Setup({
   start: (watch: boolean) => void
 }) {
   const cup = spec.mode === 'cup',
-    drill = spec.mode === 'practice'
+    daily = spec.mode === 'daily',
+    drill = spec.mode === 'practice',
+    fixed = cup || daily
+  const plan = daily ? dailyPlan(spec.daily ?? dayKey()) : null
+  const best = daily ? loadDaily().days[plan!.day] : undefined
   const [slot, setSlot] = useState(0)
   const fields = useMemo(
     () => makeLayout(spec.field, spec.flip).bunkers.slice(0, SELECTABLE_HOME).map((b) => b.name),
@@ -185,11 +191,11 @@ export function Setup({
   return (
     <main className="interior setup-grid split">
       <section className="stack">
-        <Title over={drill ? '90-second drill' : cup ? 'Breakout Cup / 5v5' : '5v5 speedball'}>
-          {drill ? 'Practice' : cup ? 'Match plan' : 'Quick Match'}
+        <Title over={drill ? '90-second drill' : daily ? `Daily Breakout / ${plan!.day}` : cup ? 'Breakout Cup / 5v5' : '5v5 speedball'}>
+          {drill ? 'Practice' : daily ? 'Daily Breakout' : cup ? 'Match plan' : 'Quick Match'}
         </Title>
         <div className="setup-controls">
-          {cup ? (
+          {fixed ? (
             <>
               <div className="rivals flex items-center">
                 <Crest />
@@ -204,8 +210,14 @@ export function Setup({
               </div>
               <div className="rowline">
                 <span>Format</span>
-                <strong>Open / Race to 2</strong>
+                <strong>{daily ? VARIANTS[spec.variant].name : 'Open'} / Race to {spec.race}</strong>
               </div>
+              {daily && (
+                <div className="rowline">
+                  <span>Today's best</span>
+                  <strong>{best ? `${best.score.join(' : ')} · ${best.tags} tags` : 'First run'}</strong>
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -267,11 +279,12 @@ export function Setup({
             rules.paint ? `${rules.pump ? 'All pumps. ' : ''}${rules.paint} balls per player each point. No refills. Win by tags or buzzer. ` :
             rules.pump ? 'All ten players use pumps. Tag all five or hit the buzzer. ' :
             'Reach their buzzer or tag all five. Friendly paint counts. '}
+          {daily && 'One fixed fixture per day. Replay it to beat your best. '}
           {pump && <strong className="highlight">Pump after each shot with V, middle click or D-pad right.</strong>}
         </p>
         <div className="action-row flex items-center gap-5">
           <Action primary onClick={() => start(false)}>
-            {drill ? 'Start drill' : 'Start match'}
+            {drill ? 'Start drill' : daily ? "Play today's match" : 'Start match'}
           </Action>
           {spec.mode === 'quick' && (
             <button className="text-button" data-nav onClick={() => start(true)}>
@@ -291,7 +304,7 @@ export function Setup({
             <h3>{FIELD[spec.field]}</h3>
             <p className="field-note">{fieldNotes[spec.field]}</p>
           </div>
-          {!cup && (
+          {!cup && !daily && (
             <button
               className="flip"
               data-nav

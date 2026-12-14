@@ -36,7 +36,17 @@ try {
   })
   await page.goto(pathToFileURL(file).href)
   await wait('.front')
+  if (await page.getByRole('button', { name: 'Look around', exact: true }).count()) {
+    await screenshot('welcome', 300)
+    await click('Look around')
+  }
   await screenshot('home', 850)
+  await click('Daily Breakout')
+  await wait('.setup-grid')
+  assert.match(await page.locator('.interior').innerText(), /Daily Breakout|TODAY'S BEST|Today's best/i)
+  await screenshot('daily', 350)
+  await key('Escape')
+  await wait('.front')
   await key('c')
   await wait('.key-table')
   await key('Escape')

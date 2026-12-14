@@ -1,5 +1,6 @@
 import { baseGear, DT, exhibition, FIELD, FIRE_MODES, MARKERS, POINT_SECONDS, ROUTES, squad, type Gear, type MatchSpec } from './content'
 import { ACTION_KEYS, defaultBinds, matchPreset, type KeyBinds, type PresetId } from './controls'
+import { dailySetup } from './daily'
 import { Match, type Outcome } from './match'
 
 export interface Settings {
@@ -170,6 +171,8 @@ export function fixture(s: Save) {
   return { away, round, rest, name, table, rank: index + 1, field: round === 3 ? 0 : round % 3 }
 }
 export function setup(s: Save, mode: MatchSpec['mode'], seed: number): MatchSpec {
+  // Daily Breakout owns its own deterministic field, rival, rules and seed.
+  if (mode === 'daily') return dailySetup(s)
   const cup = mode === 'cup',
     f = fixture(s)
   return {

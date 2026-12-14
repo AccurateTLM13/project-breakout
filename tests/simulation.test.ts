@@ -6,6 +6,7 @@ import { PointTape } from '../src/sim/replay'
 import { Match, simulate } from '../src/sim/match'
 import { advance, launch, RADIUS, type Ball, type Impact } from '../src/sim/paint'
 import { Player } from '../src/sim/player'
+import type { Controls } from '../src/sim/player'
 import { complete, fixture, readSave, rookie, setup } from '../src/sim/career'
 import { defaultBinds, matchPreset, presetBinds, rebind } from '../src/sim/controls'
 import { stick } from '../src/input'
@@ -208,6 +209,46 @@ test('same seed replays, both teams score actions, take cover and communicate', 
   for (const stat of ['arrivals', 'reposition', 'suppress', 'hidden', 'messages', 'hits'] as const)
     assert.ok(game.report[stat] > 0, stat)
   assert.ok(game.stats[0].shots > 0 && game.stats[5].shots > 0)
+})
+test('the same seed and human command stream replay tick-for-tick', () => {
+  const state = (g: Match) =>
+    [
+      g.phase,
+      g.seconds.toFixed(3),
+      g.score.join(':'),
+      g.live.join(':'),
+      ...g.players.flatMap((p) => [p.x.toFixed(4), p.z.toFixed(4), p.yaw.toFixed(4), +p.alive, p.balls, p.pods]),
+      ...g.balls.flatMap((b) => [b.x.toFixed(3), b.y.toFixed(3), b.z.toFixed(3)]),
+    ].join('|')
+  const play = () => {
+    const g = new Match(exhibition(4242))
+    const timeline: string[] = []
+    for (let t = 0; g.phase !== 'final'; t++) {
+      if (g.phase === 'point') g.prepare()
+      const input: Controls = {
+        forward: t % 150 < 70 ? 1 : 0,
+        right: t % 97 < 20 ? -0.6 : t % 131 < 12 ? 0.4 : 0,
+        turn: Math.sin(t / 37) * 0.016,
+        look: Math.sin(t / 53) * 0.004,
+        fire: t % 23 < 8,
+        firePressed: t % 23 === 0,
+        sprint: t % 170 < 28,
+        crouch: t % 211 === 60,
+        dive: t % 307 === 90,
+        reload: t % 263 === 120,
+        call: t % 191 === 45 ? 'push' : undefined,
+      }
+      g.step(input)
+      if (t % 10 === 0) timeline.push(state(g))
+    }
+    return { g, timeline }
+  }
+  const a = play(),
+    b = play()
+  assert.ok(a.timeline.length > 50)
+  assert.deepEqual(a.timeline, b.timeline)
+  assert.deepEqual(a.g.score, b.g.score)
+  assert.deepEqual(a.g.stats, b.g.stats)
 })
 test('play and serialize a complete season; practice and viewing cannot earn XP', () => {
   let save = rookie()
