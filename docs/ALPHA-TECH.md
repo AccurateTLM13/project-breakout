@@ -154,7 +154,7 @@ If Access cannot be configured before the start date, use a client-side invite c
 
 ```sh
 npx wrangler d1 create breakout-alpha
-# copy database_id into the Pages binding or wrangler config
+# database_id 296d0e37-ce0a-46a9-a40d-4b295c56a228 is already wired into wrangler.toml / wrangler.site.toml
 npx wrangler d1 execute breakout-alpha --remote --file=alpha/schema.sql
 ```
 

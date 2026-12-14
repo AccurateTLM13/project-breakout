@@ -19,7 +19,7 @@ Cloudflare Pages Functions and D1 schema for the private alpha. The full infrast
 ```sh
 npx wrangler login
 npx wrangler d1 create breakout-alpha
-# copy database_id into wrangler.toml and wrangler.site.toml
+# database_id is already wired into wrangler.toml and wrangler.site.toml
 npx wrangler d1 execute breakout-alpha --remote --file=alpha/schema.sql
 npx wrangler pages secret put ALPHA_SALT --project-name breakout-alpha
 ```

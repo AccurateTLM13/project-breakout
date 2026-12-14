@@ -39,7 +39,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy site --project-name breakout-site
+          command: pages deploy site --project-name breakout-site --config wrangler.site.toml
       - name: Deploy alpha build
         if: inputs.target == 'both' || inputs.target == 'alpha'
         uses: cloudflare/wrangler-action@v3
