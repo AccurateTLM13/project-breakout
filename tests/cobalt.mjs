@@ -50,6 +50,7 @@ const capture = async name => {
 try {
   if (!desktop) await page.goto(pathToFileURL(file).href)
   await page.waitForSelector('.front')
+  await click('Look around')
   assert.equal(page.url(), pathToFileURL(file).href)
   if (desktop) assert.equal(await desktop.evaluate(({ app }) => app.isPackaged), true)
   if (high) {

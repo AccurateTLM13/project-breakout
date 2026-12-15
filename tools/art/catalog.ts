@@ -16,7 +16,8 @@ export interface Asset {
 const markers: Asset[] = MARKERS.map(({ name }, marker) => ({
   id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
   name, group: 'markers', front: Math.PI / 2,
-  sources: ['src/arena/Marker.tsx', 'src/sim/content.ts', ...(marker === COBALT ? ['src/arena/Cobalt.ts', 'src/arena/sculpt.ts'] : [])],
+  sources: ['src/arena/Marker.tsx', 'src/sim/content.ts', 'src/arena/sculpt.ts', 'src/arena/markerStudio.ts',
+    ...(marker === COBALT ? ['src/arena/Cobalt.ts'] : ['src/arena/competitionMarker.ts', 'src/arena/markerLivery.ts'])],
   async create() {
     const visuals = await import('../../src/arena/Marker')
     return visuals.marker({ ...baseGear(), marker }, false)

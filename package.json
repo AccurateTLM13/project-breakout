@@ -18,10 +18,11 @@
     "test:controller": "node tests/controller.mjs",
     "test:pump": "node tests/pump.mjs",
     "test:cobalt": "node tests/cobalt.mjs",
+    "test:marker-art": "tsx tools/art/run.ts markers --check-markers",
     "art": "tsx tools/art/run.ts",
     "verify": "npm run typecheck && npm test && npm run league && npm run build",
     "verify:alpha": "npm run typecheck && npm test && npm run build:alpha && npm run test:alpha && npm run test:site",
-    "verify:full": "npm run verify && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt"
+    "verify:full": "npm run verify && npm run test:marker-art && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
