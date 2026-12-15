@@ -33,13 +33,21 @@ jobs:
         run: npm run build:alpha
         env:
           VITE_BUILD_ID: ${{ github.sha }}
+      # Wrangler v4 rejects custom config paths for Pages, so swap the site
+      # config into place for its deploy, then restore the alpha config.
+      - name: Use site config
+        if: inputs.target == 'both' || inputs.target == 'site'
+        run: cp wrangler.site.toml wrangler.toml
       - name: Deploy landing site
         if: inputs.target == 'both' || inputs.target == 'site'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy site --project-name breakout-site --config wrangler.site.toml
+          command: pages deploy site --project-name breakout-site
+      - name: Restore alpha config
+        if: inputs.target == 'both' || inputs.target == 'site'
+        run: git checkout -- wrangler.toml
       - name: Deploy alpha build
         if: inputs.target == 'both' || inputs.target == 'alpha'
         uses: cloudflare/wrangler-action@v3
