@@ -88,6 +88,30 @@ The transfer must satisfy the same laws:
 6. **Distance:** plate hierarchy must survive at 20 m (rail/glyph), 8 m (name), 2 m (code, wear, keyline).
 7. **Cost:** one atlas, batched draws, bounded triangles, and a renderer-side `checkBunkers` gate.
 
+### Field transfer result
+
+The bunker pass is the proof. `checkBunkers` runs in Chromium and rejects a field that
+breaks the contract before any render is judged.
+
+| Measurement | Result |
+| --- | --- |
+| Bunker instances checked | 454 (all 6 layouts, both sides) |
+| Distinct shell signatures | 5/5 kinds; a duplicate body hash fails |
+| Per-bunker studio cost | brick/tower/beam 408, can 772, dorito 246 triangles; 4 draws |
+| Whole-field shells + prints | 13.8k–17.1k triangles across the six layouts |
+| Whole-field batches | ≤7 (four shell finishes, one print atlas, two rails) |
+| Print identity | one atlas cell per bunker; duplicate rendered cells fail |
+| Live build peak | 93 draw calls / 111,794 triangles (budget 125 / 120,000) |
+
+Every plate is generated from the sim's existing `name`, `kind` and `key`, so the field
+diagram's vocabulary appears on the field without per-instance art. Box prints follow
+the vinyl surface and its ripple, the can print follows the lathe arc, and the dorito
+print sits on the lane-facing triangular caps. The dorito shell's beveled base is the
+only measured departure: the mesh floats up to 0.0835 m and the base rail grounds it,
+which `checkBunkers` records as an explicit tolerance rather than hiding it.
+
+Before/after sheets: `reports/art/field-baseline/` and `reports/art/field-livery/`.
+
 ## 5. Evaluation conditions
 
 A comparison is only honest when the conditions are equivalent:

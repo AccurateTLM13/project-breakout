@@ -8,7 +8,8 @@ import type { render } from './render'
 
 const args = process.argv.slice(2)
 const checkMarkers = args.includes('--check-markers')
-const options = ['--check-markers', '--glb', '--force', '--list']
+const checkBunkers = args.includes('--check-bunkers')
+const options = ['--check-markers', '--check-bunkers', '--glb', '--force', '--list']
 const includeGLB = args.includes('--glb')
 const output = 'out/art'
 const seen = new Set<string>()
@@ -75,7 +76,7 @@ const pending = selected.filter(a => {
   return args.includes('--force') || !hit || (includeGLB && !hit.files[a.id + '.glb'])
 })
 
-if (pending.length || checkMarkers) {
+if (pending.length || checkMarkers || checkBunkers) {
   // Windows sandbox profiles may have a separate LOCALAPPDATA. Reuse an existing install.
   const installed = join(homedir(), 'AppData', 'Local', 'ms-playwright')
   if (process.platform === 'win32' && existsSync(installed)) process.env.PLAYWRIGHT_BROWSERS_PATH ??= installed
@@ -104,6 +105,11 @@ if (pending.length || checkMarkers) {
       const count = await page.evaluate(async module => (await import(module)).checkMarkers(), '/tools/art/checkMarkers.ts')
       if (errors.length) throw Error(errors.join('\n'))
       console.log(count, 'marker / hopper / finish combinations checked')
+    }
+    if (checkBunkers) {
+      const count = await page.evaluate(async module => (await import(module)).checkBunkers(), '/tools/art/checkBunkers.ts')
+      if (errors.length) throw Error(errors.join('\n'))
+      console.log(count, 'bunkers checked across every layout and side')
     }
     for (const asset of pending) {
       const previous = records.get(asset.id)
