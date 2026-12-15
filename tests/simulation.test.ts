@@ -250,6 +250,36 @@ test('the same seed and human command stream replay tick-for-tick', () => {
   assert.deepEqual(a.g.score, b.g.score)
   assert.deepEqual(a.g.stats, b.g.stats)
 })
+test('lockstep peers converge with driven remote inputs and checksums agree', () => {
+  const play = (driven: boolean) => {
+    const g = new Match(exhibition(777))
+    const sums: number[] = []
+    for (let t = 0; t < 900 && g.phase !== 'final'; t++) {
+      if (g.phase === 'point') g.prepare()
+      const remote: Record<number, Controls> = driven
+        ? {
+            6: {
+              forward: t % 120 < 60 ? 1 : -0.4,
+              right: t % 89 < 25 ? 0.5 : 0,
+              turn: Math.sin(t / 41) * 0.02,
+              fire: t % 29 < 6,
+              crouch: t % 173 === 80,
+            },
+            2: { call: t % 151 === 40 ? 'hold' : undefined },
+          }
+        : {}
+      g.step({ forward: t % 140 < 70 ? 1 : 0, fire: t % 31 < 5 }, remote)
+      sums.push(g.checksum())
+    }
+    return { g, sums }
+  }
+  assert.equal(new Match(exhibition(777)).checksum(), new Match(exhibition(777)).checksum())
+  const a = play(true), b = play(true), bot = play(false)
+  assert.ok(a.sums.length > 300)
+  assert.deepEqual(a.sums, b.sums)
+  const diverged = a.sums.findIndex((sum, i) => sum !== bot.sums[i])
+  assert.ok(diverged >= 0 && diverged < 300, 'driven inputs must replace bot drive')
+})
 test('play and serialize a complete season; practice and viewing cannot earn XP', () => {
   let save = rookie()
   assert.deepEqual(readSave('invalid'), save)
