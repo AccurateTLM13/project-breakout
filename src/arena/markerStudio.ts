@@ -57,11 +57,18 @@ export function printSheet() {
   return { patch, bake: () => mergeGeometries(pieces) }
 }
 
-export function batch(model: T.Group, name: string, g: T.BufferGeometry, material: T.Material) {
+export function hopperScale(index: number) {
+  return [1, 1.08, .87][index]
+}
+
+export function rigSpace(g: T.BufferGeometry) {
   // All recipes share the same glove anchor in the game's -Z forward basis.
   const unit = .0016
-  g.translate(-119, 0, 0).rotateY(half).scale(unit, unit, unit)
-  const mesh = new T.Mesh(share(g), share(material))
+  return g.translate(-119, 0, 0).rotateY(half).scale(unit, unit, unit)
+}
+
+export function batch(model: T.Group, name: string, g: T.BufferGeometry, material: T.Material) {
+  const mesh = new T.Mesh(share(rigSpace(g)), share(material))
   mesh.name = name
   model.add(mesh)
 }

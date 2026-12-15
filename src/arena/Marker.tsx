@@ -5,6 +5,7 @@ import { Builder, disposeScene, share } from './model'
 import { equipment } from './surfaces'
 import { film, lightProbe, rigLighting } from './daylight'
 import { COBALT, COLORS, type Gear } from '../sim/content'
+import { hopperScale } from './markerStudio'
 import { cobalt } from './Cobalt'
 
 const dark = '#252c31',
@@ -15,19 +16,19 @@ const dark = '#252c31',
 const markerCache = new Map<string, T.Group>()
 
 function buildMarker(gear: Gear) {
-  const size = [1, 1.08, 0.87][gear.hopper]
+  const size = hopperScale(gear.hopper)
   if (gear.marker === COBALT) return cobalt(size)
   return competitionMarker(gear, size)
 }
 
-const gloveCache = new Map<string, { hands: T.Mesh; front: T.Mesh | null }>()
+const gloveCache = new Map<string, { hands: T.Mesh; front: T.Mesh }>()
 function addGloves(model: T.Group, color: string) {
   const stroke = model.getObjectByName('stroke')
   const pump = !!stroke
   const key = color + pump
   let pair = gloveCache.get(key)
   if (!pair) {
-    const hands = new Builder(), support = pump ? new Builder() : hands
+    const hands = new Builder(), support = new Builder()
     support
       .oval(black, -0.066, -0.138, -0.126, 0.077, 0.079, 0.076, 18)
       .oval(grey, -0.045, -0.092, -0.084, 0.033, 0.039, 0.068, 15, -0.32)
@@ -85,14 +86,18 @@ function addGloves(model: T.Group, color: string) {
         22,
       )
     const cloth = share(equipment('cloth'))
+    const front = support.geometry()
+    if (pump) front.translate(0, .039, -.132)
     pair = {
       hands: new T.Mesh(share(hands.geometry()), cloth),
-      front: pump ? new T.Mesh(share(support.geometry().translate(0, .039, -.132)), cloth) : null,
+      front: new T.Mesh(share(front), cloth),
     }
+    pair.front.name = 'support glove'
     gloveCache.set(key, pair)
   }
   model.add(pair.hands.clone())
-  if (stroke && pair.front) stroke.add(pair.front.clone())
+  const parent = stroke ?? model
+  parent.add(pair.front.clone())
 }
 
 export function marker(gear: Gear, withGloves: boolean) {

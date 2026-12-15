@@ -9,7 +9,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5187 }, l
 let browser
 try {
   await server.listen()
-  browser = await chromium.launch()
+  browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
   const page = await browser.newPage()
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('.front')
@@ -53,8 +53,10 @@ try {
   assert.ok(report.contacts > 50 && report.maxDrift < .001)
   assert.ok(report.minAnkle >= .098 && report.maxLift > .18)
   assert.deepEqual(new Set(report.poses), new Set(['Sprint', 'Slide', 'Crouch', 'Stand', 'Dive']))
+  const markers = await page.evaluate(async () => (await import('/tests/markerRig.ts')).sampleMarkers())
+  console.log('Synchronized marker poses', markers)
   mkdirSync('reports/studio', { recursive: true })
-  writeFileSync('reports/studio/animation.json', JSON.stringify(report, null, 2))
+  writeFileSync('reports/studio/animation.json', JSON.stringify({ ...report, markers }, null, 2))
 } finally {
   await browser?.close()
   await server.close()

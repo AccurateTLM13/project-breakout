@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder, canvasMap, share } from './model'
+import { feedback, reloadPose, shotPulse } from '../markerFeedback'
+import { distantMarker } from './competitionMarker'
 import { marker } from './Marker'
 import { equipment } from './surfaces'
 import type { Player } from '../sim/player'
@@ -134,20 +136,6 @@ function armRigMesh(trim: string) {
     .oval(black, 0.202, 0.04, -0.345, 0.083, 0.097, 0.09)
   return b.geometry()
 }
-function distantKit(trim: string, pump: boolean) {
-  const b = new Builder()
-  b.oval(black, 0.21, 0.071, -0.15, 0.094, 0.082, 0.17)
-    .box(black, 0.2, 0.134, -0.432, 0.086, 0.133, 0.32, 0.02)
-    .box(trim, 0.2, 0.173, -0.425, 0.089, 0.037, 0.29)
-    .tube(black, 0.2, 0.166, -0.689, 0.028, 0.345, half)
-    .tube(trim, 0.2, 0.166, -0.805, 0.03, 0.028, half)
-    .tube(grey, 0.2, 0.239, -0.403, 0.035, 0.143)
-    .oval(charcoal, 0.2, 0.316, -0.42, 0.096, 0.089, 0.162)
-    .oval(trim, 0.2, 0.316, -0.42, 0.1, 0.025, 0.164)
-  if (pump) b.box(trim, .2, .123, -.633, .107, .063, .155)
-    .box(black, .2, .124, -.638, .11, .066, .102)
-  return b.geometry()
-}
 function profile(rings: number[][], depth: number) {
   const geo = new T.LatheGeometry(rings.map(([r, y]) => new T.Vector2(r, y)), 12)
   const pos = geo.attributes.position
@@ -246,7 +234,7 @@ function plant(bones: T.Bone[], i: number, stride: number, run: number, low: num
   segment(knee, ankle.position)
 }
 
-// Athlete parts depend only on trim/ally/side, so they are built once per variant and shared.
+// Cache immutable geometry per appearance. Each runner owns its transforms.
 const partCache = new Map<string, { geometry: T.BufferGeometry; material: T.Material }>()
 function part(key: string, build: () => T.BufferGeometry) {
   let hit = partCache.get(key)
@@ -277,14 +265,16 @@ export function jersey(trim: string) {
 // At close range the athlete carries the same catalog asset as the view rig.
 // The proxy shares the arm geometry in one batch on software devices.
 function armRig(trim: string, p: Player, detail: boolean) {
-  const pump = !!p.marker.pump
-  const arms = part('arms|' + trim + (detail ? '' : '|' + pump), () => detail
-    ? armRigMesh(trim) : mergeGeometries([armRigMesh(trim), distantKit(trim, pump)]))
+  const key = [trim, p.gear.marker, p.gear.hopper, p.gear.color].join('|')
+  const anchor = new T.Vector3(.192, .141, -.388), scale = .81
+  const distant = () => distantMarker(p.gear).scale(scale, scale, scale).translate(anchor.x, anchor.y, anchor.z)
+  const arms = part('arms|' + (detail ? trim : key), () => detail
+    ? armRigMesh(trim) : mergeGeometries([armRigMesh(trim), distant()]))
   if (!detail) return { arms }
-  const proxy = part('proxy|' + trim + pump, () => distantKit(trim, pump))
+  const proxy = part('proxy|' + key, distant)
   const kit = marker(p.gear, false)
-  kit.position.set(.192, .141, -.388)
-  kit.scale.setScalar(.81)
+  kit.position.copy(anchor)
+  kit.scale.setScalar(scale)
   arms.add(proxy, kit)
   return { arms, proxy, kit, action: kit.getObjectByName('stroke'), label: kit.getObjectByName('livery') }
 }
@@ -394,7 +384,9 @@ export class Runner {
     const bob = -.024 * Math.cos(phase * 2 - 1.9) * running
     const breath = Math.sin(time * 3.4 + p.id) * .005 * (1 - running)
     const lean = p.lean
-    const carry = Math.sin(Math.PI * p.reload / p.loader.seconds)
+    const carry = reloadPose(1 - p.reload / p.loader.seconds)
+    const response = feedback[p.gear.marker]
+    const shot = p.alive ? shotPulse(response, time - p.fired) : 0
     this.root.position.set(x, 0, z)
     this.root.rotation.y = -yaw
     const forward = .1 + running * .235 + flex * .34 + dive * .8 - slide * .51
@@ -404,9 +396,9 @@ export class Runner {
     this.mask.rotation.x = forward + pitch * .78
     this.mask.rotation.z = .38 * lean
     const swing = p.mobile ? Math.min(1, p.speed * .19) : 0
-    this.arms.rotation.x = pitch * .86 + forward - swing * (.48 + .1 * sway) - carry * .52
+    this.arms.rotation.x = pitch * .86 + forward - swing * (.48 + .1 * sway) - carry * .52 + shot * response.lift
     this.arms.rotation.z = p.stroke * .17 * p.hand + carry * .65 * p.hand
-    this.arms.position.z = p.stroke * (close ? .026 : .07) + swing * .071
+    this.arms.position.z = p.stroke * (close ? .026 : .07) + swing * .071 + shot * response.travel
     this.arms.position.y = .096 - carry * .08 + bob * .5
     this.arms.scale.x = p.hand
     if (!p.alive) this.arms.rotation.x += Math.min(1, t * 4.5) * 1.28
