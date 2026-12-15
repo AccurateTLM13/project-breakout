@@ -1,6 +1,6 @@
 # Build and review game assets
 
-Use Cobalt ’05 as a worked example for detailed static props. The same mesh factory runs in the game and in the review tool. Code and local textures are the source of truth. The GLB is a snapshot for Blender. Editing that file alone will not change the game.
+Follow the [marker production standard](MARKER-STANDARD.md) for the per-kit audit, reference decisions and acceptance checks. Use Cobalt ’05 as a worked example for detailed static props. The same mesh factory runs in the game and in the review tool. Code and local textures are the source of truth. The GLB is a snapshot for Blender. Editing that file alone will not change the game.
 
 ## Fast iteration
 
@@ -10,6 +10,7 @@ From the project root after installing the game dependencies and Playwright Chro
 | --- | --- |
 | See current IDs | `npm run art -- --list` |
 | Check one shape and its materials | `npm run art -- cobalt-05` |
+| Validate all kits and render the family | `npm run test:marker-art` |
 | Compare a family | `npm run art -- markers` |
 | Mix assets and families | `npm run art -- players bunker-can cobalt-05` |
 | Refresh the full contact sheet | `npm run art` |
