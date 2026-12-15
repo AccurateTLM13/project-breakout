@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-alpha/
+site/play/
 public/downloads/
 out/
 .cache/

@@ -33,6 +33,9 @@ jobs:
         run: npm run build:alpha
         env:
           VITE_BUILD_ID: ${{ github.sha }}
+      - name: Build branded public game (/play)
+        if: inputs.target == 'both' || inputs.target == 'site'
+        run: npm run build:site-play
       # Wrangler v4 rejects custom config paths for Pages, so swap the site
       # config into place for its deploy, then restore the alpha config.
       - name: Use site config
