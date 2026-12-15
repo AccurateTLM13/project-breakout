@@ -1,0 +1,10 @@
+{
+  "key": "3d242e7cf27b0e8291a8d318a0822517c03a403b20a455fa72e8deb125fa3642",
+  "calls": 4,
+  "triangles": 246,
+  "files": {
+    "hero.webp": "ae29354e66dc679af7d40e9eb60b5a90791868eec474a1fa4999a06d7e41606f",
+    "front.webp": "63a212f46850607587a1b7b211ecd6ed6d7eea59525ead796c0610607084a785",
+    "reverse.webp": "c1cdffd1e888f518b600a9f81f435bc0736e7a2bf8ce7078d7329eaf6a615473"
+  }
+}

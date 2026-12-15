@@ -2,7 +2,7 @@ name: Deploy public alpha
 
 on:
   push:
-    branches: [alpha/development]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

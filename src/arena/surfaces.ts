@@ -86,6 +86,16 @@ export function vinylNormal() {
   return vinyl
 }
 
+/** Three skewed bars used by the venue and field print language. */
+export function bars(c: CanvasRenderingContext2D, color: string, x: number, y: number, w: number, h: number) {
+  c.save()
+  c.fillStyle = color
+  c.translate(x, y)
+  c.transform(1, 0, -0.26, 1, 0, 0)
+  for (let i = 0; i < 3; i++) c.fillRect(w * i, 0, w * 0.7, h)
+  c.restore()
+}
+
 /** Frayed print, scuffs and dried pigment collect along the skirt of the inflatable. */
 export function weatherVinyl(c: CanvasRenderingContext2D, seed: number) {
   const rand = randomSource(seed)
