@@ -4,6 +4,7 @@ import { normals, randomSource, softwareMaterials } from './surfaces'
 import { film, lightProbe, rigLighting, sunlight } from './daylight'
 import { stadium } from './stadium'
 import { marker } from './Marker'
+import { feedback, reloadPose, reloadReach, shotPulse } from '../markerFeedback'
 import { Runner } from './Runner'
 import { clear } from '../sim/field'
 import { clamp, DT } from '../sim/content'
@@ -80,6 +81,8 @@ export class Arena {
   private kitMarker = -1
   private rangeTargets: { group: T.Group; head: T.Object3D }[] = []
   private slide?: T.Object3D
+  private support: T.Object3D
+  private lastShot = -100
   private sprintBlend = 0
   private probe = lightProbe()
   private lightView: ReturnType<typeof rigLighting>
@@ -166,6 +169,7 @@ export class Arena {
     this.kitMarker = g.spec.gear.marker
     this.rigScene.add(this.model)
     this.slide = this.model.getObjectByName('stroke')
+    this.support = this.model.getObjectByName('support glove')!
     if (this.software) {
       this.fallback = softwareMaterials(this.scene)
       this.kitFallback = softwareMaterials(this.rigScene)
@@ -361,7 +365,10 @@ export class Arena {
     this.zoom += ((p.focus ? 1 : 0) - this.zoom) * blend
     this.bob += (Math.min(1, p.speed * 0.21) - this.bob) * blend
     this.sprintBlend += ((p.mobile ? Math.min(p.speed / 6.5, 1) : 0) - this.sprintBlend) * blend
-    const recoil = clamp(1 - (g.seconds - p.fired) / 0.095, 0, 1)
+    const profile = feedback[p.gear.marker]
+    const age = g.seconds - p.fired
+    // Preserve the existing camera response. Only the secondary rig varies by kit.
+    const recoil = clamp(1 - age / .095, 0, 1)
     const t = T.MathUtils.lerp(p.previousStride, p.stride, p.alive ? alpha : 1) * 2.64,
       run = this.sprintBlend,
       r = motion * this.bob
@@ -464,6 +471,7 @@ export class Arena {
         this.model = marker(p.gear, true)
         this.rigScene.add(this.model)
         this.slide = this.model.getObjectByName('stroke')
+        this.support = this.model.getObjectByName('support glove')!
         this.kitOwner = id
         this.kitMarker = p.gear.marker
         this.flip = p.hand
@@ -474,18 +482,25 @@ export class Arena {
         }
       }
       const stroke = p.stroke
+      // A slow frame can contain several ticks. Show the latest impulse once
+      // even if that whole pulse fell between visible frames. Seeking is absolute.
+      const fresh = replayAngle < 0 && this.actor === id && p.fired !== this.lastShot && age <= dt + DT
+      this.lastShot = p.fired
+      const sample = fresh && age > profile.recovery * .55 ? profile.recovery * .24 : age
+      const pulse = motion * shotPulse(profile, sample) * (1 - this.zoom * .31)
+      const weight = profile.weight
       if (this.slide) this.slide.position.z = stroke * .084
       // Ease the kit into shade beneath cover. Only the secondary camera's model lags a turn.
       const lit = clear(g.field, p.eye, this.sunPoint.copy(camera.position).addScaledVector(sunlight, 9)) ? 1 : .08
-      const changed = this.actor !== id
+      const changed = this.actor !== id || this.hand === 0
       this.keyVisibility += (lit - this.keyVisibility) * (changed ? 1 : blend)
-      const gain = motion && !changed ? Math.exp(-dt * 12) : 0
+      const gain = motion && !changed ? Math.exp(-dt * 12 / weight) : 0
       this.driftX = gain * clamp(this.driftX + (p.yaw - this.lastYaw) * .11, -.026, .026)
       this.driftY = gain * clamp(this.driftY + (p.pitch - this.lastPitch) * .09, -.021, .021)
       // Critically damped response to starting, braking and the weight transfer at foot contact.
       if (changed || !motion) this.shiftRate = this.loadShift = 0
       else {
-        const spring = 18, decay = Math.exp(-spring * dt)
+        const spring = 18 / weight, decay = Math.exp(-spring * dt)
         this.shiftRate += (p.speed - this.lastSpeed) * .1
         const v = this.shiftRate + spring * this.loadShift
         this.loadShift = (this.loadShift + v * dt) * decay
@@ -495,7 +510,11 @@ export class Arena {
       this.lastYaw = p.yaw
       this.lastPitch = p.pitch
       this.actor = id
-      const reload = Math.sin((Math.PI * p.reload) / p.loader.seconds)
+      const progress = 1 - p.reload / p.loader.seconds
+      const reload = reloadPose(progress)
+      const reach = reloadReach(progress) * motion
+      this.support.position.set(-.075 * reach, -.19 * reach, .084 * reach)
+      this.support.rotation.set(.24 * reach, 0, -.18 * reach)
       this.flip += clamp(p.hand - this.flip, -dt * 9, dt * 9)
       this.tilt += (run + reload + (g.phase === 'ready' ? 0.58 : 0) - this.tilt) * blend
       const side = Math.sign(this.flip) || p.hand
@@ -503,7 +522,7 @@ export class Arena {
         this.hand = side
         this.model.getObjectByName('livery')!.scale.x = side
       }
-      const switchDrop = 1 - Math.abs(this.flip),
+      const switchDrop = 1 - this.flip * this.flip,
         rest = motion * Math.sin(total * 2.18) * 0.003
       const x = (0.328 - 0.104 * this.zoom) * Math.min(1, 0.66 * this.view.aspect) + Math.sin(t) * 0.016 * r
       this.model.scale.x = side
@@ -516,12 +535,12 @@ export class Arena {
           0.07 * this.zoom -
           0.075 * this.tilt -
           0.22 * switchDrop,
-        -0.619 + this.loadShift * 1.7 + 0.032 * motion * recoil + 0.017 * r * Math.cos(t),
+        -0.619 + this.loadShift * 1.7 + profile.travel * pulse + 0.017 * r * Math.cos(t),
       )
       this.model.rotation.set(
-        0.176 - this.loadShift * 2.3 - .047 * stroke * motion + 0.022 * recoil - 0.24 * this.tilt + reload * 0.45,
+        0.176 - this.loadShift * 2.3 - .047 * stroke * motion + profile.lift * pulse - 0.24 * this.tilt + reload * 0.45,
         (0.339 - 0.107 * this.zoom + this.tilt * 0.49) * side,
-        (-0.245 - this.zoom * 0.09 + Math.sin(t) * r * 0.048 - p.lean * side * 0.12 + reload * 0.97) * side,
+        (-0.245 - this.zoom * 0.09 + Math.sin(t) * r * 0.048 - p.lean * side * 0.12 + reload * .84 + .009 * pulse + .085 * motion * switchDrop) * side,
         'YXZ',
       )
       this.lightView(camera, this.keyVisibility)

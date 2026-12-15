@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { COLORS, MARKERS, type Gear } from '../sim/content'
+import { COBALT, COLORS, MARKERS, type Gear } from '../sim/content'
 import { Builder } from './model'
 import { cord, grid, loft, plate, turned, type Profile } from './sculpt'
-import { batch, markerFinishes, stud, tank } from './markerStudio'
+import { batch, hopperScale, rigSpace, markerFinishes, stud, tank } from './markerStudio'
 import { graphics, ink, reservoirWidth, type Identity } from './markerLivery'
 
 const half = Math.PI / 2, sides = [-1, 1]
@@ -235,15 +235,19 @@ function stroke(b: Builder, slide: Builder, compact: boolean, accent: string) {
   slide.tube(accent, end-6, -32, 0, 24.4, 3, 0, half, 24.4, 24)
 }
 
-// The flat rear pad, gasket and inset lights are the surfaces nearest the camera.
-function loader(b: Builder, d: Design, accent: string) {
-  const n = d.loader.nose
-  const profile: Profile[] = [
+function loaderProfile(n: number): Profile[] {
+  return [
     [0,42,76,1],[2,35,84,17],[6,32,91,26],[14,29,100,34],[26,25,109,40],
     [45,20,118,45],[66,14,123,49],[85,7,125,52],[104,1,124,53],[123,0,123,53],
     [143,3,119+n*.3,51],[162,9,114+n*.5,47],[181,20,107+n*.7,42],[197,34+n,99+n,34],
     [211,48+n,91+n,25],[220,60+n,83+n,14],[224,69+n,78+n,6],[225,73+n,74+n,.1],
   ]
+}
+
+// The flat rear pad, gasket and inset lights are the surfaces nearest the camera.
+function loader(b: Builder, d: Design, accent: string) {
+  const n = d.loader.nose
+  const profile = loaderProfile(n)
   const seam = (x: number) => 51 - Math.sin(x/79)*14 + Math.max(0,x-154)*.34 + n*Math.max(0,x-145)/80
   const g = loft(profile, .8, 32), pos = g.attributes.position
   const colors = [], tone = new T.Color()
@@ -355,4 +359,41 @@ export function competitionMarker(gear: Gear, size: number) {
   const decals = graphics(template.profile, size, mount, rise, length, height, tankLength(design.id))
   batch(model, 'livery', decals, ink(design.id, name, accent))
   return model
+}
+
+// The small field model uses the same envelope, length and attachment as the
+// hero mesh. Keep it a single batch and omit details smaller than a field pixel.
+const vintage = {
+  id: 'cobalt' as const,
+  shell: [[0,-34,-7,12],[65,-34,-7,12],[68,-34,12,13],[209,-34,12,13]] as Profile[],
+  tip: 519, metal: '#254891',
+  loader: { mount: 154, rise: 50, length: .96, height: 1, nose: 1 },
+}
+export function distantMarker(gear: Gear) {
+  const { name, pump } = MARKERS[gear.marker]
+  const d = gear.marker === COBALT ? vintage : designs[name]
+  const accent = gear.marker === COBALT ? vintage.metal : COLORS[gear.color]
+  const b = new Builder(), size = hopperScale(gear.hopper)
+  const { mount, rise, length, height, nose } = d.loader
+  const profile = loaderProfile(nose)
+  const top = loft([0, 3, 7, 9, 12, 15, 17].map(i => profile[i]), .8, 8)
+  const cap = ([x, a, b]: Profile): Profile => [x, (a+b)/2, (a+b)/2, 0]
+  const last = d.shell[d.shell.length-1]
+  const start = last[0] - 8, span = d.tip - start
+  const tall = d.id === 'classic'
+  const lengthScale = d.id === 'cobalt' ? 1 : tankLength(d.id)
+  b.add(loft([cap(d.shell[0]), ...d.shell, cap(last)], .6, 6), d.metal, 0,0,0)
+    .add(top.translate(-119,0,0).scale(size*length,size*height,size), graphite, mount,rise,0)
+    .tube(black, mount, rise/2, 0, 15, rise+17, 0,0,15,6)
+    .tube(black, start+span/2, tall ? 5 : 0, 0, 10, span, 0,half,9,7)
+    .tube(accent, start+span*.4, tall ? 5 : 0, 0, 11, 12, 0,half,11,7)
+    .box(accent, 113,-20,0,125,9,32)
+    .box(black, 78,-92,0,48,135,28,0,0,0,-.17)
+    .box(graphite, 38,-168,0,122,27,26)
+    .add(turned([[-190,0],[-170,47],[-145,56],[-38,56],[-10,45],[0,15],[0,0]], 8)
+      .scale(1,lengthScale,1), black, -18,-169,0,0,0,-half)
+  if (tall) b.tube(graphite, 105,5,0,14,273,0,half,14,6)
+  if (pump) b.box(graphite, 281,-29,0, d.id === 'relay' ? 87 : 112,48,44)
+  else b.box(rubber, 193,-84,0,26,113,26)
+  return rigSpace(b.geometry())
 }
