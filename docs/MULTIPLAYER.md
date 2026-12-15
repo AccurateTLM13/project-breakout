@@ -4,7 +4,7 @@ The alpha is deliberately single-player. Nothing in this repository opens a sock
 
 ## What already exists
 
-- `src/sim/match.ts` is the authority. `Match.step(input: Controls)` advances exactly one 1/60 s tick. It has no React, Three.js, DOM, storage or timer dependency.
+- `Match.step(input)` advances exactly one 1/60 s tick. It has no React, Three.js, DOM, storage or timer dependency. `step(input, driven)` accepts externally ordered `Controls` per player id for lockstep remote humans; slots without an entry stay bot-driven, so offline play is unchanged. `Match.checksum()` hashes quantized authoritative state for per-tick desync detection.
 - Every match is seeded. `Match.random()` is a local LCG, and bots consume it in a fixed order. Bots read the same public state a remote player would read; they never read the local player's input or future samples.
 - The player's intent is already a small value object (`Controls` in `src/sim/player.ts`): movement axes, look deltas, fire, pump, stance, call. That is the wire-shaped unit.
 - Presentation is downstream. `HudSnap`, `ResultSnap`, the replay tape and the arena all read the match; they never write it. `src/ui/dailyStore.ts` is the only storage edge for Daily Breakout, and `src/sim/daily.ts` stays pure.
