@@ -1,0 +1,242 @@
+{
+  "evidence": "Astra 6.3 marker family, commits bac417d and d483469",
+  "measured": "2026-12-15",
+  "verdict": "The expensive pass is not extra detail. It is an authored silhouette plus a repeatable finish/identity grammar.",
+  "totals": {
+    "designs": 8,
+    "uniqueShells": 8,
+    "uniqueSpans": 7,
+    "uniqueLoaders": 8,
+    "uniqueFinishes": 8,
+    "stationsPerDesign": [
+      8,
+      10
+    ],
+    "reliefPathsPerDesign": [
+      5,
+      10
+    ],
+    "profileStations": 73,
+    "plateCalls": 13,
+    "cordCalls": 8,
+    "turnedCalls": 13,
+    "studCalls": 7,
+    "gridCalls": 2,
+    "loftCalls": 3
+  },
+  "designs": [
+    {
+      "name": "Vector 10",
+      "stations": 10,
+      "span": 216,
+      "tip": 507,
+      "tipToSpan": 2.35,
+      "topRange": 8,
+      "heightRange": 51,
+      "widthRange": [
+        12,
+        16
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 7,
+      "reliefPoints": 7,
+      "longestRelief": 1,
+      "loader": {
+        "mount": 151,
+        "rise": 48,
+        "length": 1,
+        "height": 1,
+        "nose": 0
+      },
+      "finish": "#405069",
+      "signature": "c398093c"
+    },
+    {
+      "name": "Arc Lite",
+      "stations": 9,
+      "span": 196,
+      "tip": 471,
+      "tipToSpan": 2.4,
+      "topRange": 14,
+      "heightRange": 51,
+      "widthRange": [
+        9,
+        15
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 5,
+      "reliefPoints": 9,
+      "longestRelief": 2,
+      "loader": {
+        "mount": 143,
+        "rise": 47,
+        "length": 0.92,
+        "height": 0.92,
+        "nose": 9
+      },
+      "finish": "#333e51",
+      "signature": "037f2e52"
+    },
+    {
+      "name": "Flux S",
+      "stations": 10,
+      "span": 238,
+      "tip": 537,
+      "tipToSpan": 2.26,
+      "topRange": 6,
+      "heightRange": 50,
+      "widthRange": [
+        12,
+        16
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 10,
+      "reliefPoints": 10,
+      "longestRelief": 1,
+      "loader": {
+        "mount": 156,
+        "rise": 48,
+        "length": 1.05,
+        "height": 0.97,
+        "nose": -6
+      },
+      "finish": "#9aaabc",
+      "signature": "5ba437e2"
+    },
+    {
+      "name": "Whisper S1",
+      "stations": 10,
+      "span": 215,
+      "tip": 462,
+      "tipToSpan": 2.15,
+      "topRange": 15,
+      "heightRange": 51,
+      "widthRange": [
+        7,
+        16
+      ],
+      "shoulderTurns": 1,
+      "reliefPaths": 5,
+      "reliefPoints": 9,
+      "longestRelief": 2,
+      "loader": {
+        "mount": 154,
+        "rise": 43,
+        "length": 1.06,
+        "height": 0.78,
+        "nose": -9
+      },
+      "finish": "#364659",
+      "signature": "3893a1a6"
+    },
+    {
+      "name": "X9 Poppet",
+      "stations": 10,
+      "span": 226,
+      "tip": 503,
+      "tipToSpan": 2.23,
+      "topRange": 10,
+      "heightRange": 52,
+      "widthRange": [
+        12,
+        16
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 8,
+      "reliefPoints": 8,
+      "longestRelief": 1,
+      "loader": {
+        "mount": 147,
+        "rise": 51,
+        "length": 1,
+        "height": 0.98,
+        "nose": 6
+      },
+      "finish": "#525a70",
+      "signature": "6309b373"
+    },
+    {
+      "name": "'98 Cocker",
+      "stations": 8,
+      "span": 259,
+      "tip": 495,
+      "tipToSpan": 1.91,
+      "topRange": 4,
+      "heightRange": 28,
+      "widthRange": [
+        12,
+        14
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 8,
+      "reliefPoints": 10,
+      "longestRelief": 2,
+      "loader": {
+        "mount": 181,
+        "rise": 68,
+        "length": 0.99,
+        "height": 1,
+        "nose": 3
+      },
+      "finish": "#4f6472",
+      "signature": "cd92bd3f"
+    },
+    {
+      "name": "Relay P",
+      "stations": 8,
+      "span": 167,
+      "tip": 469,
+      "tipToSpan": 2.81,
+      "topRange": 11,
+      "heightRange": 50,
+      "widthRange": [
+        10,
+        16
+      ],
+      "shoulderTurns": 1,
+      "reliefPaths": 7,
+      "reliefPoints": 7,
+      "longestRelief": 1,
+      "loader": {
+        "mount": 119,
+        "rise": 44,
+        "length": 0.91,
+        "height": 0.81,
+        "nose": 8
+      },
+      "finish": "#3b4e67",
+      "signature": "5a7741b1"
+    },
+    {
+      "name": "Meridian P",
+      "stations": 8,
+      "span": 226,
+      "tip": 546,
+      "tipToSpan": 2.42,
+      "topRange": 9,
+      "heightRange": 49,
+      "widthRange": [
+        12,
+        16
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 8,
+      "reliefPoints": 8,
+      "longestRelief": 1,
+      "loader": {
+        "mount": 129,
+        "rise": 52,
+        "length": 1,
+        "height": 0.99,
+        "nose": -5
+      },
+      "finish": "#b6bcc4",
+      "signature": "5bc16dc1"
+    }
+  ],
+  "transfer": {
+    "invariant": "Silhouette first, then relief, then finish, then identity, then batch cost.",
+    "candidate": "arena field furniture (bunkers), untouched by the marker pass",
+    "acceptance": "unique authored identities, one shared print atlas, physically scaled lettering, separated finishes, batched draws and a renderer-side art check"
+  }
+}

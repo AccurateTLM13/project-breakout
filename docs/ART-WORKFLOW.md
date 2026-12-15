@@ -1,6 +1,8 @@
 # Build and review game assets
 
-Use Cobalt ’05 as a worked example for detailed static props. The same mesh factory runs in the game and in the review tool. Code and local textures are the source of truth. The GLB is a snapshot for Blender. Editing that file alone will not change the game.
+Follow the [marker production standard](MARKER-STANDARD.md) for the per-kit audit, reference decisions and acceptance checks. Use Cobalt ’05 as a worked example for detailed static props. The same mesh factory runs in the game and in the review tool. Code and local textures are the source of truth. The GLB is a snapshot for Blender. Editing that file alone will not change the game.
+
+The [visual production system](VISUAL-SYSTEM.md) records the transferable method behind the marker pass and the enforceable quality contract. Read it before starting a new graphical family.
 
 ## Fast iteration
 
@@ -10,6 +12,7 @@ From the project root after installing the game dependencies and Playwright Chro
 | --- | --- |
 | See current IDs | `npm run art -- --list` |
 | Check one shape and its materials | `npm run art -- cobalt-05` |
+| Validate all kits and render the family | `npm run test:marker-art` |
 | Compare a family | `npm run art -- markers` |
 | Mix assets and families | `npm run art -- players bunker-can cobalt-05` |
 | Refresh the full contact sheet | `npm run art` |
@@ -53,11 +56,12 @@ For an existing object, improve its factory in `src/arena` and keep its current 
 }
 ```
 
-New markers appear automatically from `MARKERS`. Append any new saved ID, route it to its factory in `Marker.tsx`, and register the recipe sources in the marker rows in `catalog.ts`. Preserve the `livery` object for the hand switch and `stroke` for pump animation. Account for the audio table, bot rotation and pump rules. Treat an appearance change separately from a new gameplay profile. Use a current profile for a cosmetic variant and verify the save round trip.
+New markers appear automatically from `MARKERS`. Append any new saved ID, route it to its factory in `Marker.tsx`, and register the recipe sources in the marker rows in `catalog.ts`. Preserve the `livery` object for the hand switch and `stroke` for pump animation. Register the presentation profile in `src/markerFeedback.ts`. Account for bot rotation and pump rules. Treat an appearance change separately from a new gameplay profile. Use a current profile for a cosmetic variant and verify the save round trip.
 
 ## Acceptance
 
 - Run `npm run typecheck`, `npm test` and `npm run build`. Exercise the actual offline entry point in `dist/index.html`. Changes to a shared helper need a family review.
+- Run `npm run test:animation` for exact pose samples, then `npm run test:markers` on the offline build for the full catalog. Add `-- --gpu` to the latter for accelerated Edge on High.
 - For the Cobalt reference, `npm run test:cobalt` covers selection, both sides, three hopper sizes, saved gear, range changes, switching hands, reload and Quick Match. Use `npm run test:pump` for shared animation changes and `npm run test:controller` for synthetic controller navigation.
 - Use `tests/render.mjs` for field comparisons and `tests/animation.mjs` for player movement checks. Match the checks to the changed object. Capture the final game view and identify the graphics preset.
 - Follow [the packaging guide](DEVELOPMENT.md) for local Windows builds. Verify the extracted executable and the embedded HTML hash before describing that build as tested.

@@ -10,7 +10,7 @@
     "build:alpha": "vite build --mode alpha --outDir dist-alpha",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts",
+    "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts tests/feedback.test.ts",
     "league": "tsx tests/league.ts 108 8200",
     "test:browser": "node tests/browser.mjs",
     "test:alpha": "node tests/alpha.mjs",
@@ -18,10 +18,14 @@
     "test:controller": "node tests/controller.mjs",
     "test:pump": "node tests/pump.mjs",
     "test:cobalt": "node tests/cobalt.mjs",
+    "test:animation": "node tests/animation.mjs",
+    "test:markers": "node --import tsx tests/markers.mjs",
+    "test:marker-art": "tsx tools/art/run.ts markers --check-markers",
     "art": "tsx tools/art/run.ts",
+    "art:method": "tsx tools/art/markerMethod.ts",
     "verify": "npm run typecheck && npm test && npm run league && npm run build",
     "verify:alpha": "npm run typecheck && npm test && npm run build:alpha && npm run test:alpha && npm run test:site",
-    "verify:full": "npm run verify && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt"
+    "verify:full": "npm run verify && npm run test:marker-art && npm run test:animation && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt && npm run test:markers"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

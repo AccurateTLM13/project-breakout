@@ -38,6 +38,7 @@ try {
   })
   await page.goto(pathToFileURL('dist/index.html').href)
   await wait('.front')
+  await press(1) // Dismiss the first-run briefing using the pad.
   await page.waitForTimeout(700)
   await press(8)
   await wait('.key-table')
