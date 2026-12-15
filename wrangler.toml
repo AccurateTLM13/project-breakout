@@ -2,6 +2,12 @@ name = "breakout-alpha"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "dist-alpha"
 
+# Plain vars must live here: direct-upload deploys take them from this file,
+# not the dashboard. Bump ALPHA_BUILD per release.
+[vars]
+ALPHA_BUILD = "0.3.0-private-alpha.1"
+ALPHA_REQUIRE_ACCESS = "1"
+
 # D1 database created with: npx wrangler d1 create breakout-alpha
 [[d1_databases]]
 binding = "DB"

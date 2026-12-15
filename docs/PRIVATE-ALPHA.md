@@ -36,7 +36,7 @@ The output is a prioritised findings report and a go/no-go recommendation for th
 - Measure comprehension, fun, difficulty, readability and intent to return.
 - Find P0/P1 defects and hardware/performance problems before a wider audience sees them.
 - Test the onboarding, Daily Breakout, Cup progression, replay, settings/rebinding and save export/import.
-- Produce a reusable alpha operation: access, consent, telemetry, surveys, interviews, triage, report.
+- Produce a reusable alpha operation: access, consent, telemetry, voluntary feedback, triage, report.
 - Give the next cycle evidence for what to build and what to cut.
 
 ### Non-goals
@@ -54,7 +54,7 @@ The output is a prioritised findings report and a go/no-go recommendation for th
 | # | Hypothesis | How we test it | Evidence |
 | --- | --- | --- | --- |
 | H1 | A new player understands the objective within one point. | First-run observation + post-session survey | % who explain "tag all five or hit the buzzer"; time to first shot |
-| H2 | Breakout choice feels meaningful. | Task: change breakout and describe the difference | Survey item; interview quotes; route-selection telemetry |
+| H2 | Breakout choice feels meaningful. | Route-selection telemetry; voluntary feedback | Survey item; feedback reports; route-selection telemetry |
 | H3 | The match is readable at speed. | Observe first three points; ask what happened | Clarity rating; confusion notes |
 | H4 | Club difficulty is fair for new players. | First 3 matches; win rate; frustration rating | Win rate, points lost, survey |
 | H5 | The Cup gives direction. | Task: start a qualifier and find standings | % who start a Cup match; % who understand progression |
@@ -90,8 +90,8 @@ The output is a prioritised findings report and a go/no-go recommendation for th
 
 - 18 or older (simplifies consent and data handling for the first alpha).
 - Desktop or laptop with WebGL 2; keyboard and mouse or a standard gamepad.
-- Able to play at least 3 sessions of 20–40 minutes across 10 days.
-- Willing to complete a 10-minute entry survey, two short pulse surveys and a 10-minute exit survey.
+- Able to play a few sessions across the 10 days, whenever suits them.
+- Happy to speak up through the in-game feedback tool or Discord if something matters to them. No interviews, no required surveys — the playing does the talking, and telemetry (opt-in) shows how the build is actually used.
 - Comfortable with an alpha that may crash, change or lose local progress.
 - Not a current contributor to the codebase (a separate internal dry run covers that).
 
@@ -122,15 +122,12 @@ Do not mass-post the alpha link. The landing page collects applications; the bui
 - Input: mouse + keyboard / gamepad / both.
 - Hours available over the test window.
 - What would you most like to test? (open text)
-- Are you willing to join a 20-minute interview? (yes/no)
 - Consent to anonymous telemetry and the tester agreement.
 
-### Incentive
+### Thanks
 
-- **$25 gift card** for testers who complete at least 3 sessions and the exit survey.
-- **$50 gift card** for interview participants (6–8 people).
 - Optional credit: "Private Alpha Testers" in the credits/README.
-- Budget: **$600–$750**. If there is no budget, use credits and early access; do not promise cash you cannot pay.
+- A short summary of what their feedback changed, shared at close.
 
 ---
 
@@ -139,25 +136,18 @@ Do not mass-post the alpha link. The landing page collects applications; the bui
 ### Journey
 
 1. **Apply** on the landing page (2 minutes).
-2. **Selected** — receive an invite email with dates, access instructions, the tester guide, Discord link and the entry survey.
+2. **Selected** — receive an invite email with dates, access instructions, the tester guide and Discord link.
 3. **Access** — sign in to `alpha.playprojectbreakout.com` with the invited email and a one-time PIN.
 4. **First session (20–40 min)** — first-run briefing, consent, Quick Match, one Cup qualifier, Daily Breakout, feedback.
-5. **Days 2–9** — unmoderated play; daily Discord prompt; pulse surveys on days 2 and 5; optional interview.
-6. **Close** — exit survey, thank-you, access revoked, findings summary shared.
+5. **Days 2–9** — unmoderated play, whenever suits them; an occasional Discord prompt for anyone who wants to speak up.
+6. **Close** — optional short exit survey, thank-you, access revoked, findings summary shared.
 
-### Session structure (moderated, 8–10 testers)
+### How testers play
 
-- 0–5 min: welcome, consent, think-aloud instructions.
-- 5–10 min: first impressions, no help.
-- 10–30 min: task list (below).
-- 30–40 min: open play, questions, bug reproduction.
-- 40–45 min: post-session survey and thanks.
-
-### Unmoderated testers
-
-- Receive the same task list in the tester guide.
-- Asked to submit at least one feedback report per session.
-- Telemetry fills the gaps; surveys capture the "why".
+- Everyone plays unmoderated, on their own schedule. No interviews, no watched sessions.
+- The tester guide suggests things worth trying (a Quick Match, a Cup qualifier, Daily Breakout, replay, settings) without turning them into homework.
+- Feedback is voluntary: the in-game button and Discord are there for anyone who wants real change to speak up.
+- Opt-in telemetry shows how the build is actually used — where people go, where they stall, whether they come back. That is the primary evidence; feedback explains the moments that mattered.
 
 ### Support
 
@@ -239,7 +229,7 @@ Full setup: [ALPHA-TECH.md](ALPHA-TECH.md).
 ### What is not collected
 
 - Name, email, Discord handle, IP address, precise location, cookies for advertising.
-- Keystrokes, mouse paths, voice, screen recordings (unless a separate interview consent is given).
+- Keystrokes, mouse paths, voice, screen recordings.
 - Anything from the public build. The public build has telemetry disabled.
 
 ### Storage and retention
@@ -259,10 +249,9 @@ Full schema and queries: `alpha/schema.sql`, `alpha/queries.sql`.
 | --- | --- | --- |
 | In-game feedback button | Quick bug/confusion/idea reports with diagnostics | Always available |
 | Discord `#alpha-feedback` | Conversation, screenshots, bug reproduction | Daily |
-| Entry survey | Background, expectations, hardware | Before first session |
-| Pulse survey | Fun, clarity, difficulty, blockers | Day 2 and Day 5 |
-| Exit survey | Overall evaluation, retention intent, priorities | Day 10 |
-| Interviews | Depth, "why", usability | 6–8 sessions, days 3–7 |
+| Entry survey (optional) | Background, expectations, hardware | Before first session |
+| Pulse prompt (optional) | Fun, clarity, difficulty, blockers | Day 2 and Day 5, in Discord |
+| Exit survey (optional) | Overall evaluation, retention intent, priorities | Day 10 |
 | Telemetry | Funnel, retention, performance, error rates | Continuous |
 
 ### Bug report fields
@@ -342,7 +331,7 @@ Relative schedule; proposed calendar anchored to a January start to avoid the ho
 
 | Day | Work |
 | --- | --- |
-| T-14 | Approve plan, domain/Cloudflare access, contact email, budget, dates |
+| T-14 | Approve plan, domain/Cloudflare access, contact email, dates |
 | T-13 | Landing page, privacy/terms, tester agreement, surveys drafted |
 | T-12 | Alpha build instrumentation, consent, feedback, error boundary |
 | T-11 | D1 schema, Functions, Access app, DNS, deploy staging |
@@ -353,11 +342,11 @@ Relative schedule; proposed calendar anchored to a January start to avoid the ho
 | T-6 | Second invite batch; confirm hardware/timezone |
 | T-5 | **Alpha Day 0** — onboarding, first sessions |
 | T-4 | Day 1 — observe, triage, reply |
-| T-3 | Day 2 — pulse survey, interviews begin |
+| T-3 | Day 2 — pulse prompt, first feedback review |
 | T-2 | Day 3 — fix P1s, ship hotfix if needed |
 | T-1 | Day 4 — office hours |
 | T+0 | Day 5 — "Beat the dev" challenge, pulse survey |
-| T+1 | Day 6 — interviews |
+| T+1 | Day 6 — feedback and telemetry review |
 | T+2 | Day 7 — retention check |
 | T+3 | Day 8 — final hotfix window |
 | T+4 | Day 9 — exit survey, thank-you |
@@ -373,7 +362,7 @@ Proposed calendar: **January 5–15, 2027** for the test, with prep December 15�
 
 | Role | Responsibility |
 | --- | --- |
-| Product/Design lead | Decisions, interviews, synthesis, report, go/no-go |
+| Product/Design lead | Decisions, synthesis, report, go/no-go |
 | Build/Ops | Hosting, Access, telemetry, builds, monitoring, rollback |
 | Community/Support | Invites, Discord, reminders, tester questions |
 | Data | Queries, dashboard, funnel/retention, report evidence |
@@ -386,7 +375,7 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| Holiday/low turnout | Medium | High | Over-recruit 30; flexible sessions; reminders; small incentive |
+| Holiday/low turnout | Medium | High | Over-recruit 30; play-anytime format; gentle reminders |
 | Hardware/WebGL issues | Medium | High | Screen for WebGL 2; collect specs; Performance preset; 3-device dry run |
 | Telemetry outage | Low | Medium | Local queue; surveys as fallback; health check; Cloudflare logs |
 | Access lockout | Low | High | Dry run with 3 accounts; admin access; fallback invite code |
@@ -407,7 +396,7 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 - **Privacy notice:** what is collected, why, retention, sharing, rights, contact. No sale of data. No ads.
 - **Consent:** in the application, in the tester agreement, and in-game before telemetry.
 - **Data subject requests:** `privacy@playprojectbreakout.com`; delete within 30 days.
-- **Recordings:** separate consent for interviews; no recording without a clear yes.
+- **Recordings:** testers may record their own sessions; nobody records anyone else without a clear yes.
 - **Security:** Cloudflare Access, least-privilege D1 token, no secrets in the client, salted hash, rate/size limits on APIs.
 - **Not legal advice.** Have a lawyer review the privacy notice and tester agreement before a public launch.
 
@@ -421,10 +410,7 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 | Cloudflare Pages / Access / D1 / Web Analytics | $0 on free tier |
 | Discord | $0 |
 | Survey tool (Tally/Google Forms) | $0 |
-| Incentives: 24 × $25 | $600 |
-| Interviews: 6 × $25 extra | $150 |
-| Contingency | $100 |
-| **Total** | **≈ $850** |
+| **Total** | **$0** |
 
 ---
 
@@ -432,7 +418,7 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 
 ### T-14 to T-8
 
-- [ ] Approve plan, dates, budget, contact email.
+- [ ] Approve plan, dates, contact email.
 - [ ] Confirm Cloudflare account access and domain ownership.
 - [ ] Create Pages projects, D1, Access app, DNS records.
 - [ ] Deploy landing page and alpha staging.
@@ -449,7 +435,6 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 - [ ] Send welcome email and Discord invite.
 - [ ] Confirm entry survey completion.
 - [ ] Test support channel and response time.
-- [ ] Prepare interview slots.
 
 ### Daily during the test
 
@@ -461,7 +446,7 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 
 ### Close-out
 
-- [ ] Send exit survey and interview invites.
+- [ ] Send the optional exit survey invite.
 - [ ] Thank testers; explain what happens next.
 - [ ] Revoke Access; archive the Access list.
 - [ ] Export events, feedback and applications to CSV.
@@ -484,7 +469,7 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 
 - Landing page + application flow.
 - Protected alpha build with consent, telemetry, feedback and diagnostics.
-- Tester guide, surveys, interview guide, comms templates.
+- Tester guide, optional surveys, comms templates.
 - Access list, D1 database, dashboards/queries.
 - Daily triage log.
 - Findings report: executive summary, metrics vs targets, themes, evidence, prioritised recommendations, bug list, appendix.
@@ -498,7 +483,6 @@ For 24 testers, two people can run this. Three is comfortable. One person is pos
 2. **Contact/legal identity:** What public email should `hello@`, `privacy@` and `alpha@` forward to? What name/entity should the privacy notice and tester agreement use?
 3. **Tester pool:** Do you already have 20–30 people, or should recruitment be part of the plan? If public, which communities may we approach?
 4. **Dates:** Is January 5–15, 2027 realistic, or should we shift?
-5. **Incentives:** Is the ~$750 budget approved, or should we use credits only?
-6. **Support:** Who is on point for Discord/email during the test?
+5. **Support:** Who is on point for Discord/email during the test?
 
 Everything else has a default in this plan and can be changed without blocking preparation.

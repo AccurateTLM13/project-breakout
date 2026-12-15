@@ -8,7 +8,7 @@ Copy-paste material for running the 10-day test. Pair with [PRIVATE-ALPHA.md](PR
 
 **Product:** Project Breakout, single-player 5v5 speedball, desktop browser.  
 **Build:** `0.3.0-private-alpha.1`  
-**Cohort:** 24 invited testers; 8–10 moderated sessions, 6–8 interviews.  
+**Cohort:** 24 invited testers, all unmoderated. No interviews — playing does the talking.  
 **Duration:** 10 days.  
 **Core question:** Is the current bare loop understandable, fun and worth another development cycle?
 
@@ -31,91 +31,54 @@ Copy-paste material for running the 10-day test. Pair with [PRIVATE-ALPHA.md](PR
 
 ---
 
-## 2. Moderated session script (45 minutes)
+## 2. Tester guide (what testers see)
 
-### Before the session
+Nobody is watched and nobody is interviewed. Testers play on their own
+schedule; the guide just points at what's worth trying and where to speak up.
 
-- Confirm consent to record (optional) and to anonymous telemetry.
-- Send the build link and ask them to use a desktop browser.
-- Ask them to close other heavy tabs.
-- Have the task list, observation sheet and timer ready.
+> Play however you like — that's the test. If something confuses, breaks or
+> delights you, hit the in-game feedback button or drop it in Discord. The
+> people who want real change speak up; silence plus telemetry tells its own
+> story too.
 
-### Opening (5 min)
+Worth trying at some point (not homework):
 
-> "Thanks for helping. This is an early private alpha of a 5v5 paintball game. I'm testing the game, not you. There are no wrong answers. Please think aloud as you play — what you notice, what confuses you, what you expect. I may stay quiet so I can see what the game teaches on its own. You can stop at any time."
-
-- Confirm 18+ and the tester agreement.
-- Confirm they are on the build ID shown in the footer.
-- Start recording only if they explicitly agree.
-
-### First impressions (5 min, no help)
-
-- Open the game. Do not explain anything.
-- Ask: "What do you think this is? What would you do first?"
-- Note the first click, hesitation and any misread labels.
-- If they ask for help, say: "What would you try?"
-
-### Task list (25 min)
-
-Read each task, then stay quiet. Record success, time, errors and quotes.
-
-| # | Task | Success looks like |
+| # | Try this | What it tells us |
 | --- | --- | --- |
-| 1 | Start a Quick Match with the default settings. | Reaches the match without help. |
-| 2 | Play one point. Explain what happened and why. | Can describe tags/buzzer and the outcome. |
-| 3 | Change the field, opponent and difficulty. Start again. | Finds the setup controls; understands the change. |
-| 4 | Start a Tournament qualifier. Find the standings. | Reaches the Cup and understands the next fixture. |
-| 5 | Play today's Daily Breakout. Find your best/streak. | Finds the Daily entry and the result state. |
-| 6 | Try Practice. Then try the Shooting Range. | Finds both modes; understands the difference. |
-| 7 | Open Settings. Change mouse sensitivity. Rebind one action. | Completes a rebind and confirms it works. |
-| 8 | After a point, open the replay. Switch camera. Scrub. | Finds replay and understands the camera. |
-| 9 | Export your career. Import it in a private window. | Completes the transfer and sees the same record. |
-| 10 | Get tagged. Take over a teammate. Call a push. | Uses takeover and a call without help. |
-| 11 | Find the feedback button. Send a test report. | Completes the form; diagnostics included. |
-| 12 | If available, try a second browser or a gamepad. | Notes differences; no blocker. |
-
-### Open play and questions (10 min)
-
-- "What did you want to do that the game would not let you do?"
-- "What was the most confusing moment?"
-- "Was the difficulty fair? Too easy, too hard, or right?"
-- "Would you play another match right now? Why?"
-- "What would make you come back tomorrow?"
-- "If you could change one thing, what would it be?"
-- "Did you feel the breakout choice mattered?"
-- "Did you trust the hit feedback and the tag feedback?"
-
-### Close (5 min)
-
-- Ask them to complete the post-session survey.
-- Ask for permission to quote them anonymously.
-- Thank them and explain the incentive and next steps.
-- Note any bugs to reproduce with the build ID and diagnostics.
+| 1 | Start a Quick Match on the defaults. | Whether the first run teaches itself. |
+| 2 | Play a full point, then a full match. | Whether tags/buzzer and the outcome read clearly. |
+| 3 | Change the field, opponent and difficulty. Play again. | Whether setup controls make sense. |
+| 4 | Start a Tournament qualifier. Find the standings. | Whether the Cup gives direction. |
+| 5 | Play today's Daily Breakout. Check your best/streak. | Whether Daily is a return hook. |
+| 6 | Try Practice, then the Shooting Range. | Whether the modes explain themselves. |
+| 7 | Open Settings. Change sensitivity. Rebind one action. | Whether controls are findable and trustworthy. |
+| 8 | After a point, open the replay. Switch camera. Scrub. | Whether replay is discoverable and readable. |
+| 9 | Export your career. Import it in a private window. | Whether save portability works in the wild. |
+| 10 | Get tagged. Take over a teammate. Call a push. | Whether takeover and calls land under pressure. |
+| 11 | Send one feedback report from the in-game button. | Whether the feedback path itself works. |
+| 12 | If you have one handy, try a gamepad. | Input differences and blockers. |
 
 ---
 
-## 3. Observation sheet
+## 3. What to watch (telemetry, not people)
+
+The evidence comes from how the build is used. Per tester cohort, watch:
 
 ```
-Tester:            Build:             Date:
-Browser/OS:        Input:             GPU:
-Session length:    Moderated: Y/N     Recording: Y/N
+Invite -> access login -> first match -> first point -> first match completed
+Cup qualifier started:    Daily played:      Second-day return:
+Replay opened:            Settings opened:   Save exported:
+Feedback reports sent:    Client errors:     p50 FPS / p95 frame time:
 
-Time to first match:
-Time to first completed point:
-Time to first completed match:
-Modes tried:
-Cup reached:       Daily played:      Replay used:
-Settings/rebind:   Save export:       Feedback sent:
-
-Confusion points (timestamp + quote):
-Bugs (severity + steps):
-Performance notes (FPS, stutter, load):
-Emotional beats (delight, frustration, boredom):
-Quotes:
-Top 3 changes the tester asked for:
-Researcher notes:
+Where sessions end early:
+Modes ignored:
+Confusion signals (repeated setup views, instant quits, error spikes):
+Voluntary feedback themes:
+Top 3 changes testers asked for unprompted:
 ```
+
+A complaint that shows up in telemetry *and* in voluntary feedback is the
+strongest signal there is. A feature nobody touches is also an answer.
 
 ---
 
@@ -187,44 +150,19 @@ Open:
 
 ---
 
-## 7. Interview guide (20–30 minutes, 6–8 testers)
+## 7. Prompts that invite speaking up (optional, in Discord)
 
-### Warm-up
+No interviews. A few open prompts across the test give anyone who wants
+change a door to walk through — nobody is chased for answers.
 
-- Tell me about your history with paintball and competitive shooters.
-- What did you expect before you opened the build?
+- "What was the first thing that confused you?"
+- "What did you want to do that the game wouldn't let you do?"
+- "Was the difficulty fair? Where did it feel cheap, either way?"
+- "Did the breakout choice matter, or was it noise?"
+- "What would make you come back tomorrow?"
+- "If you could change one thing in the next build, what is it?"
 
-### First experience
-
-- Walk me through your first five minutes. What did you notice first?
-- When did you feel you understood the goal?
-- What did you almost do that turned out to be wrong?
-
-### The point loop
-
-- Describe a point you remember. What happened, and why?
-- How did you decide where to go at the breakout?
-- Could you tell when you were hit? By whom? Did it feel fair?
-- Did the buzzer objective matter, or did you mostly chase tags?
-- What did you look at most on the HUD?
-
-### Progression and return
-
-- What made you start a second match? Or not?
-- How did the Cup feel? Did you know what was next?
-- Did Daily Breakout change how you thought about returning?
-- What would make you play tomorrow?
-
-### Usability and trust
-
-- Show me how you would change a setting or rebind a key.
-- Did you ever lose progress or worry about losing it?
-- Did anything feel unfinished in a way that broke trust?
-
-### Close
-
-- If you could give the team one instruction for the next build, what would it be?
-- Anything I did not ask that matters?
+Quote testers anonymously in the findings report; ask before using a name.
 
 ---
 
@@ -241,17 +179,14 @@ You're invited to the Project Breakout private alpha. It's a free, single-player
 **Your link:** https://alpha.playprojectbreakout.com  
 **Sign in with:** {{email}} (one-time PIN)
 
-What I'm asking:
-
-- Play at least 3 sessions of 20–40 minutes.
-- Complete the 3-minute entry survey before your first session.
-- Send at least one in-game feedback report per session.
-- Join the Discord for updates and support: {{discord}}
-- Complete the 10-minute exit survey at the end.
+What I'm asking: play when it suits you over the test window. That's it.
+No interviews, no homework. If something confuses, breaks or delights you,
+the in-game feedback button and the Discord ({{discord}}) are there — the
+people who want real change speak up. There's an optional 3-minute entry
+survey if you feel like it: {{entry_survey}}
 
 This is an early build. It may crash, and local progress may change between builds. Use **Settings → Export career** if you care about a run.
 
-You'll receive a $25 gift card after 3 sessions and the exit survey. Interview participants receive an additional $25.
 
 Before you start, please read the tester agreement and privacy notice: {{links}}.
 
@@ -267,7 +202,7 @@ Thanks for helping. Your feedback decides what we build next.
 
 Hi {{name}},
 
-Your access is live. Start with the 3-minute entry survey: {{entry_survey}}
+Your access is live. Optional 3-minute entry survey if you feel like it: {{entry_survey}}
 
 Then:
 
@@ -275,7 +210,7 @@ Then:
 2. Read the in-game briefing and choose whether to share anonymous telemetry.
 3. Play one Quick Match on the defaults. Don't read a guide first — I want to see what the game teaches you.
 4. Try one Cup qualifier and today's Daily Breakout.
-5. Send one feedback report from the in-game button.
+5. If anything stands out — good or bad — send a feedback report from the in-game button.
 
 If something breaks, post in `#alpha-support` with the build ID from the footer and, if possible, the diagnostics JSON.
 
@@ -305,11 +240,9 @@ Hi {{name}},
 
 The alpha closes on {{date}}. Thank you for the time and the reports — they are already changing the next build.
 
-Please complete the 10-minute exit survey: {{link}}
+If you have ten minutes, the exit survey is here: {{link}} — optional, like everything else in this test.
 
-If you'd like to go deeper, book a 20-minute interview: {{calendar}}
-
-After the survey, I'll send the gift card and a short summary of what we learned. Access closes on {{date}}; export your career first if you want to keep it.
+I'll share a short summary of what we learned. Access closes on {{date}}; export your career first if you want to keep it.
 
 — {{sender}}
 
@@ -329,7 +262,6 @@ Thank you for testing Project Breakout. Here's the short version of what your fe
 
 The next build will focus on {{next_focus}}. If you'd like to join the next alpha, reply "yes" and I'll keep you on the list.
 
-Your gift card is on its way. If it hasn't arrived by {{date}}, reply here.
 
 — {{sender}}
 
@@ -387,7 +319,7 @@ Severity: blocker / major / minor / polish
 - Next cycle focus
 
 ## Method
-- Cohort, dates, build, sessions, interviews, surveys, telemetry
+- Cohort, dates, build, sessions, voluntary feedback, telemetry
 - Limitations and biases
 
 ## Metrics vs targets
@@ -414,7 +346,7 @@ For each theme:
 
 ## Appendix
 - Survey questions and raw distributions
-- Interview quotes (anonymised)
+- Feedback quotes (anonymised)
 - Telemetry queries
 - Build IDs and changelog
 ```
@@ -427,6 +359,6 @@ For each theme:
 - Where did the most testers hesitate? Is that a teaching problem or a design problem?
 - Which feature was ignored? Was it invisible, unnecessary, or badly timed?
 - Did the players who returned differ from those who did not? How?
-- Which complaint appeared in telemetry and interviews independently? That is the strongest signal.
+- Which complaint appeared in telemetry and voluntary feedback independently? That is the strongest signal.
 - What would we fix if we could only fix three things?
 - What should we deliberately not build yet?
