@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { distantMarker } from '../../src/arena/competitionMarker'
 import { marker } from '../../src/arena/Marker'
 import { baseGear, COLORS, LOADERS, MARKERS, COBALT } from '../../src/sim/content'
 
@@ -18,6 +19,14 @@ export function checkMarkers() {
         const gear = { ...baseGear(), marker: index, hopper, color }
         const kit = marker(gear, false)
         const rig = marker(gear, true)
+        const proxy = distantMarker(gear)
+        proxy.computeBoundingBox()
+        const bounds = new T.Box3().setFromObject(kit, true)
+        const low = proxy.boundingBox!
+        require(proxy.attributes.position.count <= 500 * 3, 'distant triangle budget')
+        require(low.min.distanceTo(bounds.min) < .025 && low.max.distanceTo(bounds.max) < .025,
+          'distant and close silhouettes disagree')
+        proxy.dispose()
         const layers = kit.children.filter((m): m is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> =>
           m instanceof T.Mesh && m.material instanceof T.MeshStandardMaterial)
         const metal = layers.find(m => m.material.metalness > .5)

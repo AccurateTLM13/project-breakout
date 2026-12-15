@@ -211,6 +211,7 @@ export class Match {
     const m = ((index % MARKERS.length) + MARKERS.length) % MARKERS.length
     const me = this.players[0]
     me.gear = { ...me.gear, marker: m }
+    me.fired = -100
     me.balls = me.capacity
     me.pods = 3
     me.reload = 0
@@ -228,11 +229,10 @@ export class Match {
       t.hits = 0
       t.hitAt = -100
     }
-    const me = this.players[0]
-    me.balls = me.capacity
-    me.pods = 3
-    me.reload = 0
-    me.burstQueue = 0
+    // Reset the cycle, but a held input must not count as a new press.
+    const me = this.players[0], held = me.triggerDown
+    this.setMarker(me.gear.marker)
+    me.triggerDown = held
   }
   speak(p: Player, message: string) {
     if (p.side || this.practice) return

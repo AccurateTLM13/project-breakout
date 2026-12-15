@@ -37,10 +37,16 @@ export function ink(id: Identity, name: string, accent: string) {
     c.save()
     c.translate(24, 66)
     c.scale(2.25, 2.45)
+    // The rig key light grazes this face in right-hand focus. Give the
+    // monogram its own dark keyline so it survives a bright reflection.
+    c.lineWidth = 10
+    c.lineJoin = 'round'
+    c.strokeStyle = '#101421'
+    c.stroke(emblem)
     c.fill(emblem)
     c.restore()
     c.textBaseline = 'middle'
-    c.lineWidth = 13
+    c.lineWidth = 24
     c.lineJoin = 'round'
     c.strokeStyle = '#101421'
     c.font = classic ? 'italic bold 205px Georgia, serif' : '900 195px Arial, sans-serif'
@@ -74,7 +80,7 @@ export function ink(id: Identity, name: string, accent: string) {
     c.fillText('P R O J E C T    /    P B', 704, 618, 525)
     for (let i = 0; i < 38; i++) c.fillRect(442 + i * 14, 675, i % 3 ? 4 : 8, 42)
   }))
-  const material = share(new T.MeshStandardMaterial({ map, metalness: .24, roughness: .38, alphaTest: .36 }))
+  const material = share(new T.MeshStandardMaterial({ map, metalness: .07, roughness: .61, alphaTest: .36 }))
   inks.set(key, material)
   return material
 }
