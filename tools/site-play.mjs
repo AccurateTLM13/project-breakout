@@ -38,10 +38,6 @@ mkdirSync('site/play', { recursive: true })
 writeFileSync('site/play/index.html', html)
 console.log(`site-play: wrote site/play/index.html (${html.length} bytes) from ${src}`)
 
-// The capture harness must sit next to the game it fetches (same origin).
-if (existsSync('public/capture.html')) {
-  writeFileSync('site/play/capture.html', readFileSync('public/capture.html'))
-  console.log('site-play: wrote site/play/capture.html from public/capture.html')
-} else {
-  console.warn('site-play: public/capture.html missing — /play/capture.html will 404')
-}
+// Deliberately no capture harness here: public/capture.html was removed from the
+// public build. The harness ships only in the Access-gated alpha build
+// (alpha/capture.html, copied by tools/alpha-capture.mjs).

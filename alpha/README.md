@@ -58,12 +58,13 @@ The second call should return 403 without an Access session.
 
 ## Capture harness
 
-`public/capture.html` is copied into every game build root, so it is served at
-`/capture.html` on the alpha host (Access-gated) and at `/play/capture.html` on the
-public site. It must stay next to the game `index.html` it fetches: open it, press
-Record (or use `?record=1&mode=spectate&seconds=240`), and it auto-starts a spectated
-match and downloads a WebM recording. It runs entirely in the browser; nothing is
-uploaded.
+`alpha/capture.html` is copied into the alpha build root by
+`tools/alpha-capture.mjs` (run by `npm run build:alpha`), so it is served at
+`/capture.html` on the Access-gated alpha host only. It deliberately does **not**
+ship in the public build or at `/play/`. It must sit next to the game `index.html`
+it fetches: open it, press Record (or use `?record=1&mode=spectate&seconds=240`),
+and it auto-starts a spectated match and downloads a WebM recording. It runs
+entirely in the browser; nothing is uploaded.
 
 ## Privacy notes
 

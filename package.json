@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:alpha": "vite --mode alpha",
     "build": "vite build",
-    "build:alpha": "vite build --mode alpha --outDir dist-alpha",
+    "build:alpha": "vite build --mode alpha --outDir dist-alpha && node tools/alpha-capture.mjs",
     "build:site-play": "vite build && node tools/site-play.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",

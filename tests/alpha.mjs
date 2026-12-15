@@ -6,6 +6,10 @@ import assert from 'node:assert/strict'
 // End-to-end check of the private-alpha build: consent gating, feedback and batched telemetry.
 const dir = process.argv[2] || 'dist-alpha'
 const file = `${dir}/index.html`
+if (!existsSync(`${dir}/capture.html`)) {
+  console.error(`Missing ${dir}/capture.html. Run: npm run build:alpha (harness ships in the alpha build only)`)
+  process.exit(1)
+}
 if (!existsSync(file)) {
   console.error(`Missing ${file}. Run: npm run build:alpha`)
   process.exit(1)
