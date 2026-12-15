@@ -176,7 +176,7 @@ export function advance(ball: Ball, field: Bunker[], players: Player[], targets?
 }
 
 // Keep each role's original handling. The second Vector slot wears the Cobalt kit.
-const openKits = [0, 1, 2, PUMPS[0], 4, 5, COBALT, 1, PUMPS[1], 3]
+const openKits = [0, 1, 2, PUMPS[0], 4, 5, COBALT, 9, PUMPS[1], 3]
 export function botGear(id: number, pumpOnly = false): Gear {
   const slot = id % 5
   return {

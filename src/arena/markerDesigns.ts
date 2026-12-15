@@ -70,4 +70,15 @@ export const designs: Record<string, Design> = {
     relief: [[2,-5],[43,-5],[57,-14],[144,-14],[157,-5],[204,-5],[191,-22],[15,-22]],
     loader: { mount: 129, rise: 52, length: 1, height: .99, nose: -5 },
   },
+  'WNG Speed5': {
+    // Long low tube body with a stepped breech saddle under the vertical
+    // feed, in the spirit of the classic Angel tube guns. Red anodized shell
+    // over the shared black frame; the macroline branch in the builder adds
+    // the loop hose from foregrip to rear ASA.
+    id: 'wng', metal: '#b80f2d', tip: 552,
+    shell: [[0,-28,8,11],[10,-34,12,14],[38,-34,13,15],[86,-34,12,14],[118,-34,13,14],
+      [134,-33,19,16],[158,-33,20,16],[176,-34,14,15],[205,-34,12,14],[222,-32,9,12],[228,-27,6,10]],
+    relief: [[18,-16],[90,-21],[128,-19],[142,-10],[158,-4],[170,-10],[180,-18],[206,-21],[200,-26],[30,-26]],
+    loader: { mount: 152, rise: 54, length: 1, height: .95, nose: 0 },
+  },
 }

@@ -46,6 +46,10 @@ const responses: Record<string, Response> = {
     sound: [248, 2500, .135, .053, .34],
   },
   'Cobalt ’05': balanced,
+  'WNG Speed5': {
+    weight: 1.02, travel: .03, lift: .02, recovery: .08, bounce: .18,
+    sound: [340, 3650, .09, .02, .32],
+  },
 }
 
 export const feedback = MARKERS.map(({ name }) => {
