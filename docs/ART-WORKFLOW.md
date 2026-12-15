@@ -2,6 +2,8 @@
 
 Follow the [marker production standard](MARKER-STANDARD.md) for the per-kit audit, reference decisions and acceptance checks. Use Cobalt ’05 as a worked example for detailed static props. The same mesh factory runs in the game and in the review tool. Code and local textures are the source of truth. The GLB is a snapshot for Blender. Editing that file alone will not change the game.
 
+The [visual production system](VISUAL-SYSTEM.md) records the transferable method behind the marker pass and the enforceable quality contract. Read it before starting a new graphical family.
+
 ## Fast iteration
 
 From the project root after installing the game dependencies and Playwright Chromium, run the smallest useful batch.

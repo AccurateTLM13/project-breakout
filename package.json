@@ -22,6 +22,7 @@
     "test:markers": "node --import tsx tests/markers.mjs",
     "test:marker-art": "tsx tools/art/run.ts markers --check-markers",
     "art": "tsx tools/art/run.ts",
+    "art:method": "tsx tools/art/markerMethod.ts",
     "verify": "npm run typecheck && npm test && npm run league && npm run build",
     "verify:alpha": "npm run typecheck && npm test && npm run build:alpha && npm run test:alpha && npm run test:site",
     "verify:full": "npm run verify && npm run test:marker-art && npm run test:animation && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt && npm run test:markers"
