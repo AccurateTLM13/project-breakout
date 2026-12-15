@@ -5,7 +5,7 @@ import type { Profile } from './sculpt'
 
 // Normalized 100-square monograms. The same artwork repeats on the reservoir,
 // the heel insert and the smaller badge, so identity survives a palette change.
-const icons = {
+export const icons = {
   vector: 'M0 9H24L50 62L76 9H100L58 92H42Z M35 9H65L50 40Z',
   arc: 'M2 88Q13 18 89 7L67 88H44L59 35Q35 47 24 88Z M73 88L91 26L96 88Z',
   flux: 'M4 90L28 10H100L93 31H45L27 90Z M42 63L49 42H83L76 63Z',

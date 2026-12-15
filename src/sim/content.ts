@@ -40,6 +40,7 @@ export const MARKERS: MarkerProfile[] = [
   { name: 'WNG Speed5', feel: 'Tube-body electro, classic snap', interval: 5, scatter: 0.006, agility: 0.97 },
 ]
 export const COBALT = 8
+export const WNG = 9
 export const PUMPS = MARKERS.flatMap((m, i) => m.pump ? [i] : [])
 export const VARIANTS = [
   { name: 'Open', pump: false, paint: 0 },

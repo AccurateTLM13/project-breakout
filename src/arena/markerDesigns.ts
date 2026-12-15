@@ -71,14 +71,13 @@ export const designs: Record<string, Design> = {
     loader: { mount: 129, rise: 52, length: 1, height: .99, nose: -5 },
   },
   'WNG Speed5': {
-    // Long low tube body with a stepped breech saddle under the vertical
-    // feed, in the spirit of the classic Angel tube guns. Red anodized shell
-    // over the shared black frame; the macroline branch in the builder adds
-    // the loop hose from foregrip to rear ASA.
-    id: 'wng', metal: '#b80f2d', tip: 552,
-    shell: [[0,-28,8,11],[10,-34,12,14],[38,-34,13,15],[86,-34,12,14],[118,-34,13,14],
-      [134,-33,19,16],[158,-33,20,16],[176,-34,14,15],[205,-34,12,14],[222,-32,9,12],[228,-27,6,10]],
+    // Envelope for the distant proxy only; the close-up mesh is the bespoke
+    // builder in WngSpeed5.ts. Stations track its silhouette: low stacked
+    // tubes to x212, barrel tip at 525, feedneck top at y48 over x150.
+    id: 'wng', metal: '#c0102e', tip: 525,
+    shell: [[0,-14,8,8],[6,-24,11,12],[24,-28,13,14],[70,-29,13,15],[120,-29,13,15],
+      [150,-28,14,14],[180,-27,14,14],[205,-23,12,12],[212,-16,9,10]],
     relief: [[18,-16],[90,-21],[128,-19],[142,-10],[158,-4],[170,-10],[180,-18],[206,-21],[200,-26],[30,-26]],
-    loader: { mount: 152, rise: 54, length: 1, height: .95, nose: 0 },
+    loader: { mount: 150, rise: 48, length: .96, height: .89, nose: 0 },
   },
 }
