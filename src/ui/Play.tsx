@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { RefreshCcw } from 'lucide-react'
 import { Arena } from '../arena/Arena'
 import { recordRendererFailure, rendererFailure } from '../arena/glprobe'
-import { copyDiagnostics, track, trackError, trackPerf } from '../alpha/telemetry'
+import { alphaEnabled, copyDiagnostics, track, trackError, trackPerf } from '../alpha/telemetry'
 import { FeedbackPanel } from '../alpha/FeedbackPanel'
 import { applyResult, CupResolution, reward, type Save } from '../sim/career'
 import { recordDaily } from '../sim/daily'
@@ -675,16 +675,18 @@ export function Play({ save, update, spec, exit }: Props) {
                 <button className="text-button" data-nav onClick={() => show('settings')}>
                   Settings
                 </button>
-                <button
-                  className="text-button"
-                  data-nav
-                  onClick={() => {
-                    track('feedback_open', { from: 'pause' })
-                    show('feedback')
-                  }}
-                >
-                  Send feedback
-                </button>
+                {alphaEnabled() && (
+                  <button
+                    className="text-button"
+                    data-nav
+                    onClick={() => {
+                      track('feedback_open', { from: 'pause' })
+                      show('feedback')
+                    }}
+                  >
+                    Send feedback
+                  </button>
+                )}
                 <button
                   className="text-button"
                   data-nav

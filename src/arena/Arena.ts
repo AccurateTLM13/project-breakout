@@ -118,6 +118,12 @@ export class Arena {
   quality = -1
   ratio = 1
   software = false
+  // Dynamic resolution: frame-time EMA steps the render scale between 0.6 and 1
+  // (of the already-capped ratio). Render-only; the sim is unaffected.
+  private dynScale = 1
+  private appliedScale = 1
+  private dynEma = 0
+  private dynAt = 0
   private qualityCap = 2
   private mobileGPU = false
   planReason = ''
@@ -235,7 +241,12 @@ export class Arena {
     // Effective quality never exceeds the adaptive cap chosen at construction.
     // (Guard compares effective q: resize() runs every frame.)
     const q = Math.min(s.quality, this.qualityCap)
-    if (!w || !h || (w === this.w && h === this.h && q === this.quality)) return
+    if (
+      !w ||
+      !h ||
+      (w === this.w && h === this.h && q === this.quality && this.dynScale === this.appliedScale)
+    )
+      return
     this.w = w
     this.h = h
     this.quality = q
@@ -250,6 +261,8 @@ export class Arena {
       const budget = MOBILE_PIXEL_BUDGET[q]
       this.ratio = Math.min(this.ratio, Math.sqrt(budget / Math.max(1, w * h)))
     }
+    this.ratio *= this.dynScale
+    this.appliedScale = this.dynScale
     const high = q === 2
     const fast = this.software && !high
     this.fallback?.useFast(fast)
@@ -394,6 +407,20 @@ export class Arena {
   }
   draw(g: Match, s: Settings, id: number, top: boolean, dt: number, total: number, alpha = 1, replayAngle = -1) {
     this.resize(s)
+    // Dynamic resolution: step render scale from a frame-time EMA (1.5s checks,
+    // hard hysteresis so it settles instead of oscillating). Hardware GPUs only;
+    // the software path already renders at a capped size.
+    if (!this.software && dt > 0 && dt < 0.1) {
+      const ms = dt * 1000
+      this.dynEma = this.dynEma === 0 ? ms : this.dynEma * 0.95 + ms * 0.05
+      if (total > 3 && total - this.dynAt >= 1.5) {
+        this.dynAt = total
+        if (this.dynEma > 19 && this.dynScale > 0.6)
+          this.dynScale = Math.max(0.6, Math.round((this.dynScale - 0.1) * 100) / 100)
+        else if (this.dynEma < 12.5 && this.dynScale < 1)
+          this.dynScale = Math.min(1, Math.round((this.dynScale + 0.1) * 100) / 100)
+      }
+    }
     const p = g.players[id],
       camera = this.cam
     const sideline = replayAngle === 0 || (replayAngle === 1 && !p.alive)

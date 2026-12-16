@@ -4,11 +4,17 @@ import type { Controls } from './sim/player'
 export function pad() {
   try {
     const list = navigator.getGamepads?.() || []
+    let fallback: Gamepad | null = null
     for (let i = 0; i < list.length; i++) {
       const p = list[i]
-      if (p?.connected && p.mapping === 'standard') return p
+      if (!p?.connected) continue
+      if (p.mapping === 'standard') return p
+      // Non-standard pads (some third-party/Xbox-clone mapping '') usually still
+      // report standard-ordered axes/buttons; accept the first connected one
+      // rather than leaving the player with no input at all.
+      if (!fallback && p.axes.length >= 4) fallback = p
     }
-    return null
+    return fallback
   } catch {
     return null
   }
@@ -66,7 +72,8 @@ function samplePad() {
   padAxes = p ? p.axes : []
   if (p) {
     p.buttons.forEach((b, i) => {
-      if (b?.pressed) pressed.add(i)
+      // Analog triggers: `pressed` flips only near full travel on some pads.
+      if (b?.pressed || (b?.value ?? 0) > 0.3) pressed.add(i)
     })
     for (let i = 0; i < 4; i++)
       if (p.buttons[12 + i]?.pressed || (p.axes[i < 2 ? 1 : 0] ?? 0) * (i % 2 ? 1 : -1) > 0.56)
@@ -130,6 +137,7 @@ export class Input {
   az = 0
   rx = 0
   ry = 0
+  tiltSprint = false
   private abort = new AbortController()
   boardFor(s: Settings) {
     return this.held.has(s.binds.board) || this.buttons.has('Tab')
@@ -212,6 +220,8 @@ export class Input {
     gameQueue.length = 0
     ;[this.ax, this.az] = stick(padAxes[0] ?? 0, padAxes[1] ?? 0)
     ;[this.rx, this.ry] = stick(padAxes[2] ?? 0, padAxes[3] ?? 0, 1.7)
+    // Full stick tilt = sprint (pad players expect this; L3 also works).
+    this.tiltSprint = Math.hypot(padAxes[0] ?? 0, padAxes[1] ?? 0) > 0.94
     this.buttons = padGameDown
   }
   sample(s: Settings, dt: number): Controls {
@@ -243,7 +253,10 @@ export class Input {
       pump: kPress(b.pump, 'PadRight') || press('MiddlePump'),
       focus,
       lean: +kDown(b.leanRight, 'KeyE') - +kDown(b.leanLeft, 'KeyQ'),
-      sprint: kDown(b.sprint, 'ShiftLeft') || (b.sprint === 'ShiftLeft' && this.held.has('ShiftRight')),
+      sprint:
+        kDown(b.sprint, 'ShiftLeft') ||
+        (b.sprint === 'ShiftLeft' && this.held.has('ShiftRight')) ||
+        this.tiltSprint,
       crouch:
         kDown(b.crouch, 'KeyC') ||
         kPress(b.crouch, 'KeyC') ||

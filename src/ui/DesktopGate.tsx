@@ -12,11 +12,21 @@ export function needsDesktop() {
   }
   const coarse = matchMedia('(pointer: coarse)').matches
   const fine = matchMedia('(pointer: fine)').matches
-  // Touch-primary devices (phones, iPads without a pointing device) cannot play
-  // the pointer-lock match properly and are the ones that hit WebGL failures.
-  if (coarse && !fine) return true
   const touch = (navigator.maxTouchPoints ?? 0) > 0 || coarse
-  return touch && Math.min(innerWidth, innerHeight) < 720
+  if (touch && Math.min(innerWidth, innerHeight) < 720) return true
+  // Touch-primary devices (iPads without a pointing device) cannot play the
+  // pointer-lock match properly and are the ones that hit WebGL failures.
+  // Exemptions: console browsers (Xbox Edge — gamepad is the primary input and
+  // the standard-mapping pad path needs no pointer lock) and non-iOS devices
+  // with the Gamepad API (Android TV/tablets with a paired controller).
+  if (coarse && !fine) {
+    const ua = navigator.userAgent || ''
+    if (/xbox/i.test(ua)) return false
+    if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 0))
+      return true
+    return !('getGamepads' in navigator)
+  }
+  return false
 }
 
 export function DesktopGate({ close }: { close: () => void }) {
