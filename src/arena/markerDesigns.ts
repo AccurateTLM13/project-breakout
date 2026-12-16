@@ -75,9 +75,9 @@ export const designs: Record<string, Design> = {
     // builder in WngSpeed5.ts. Stations track its silhouette: low stacked
     // tubes to x212, barrel tip at 525, feedneck top at y48 over x150.
     id: 'wng', metal: '#c0102e', tip: 525,
-    shell: [[0,-14,8,8],[6,-24,11,12],[24,-28,13,14],[70,-29,13,15],[120,-29,13,15],
+    shell: [[0,-16,9,9],[5,-25,12,12.5],[24,-28,13,14],[70,-29,13,15],[120,-29,13,15],
       [150,-28,14,14],[180,-27,14,14],[205,-23,12,12],[212,-16,9,10]],
     relief: [[18,-16],[90,-21],[128,-19],[142,-10],[158,-4],[170,-10],[180,-18],[206,-21],[200,-26],[30,-26]],
-    loader: { mount: 150, rise: 48, length: .96, height: .89, nose: 0 },
+    loader: { mount: 150, rise: 48, length: .96, height: .76, nose: 0 },
   },
 }

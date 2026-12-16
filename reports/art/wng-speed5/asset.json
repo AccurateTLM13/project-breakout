@@ -1,10 +1,10 @@
 {
-  "key": "62ea4bc8b95722a495f0cf7a044082da4b738b62b26867ade041c20c612f3447",
+  "key": "72cd946d24763531212ff35df1d3d2814fe9fe05c0bb8db0fae80802d4bff281",
   "calls": 4,
-  "triangles": 19724,
+  "triangles": 21414,
   "files": {
-    "hero.webp": "f45acc9bcf4a71e43e24116143ac3e4f57a404973da7850ef73dbc86cbca59b5",
-    "front.webp": "b8c1b1145acc63746d89e3bd43201934f49ca38296b3a1727a76c9f6aea8d3da",
-    "reverse.webp": "e83f049165a1a1d304f73f7b80f3053a929d0b5d8265929715f41ba0f73caa52"
+    "hero.webp": "a24c1204c911462eb9cc445859b4b9b957ae1a3bf1f9036bdff3b1cc25e97eed",
+    "front.webp": "6f4920b8317a2f513eae4c0bbc3877331ad026914cb63fcf7e4c4e51df95cb72",
+    "reverse.webp": "4f5e69729bff724e307ce5d111f9240a5b13d73a8f2c6b7b010a7ddd36425820"
   }
 }
