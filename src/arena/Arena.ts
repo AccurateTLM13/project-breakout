@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { MOBILE_PIXEL_BUDGET, recordRendererFailure, rendererPlan } from './glprobe'
 import { canvasMap, disposeScene } from './model'
 import { normals, randomSource, softwareMaterials } from './surfaces'
 import { film, lightProbe, rigLighting, sunlight } from './daylight'
@@ -117,6 +118,9 @@ export class Arena {
   quality = -1
   ratio = 1
   software = false
+  private qualityCap = 2
+  private mobileGPU = false
+  planReason = ''
   flip = 1
   zoom = 0
   bob = 0
@@ -135,13 +139,37 @@ export class Arena {
     settings: Settings,
   ) {
     const t0 = performance.now()
-    const msaa = settings.quality === 2 || (settings.quality !== 0 && navigator.hardwareConcurrency > 4)
-    this.renderer = new T.WebGLRenderer({
-      canvas,
-      antialias: msaa,
-      alpha: false,
-      powerPreference: 'high-performance',
-    })
+    // Adaptive plan BEFORE any scene work: probe the GPU class first, then pick
+    // attributes the device can actually satisfy. Creation retries with weaker
+    // attribute sets (a context rejected for MSAA/powerPreference usually
+    // succeeds plain), recording the real failure reason for diagnostics.
+    const plan = rendererPlan(settings.quality)
+    this.qualityCap = plan.quality
+    this.mobileGPU = plan.mobileGPU
+    this.planReason = plan.reason
+    const attempts: T.WebGLRendererParameters[] = [
+      { canvas, antialias: plan.antialias, alpha: false, powerPreference: plan.powerPreference },
+      { canvas, antialias: false, alpha: false, powerPreference: 'default', stencil: false },
+      { canvas, antialias: false, alpha: false, failIfMajorPerformanceCaveat: false },
+    ]
+    let lastError: unknown = null
+    this.renderer = undefined as unknown as T.WebGLRenderer
+    for (const params of attempts) {
+      try {
+        this.renderer = new T.WebGLRenderer(params)
+        if (this.renderer.getContext().isContextLost()) {
+          recordRendererFailure('create', 'WebGL context newly created but already lost')
+          this.renderer.dispose()
+          this.renderer = undefined as unknown as T.WebGLRenderer
+          continue
+        }
+        break
+      } catch (error) {
+        lastError = error
+        recordRendererFailure('create', error)
+      }
+    }
+    if (!this.renderer) throw lastError instanceof Error ? lastError : new Error('WebGL renderer creation failed')
     const gl = this.renderer.getContext(),
       info = gl.getExtension('WEBGL_debug_renderer_info')
     this.software = !!(
@@ -150,7 +178,7 @@ export class Arena {
     film(this.renderer)
     this.renderer.autoClear = false
     this.renderer.info.autoReset = false
-    this.venue = stadium(this.scene, g.field, g.spec.field, !this.software)
+    this.venue = stadium(this.scene, g.field, g.spec.field, !this.software && !this.mobileGPU)
     for (const p of g.players) this.crew.push(new Runner(this.scene, p, !this.software))
     if (g.range) this.buildTargets(g)
     this.marks.receiveShadow = true
@@ -204,23 +232,32 @@ export class Arena {
       this.cw = w
       this.ch = h
     }
-    if (!w || !h || (w === this.w && h === this.h && s.quality === this.quality)) return
+    // Effective quality never exceeds the adaptive cap chosen at construction.
+    // (Guard compares effective q: resize() runs every frame.)
+    const q = Math.min(s.quality, this.qualityCap)
+    if (!w || !h || (w === this.w && h === this.h && q === this.quality)) return
     this.w = w
     this.h = h
-    this.quality = s.quality
+    this.quality = q
     this.ratio = Math.min(
       window.devicePixelRatio,
-      [0.75, 1, 1.5][s.quality],
-      (this.software ? [480, 760, 1200] : [1120, 1920, 2560])[s.quality] / w,
+      [0.75, 1, 1.5][q],
+      (this.software ? [480, 760, 1200] : [1120, 1920, 2560])[q] / w,
     )
-    const high = s.quality === 2
+    if (this.mobileGPU) {
+      // Cap total backing pixels on mobile GPUs (iOS memory pressure is the
+      // usual trigger for context creation/loss failures at DPR 2 + MSAA).
+      const budget = MOBILE_PIXEL_BUDGET[q]
+      this.ratio = Math.min(this.ratio, Math.sqrt(budget / Math.max(1, w * h)))
+    }
+    const high = q === 2
     const fast = this.software && !high
     this.fallback?.useFast(fast)
     this.kitFallback?.useFast(fast)
     this.renderer.shadowMap.type = fast ? T.BasicShadowMap : T.PCFSoftShadowMap
-    this.scene.environment = this.rigScene.environment = s.quality && !fast ? this.probe : null
+    this.scene.environment = this.rigScene.environment = q && !fast ? this.probe : null
     this.scene.environmentIntensity = 0.55
-    this.renderer.shadowMap.enabled = s.quality !== 0
+    this.renderer.shadowMap.enabled = q !== 0
     this.renderer.shadowMap.autoUpdate = high
     for (const runner of this.crew) runner.setShadows(high)
     this.renderer.shadowMap.needsUpdate = true
@@ -558,5 +595,12 @@ export class Arena {
     disposeScene(this.rigScene)
     this.probe.dispose()
     this.renderer.dispose()
+    // Free the GL context slot immediately; iOS caps live contexts and a
+    // lingering disposed-but-not-lost context starves the next match.
+    try {
+      this.renderer.forceContextLoss()
+    } catch {
+      /* already lost */
+    }
   }
 }

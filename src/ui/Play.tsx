@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCcw } from 'lucide-react'
 import { Arena } from '../arena/Arena'
-import { track, trackError, trackPerf } from '../alpha/telemetry'
+import { recordRendererFailure, rendererFailure } from '../arena/glprobe'
+import { copyDiagnostics, track, trackError, trackPerf } from '../alpha/telemetry'
 import { FeedbackPanel } from '../alpha/FeedbackPanel'
 import { applyResult, CupResolution, reward, type Save } from '../sim/career'
 import { recordDaily } from '../sim/daily'
@@ -39,6 +40,8 @@ export function Play({ save, update, spec, exit }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const arena = useRef<Arena | undefined>(undefined),
     input = useRef<Input | undefined>(undefined)
+  const suppressLost = useRef(false)
+  const [diagCopied, setDiagCopied] = useState(false)
   const [game] = useState(() => new Match({ ...spec }))
   const [tape] = useState(() => (game.practice || game.range ? null : new PointTape(spec)))
   const [layer, setLayer] = useState<Layer>(''),
@@ -372,12 +375,30 @@ export function Play({ save, update, spec, exit }: Props) {
     }
     const stop = (e: Event) => {
       e.preventDefault()
+      if (suppressLost.current) {
+        suppressLost.current = false
+        return
+      }
+      recordRendererFailure('contextlost', 'WebGL context lost (OS/GPU memory pressure)')
       trackError(new Error('WebGL context lost'), 'play')
       show('error')
+    }
+    const restored = () => {
+      // Automatic recovery: rebuild the arena from scratch on the restored context.
+      if (layerRef.current !== 'error') return
+      suppressLost.current = true
+      try {
+        arena.current?.dispose()
+      } catch {
+        /* already gone */
+      }
+      arena.current = undefined
+      show('')
     }
     window.addEventListener('blur', pause)
     document.addEventListener('pointerlockchange', lock)
     surface.addEventListener('webglcontextlost', stop)
+    surface.addEventListener('webglcontextrestored', restored)
     sound.mode(false)
     if (!spec.watch) controller.capture()
     const tick = (now: number) => {
@@ -385,7 +406,8 @@ export function Play({ save, update, spec, exit }: Props) {
         try {
           arena.current = new Arena(surface, game, saved.current.settings)
         } catch (error) {
-          console.error(error)
+          recordRendererFailure('arena-construction', error)
+          trackError(error, 'play.arena-create')
           show('error')
           return
         }
@@ -568,6 +590,7 @@ export function Play({ save, update, spec, exit }: Props) {
       window.removeEventListener('blur', pause)
       document.removeEventListener('pointerlockchange', lock)
       surface.removeEventListener('webglcontextlost', stop)
+      surface.removeEventListener('webglcontextrestored', restored)
       if (document.pointerLockElement === surface) document.exitPointerLock()
       controller.destroy()
       arena.current?.dispose()
@@ -579,6 +602,20 @@ export function Play({ save, update, spec, exit }: Props) {
     if (game.range)
       track('range_end', { hits: game.rangeHits, shots: game.stats[0].shots })
     exit(spec.mode === 'cup' ? 'cup' : 'home')
+  }
+  function retryRenderer() {
+    suppressLost.current = true
+    try {
+      arena.current?.dispose()
+    } catch {
+      /* already gone */
+    }
+    arena.current = undefined
+    show('')
+  }
+  async function copyDiag() {
+    setDiagCopied(await copyDiagnostics())
+    setTimeout(() => setDiagCopied(false), 2500)
   }
   return (
     <div className="match-root">
@@ -660,12 +697,30 @@ export function Play({ save, update, spec, exit }: Props) {
               <>
                 <Title over="Renderer">Field offline</Title>
                 <p className="copy">
-                  WebGL 2 is unavailable. Enable hardware acceleration or restart the game to restore the
-                  graphics context.
+                  {(() => {
+                    const f = rendererFailure()
+                    if (f?.stage === 'contextlost')
+                      return 'The graphics context was lost — usually memory pressure, or the system reclaiming the GPU. Retry rebuilds the field; your saved progress is kept.'
+                    if (f?.stage === 'probe' || f?.stage === 'create')
+                      return 'This browser or device could not create a WebGL 2 graphics context. Try a recent desktop browser with hardware acceleration enabled.'
+                    return 'The 3D field could not start. Retry to try again, or copy the diagnostics below so we can see exactly what failed on your device.'
+                  })()}
                 </p>
-                <Action primary onClick={leave}>
-                  Back
-                </Action>
+                {rendererFailure() && <p className="copy hint">{rendererFailure()!.message}</p>}
+                <div className="flex items-center gap-5">
+                  <Action primary onClick={retryRenderer}>
+                    Retry field
+                  </Action>
+                  <button className="text-button" data-nav onClick={copyDiag}>
+                    {diagCopied ? 'Diagnostics copied' : 'Copy diagnostics'}
+                  </button>
+                  <button className="text-button" data-nav onClick={leave}>
+                    Back
+                  </button>
+                </div>
+                <p className="copy hint">
+                  Diagnostics include browser, GPU and the failure reason above — no personal data.
+                </p>
               </>
             ) : (
               <>

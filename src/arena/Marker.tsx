@@ -4,6 +4,7 @@ import { competitionMarker } from './competitionMarker'
 import { Builder, disposeScene, share } from './model'
 import { equipment } from './surfaces'
 import { film, lightProbe, rigLighting } from './daylight'
+import { recordRendererFailure } from './glprobe'
 import { COBALT, COLORS, type Gear } from '../sim/content'
 import { hopperScale } from './markerStudio'
 import { cobalt } from './Cobalt'
@@ -123,9 +124,15 @@ export function KitPreview({ gear }: { gear: Gear }) {
     let renderer: T.WebGLRenderer
     try {
       renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
-    } catch {
-      setError(true)
-      return
+    } catch (first) {
+      recordRendererFailure('kit-preview', first)
+      try {
+        renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'default' })
+      } catch (second) {
+        recordRendererFailure('kit-preview', second)
+        setError(true)
+        return
+      }
     }
     // One renderer per canvas. Reinitializing GL on every selection inherits
     // pixel unpack state from the previous kit's texture uploads.
@@ -191,6 +198,11 @@ export function KitPreview({ gear }: { gear: Gear }) {
       disposeScene(scene)
       probe.dispose()
       renderer.dispose()
+      try {
+        renderer.forceContextLoss()
+      } catch {
+        /* already lost */
+      }
       canvas.onpointerdown = canvas.onpointerup = canvas.onpointermove = canvas.onlostpointercapture = null
     }
   }, [])
