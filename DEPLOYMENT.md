@@ -184,27 +184,22 @@ deployment configs come from the wrangler files at deploy time). `/api/apply` wr
 
 ---
 
-## 6. Recommended strategy for “experimental alpha vs stable public”
+## 6. Strategy for “experimental alpha vs stable public” — implemented
 
-**Current reality (read carefully):** `pages.yml` deploys the public GH mirror on every push to
-`alpha/development`. There is no separate stable branch in the deploy path yet, and `/play/` is
-whatever the last manual/CI site deploy generated from `alpha/development` code. So today:
+**Implemented 2026-12-16** (verified live: push to `alpha/development` ⇒ no public run;
+push to `main` ⇒ mirror run `49722067700`). The habit that remains:
 
-- Shared `src/**` fixes you push for the alpha **will** go public (GH mirror instantly; `/play/`
-  at the next site deploy). That is fine for bug fixes, wrong for experiments.
-
-**Target strategy (adopt when ready — one trigger flip + one promotion habit):**
-
-1. Flip `pages.yml` to deploy the public mirror **from `main` only** (proposal already exists on
-   `codex/visual-field` @ `9d46f16`; review/port it, don’t reinvent).
+1. ~~Flip `pages.yml` to deploy the public mirror **from `main` only**~~ done — merged
+   `codex/visual-field` (its `9d46f16` one-line trigger flip) into `alpha/development`.
 2. `alpha/development` = experimental. Deploy it to `alpha.` only (recipe C / `alpha.yml` target=alpha).
-   Pushes to it no longer touch any public surface.
-3. **Promotion:** merge `alpha/development` → `main` deliberately → GH mirror auto-deploys;
-   regenerate `/play` from `main` and deploy site (recipe B). Landing changes ride the same merge
-   (edit `site/` on `alpha/development`, promote with the release, or cherry-pick copy-only commits).
-4. Until step 1 lands, treat every push to `alpha/development` as a public release for shared code:
-   gate experiments behind `alphaEnabled()` (put them in `src/alpha/` or flag-check them), and keep
-   shared-file changes promotion-safe.
+   Pushes to it touch no public surface.
+3. **Promotion:** merge `alpha/development` → `main` deliberately (first promotion `e89fbca`) →
+   GH mirror auto-deploys; regenerate `/play` from the promoted code and deploy the site (recipe B).
+   Landing changes ride the same merge (edit `site/` on `alpha/development`, promote with the release,
+   or cherry-pick copy-only commits straight to `main`).
+4. Still gate alpha-only behaviour behind `alphaEnabled()` (put it in `src/alpha/` or flag-check
+   it) so an accidental early promotion cannot change public behaviour. Shared-core changes are
+   promotions by definition — make them on purpose.
 
 Either way: alpha-only behaviour goes behind `alphaEnabled()`; shared-core changes are promotions
 by definition. The capture harness and telemetry must never cross into public builds
