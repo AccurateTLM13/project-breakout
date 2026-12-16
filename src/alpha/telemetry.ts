@@ -7,6 +7,8 @@
  * - Failures are silent: telemetry must never break the game.
  */
 
+import { probeWebGL, rendererFailure } from '../arena/glprobe'
+
 const CONSENT_KEY = 'breakout.alpha.consent.v1'
 const PLAYER_KEY = 'breakout.alpha.player.v1'
 const SESSION_KEY = 'breakout.alpha.session.v1'
@@ -293,6 +295,7 @@ export function diagnostics() {
     platform: navigator.platform,
     userAgent: navigator.userAgent,
     webgl: webglInfo(),
+    renderer: { failure: rendererFailure(), probe: probeWebGL() },
     page: {
       phase: data.phase ?? null,
       time: data.time ?? null,

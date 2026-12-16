@@ -11,7 +11,7 @@
     "build:site-play": "vite build && node tools/site-play.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts tests/feedback.test.ts",
+    "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts tests/feedback.test.ts tests/glprobe.test.ts",
     "league": "tsx tests/league.ts 108 8200",
     "test:browser": "node tests/browser.mjs",
     "test:alpha": "node tests/alpha.mjs",

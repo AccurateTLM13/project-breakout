@@ -10,7 +10,12 @@ export function needsDesktop() {
   } catch {
     /* storage may be unavailable; the gate is still safe to show once per load */
   }
-  const touch = (navigator.maxTouchPoints ?? 0) > 0 || matchMedia('(pointer: coarse)').matches
+  const coarse = matchMedia('(pointer: coarse)').matches
+  const fine = matchMedia('(pointer: fine)').matches
+  // Touch-primary devices (phones, iPads without a pointing device) cannot play
+  // the pointer-lock match properly and are the ones that hit WebGL failures.
+  if (coarse && !fine) return true
+  const touch = (navigator.maxTouchPoints ?? 0) > 0 || coarse
   return touch && Math.min(innerWidth, innerHeight) < 720
 }
 
