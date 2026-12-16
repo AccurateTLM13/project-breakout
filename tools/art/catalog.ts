@@ -28,14 +28,15 @@ const field = makeLayout(0).bunkers
 const bunkers: Asset[] = [...new Set(field.map(b => b.kind))].map(kind => ({
   id: 'bunker-' + kind, name: kind[0].toUpperCase() + kind.slice(1), group: 'bunkers',
   front: kind === 'beam' ? -Math.PI / 2 : 0,
-  sources: ['src/arena/stadium.ts', 'src/sim/field.ts'],
+  sources: ['src/arena/bunkers.ts', 'src/arena/fieldLivery.ts', 'src/arena/fieldLiveryPlan.ts',
+    'src/arena/surfaces.ts', 'src/arena/sculpt.ts', 'src/sim/field.ts'],
   async create() {
-    const { Mesh } = await import('three')
-    const { buildBags } = await import('../../src/arena/stadium')
+    const { bunkerModel } = await import('../../src/arena/bunkers')
     const item = field.find(b => b.kind === kind)!
-    // The first batch is the actual field mesh. Omit the ground contact shadow.
-    const [surface] = buildBags([item], 0)
-    return new Mesh(surface.geometry.clone().translate(-item.x, 0, -item.z), surface.material)
+    const model = bunkerModel(item, field, 0)
+    // The studio centres the asset; the field already carries world positions.
+    for (const child of model.children) child.position.set(-item.x, 0, -item.z)
+    return model
   },
 }))
 
