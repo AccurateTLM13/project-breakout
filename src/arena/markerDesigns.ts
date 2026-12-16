@@ -74,7 +74,7 @@ export const designs: Record<string, Design> = {
     // Envelope for the distant proxy only; the close-up mesh is the bespoke
     // builder in WngSpeed5.ts. Stations track its silhouette: low stacked
     // tubes to x212, barrel tip at 525, feedneck top at y48 over x150.
-    id: 'wng', metal: '#c0102e', tip: 525,
+    id: 'wng', metal: '#c0102e', tip: 545,
     shell: [[0,-16,9,9],[5,-25,12,12.5],[24,-28,13,14],[70,-29,13,15],[120,-29,13,15],
       [150,-28,14,14],[180,-27,14,14],[205,-23,12,12],[212,-16,9,10]],
     relief: [[18,-16],[90,-21],[128,-19],[142,-10],[158,-4],[170,-10],[180,-18],[206,-21],[200,-26],[30,-26]],

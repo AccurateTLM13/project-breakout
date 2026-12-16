@@ -1,0 +1,69 @@
+{
+ "iou_diag": 0.1543,
+ "profile_diag": 0.3716,
+ "landmarks": 0.6446,
+ "lm_detail": {
+  "barrelFraction": 0.97,
+  "gripRakeDeg": 0.332,
+  "foregripTiltDeg": 0.0,
+  "tankFrac": 0.926,
+  "feedneckBehindFront": 0.995
+ },
+ "ratios": 0.625,
+ "ratio_detail": {
+  "tank_/body": 0.243,
+  "barrel/body": 0.941,
+  "guardOpen/grip": 0.691
+ },
+ "ratio_values": {
+  "our": {
+   "tank_/body": 2.196078431372549,
+   "barrel/body": 0.42352941176470593,
+   "guardOpen/grip": 1.4402985074626866
+  },
+  "target": {
+   "tank_/body": 1.25,
+   "barrel/body": 0.45,
+   "guardOpen/grip": 1.1
+  }
+ },
+ "features": 1.0,
+ "missing_features": [],
+ "composite": 0.641,
+ "worst_bins": [
+  {
+   "bin": 15,
+   "err": 248.0,
+   "refH": 341.9,
+   "ourH": 93.9
+  },
+  {
+   "bin": 16,
+   "err": 238.9,
+   "refH": 345.5,
+   "ourH": 106.7
+  },
+  {
+   "bin": 17,
+   "err": 237.4,
+   "refH": 344.6,
+   "ourH": 107.1
+  },
+  {
+   "bin": 18,
+   "err": 235.5,
+   "refH": 341.9,
+   "ourH": 106.5
+  },
+  {
+   "bin": 12,
+   "err": 197.7,
+   "refH": 390.3,
+   "ourH": 192.6
+  }
+ ],
+ "aspect": {
+  "ref": 0.726,
+  "our": 0.383
+ }
+}

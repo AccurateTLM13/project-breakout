@@ -104,16 +104,16 @@ function body(b: Builder, accent: string) {
 function barrel(b: Builder) {
   const y = -3
   b.add(turned([[196, 0], [196, 13.6], [208, 14.2], [213, 13], [213, 0]], 28), black, 0, y, 0, 0, 0, -half)
-    .add(turned([[211, 0], [211, 10.8], [222, 10.5], [246, 10.2], [252, 10.9],
-      [258, 10.9], [262, 10.1], [300, 9.7], [318, 9.9], [324, 10.4], [330, 10.4],
-      [334, 9.6], [350, 9.2], [350, 0]], 24), silver, 0, y, 0, 0, 0, -half)
-  hexFlat(b, '#aeb6c0', 224, y, 0, 11, 9, 'x', 6)
-  b.add(turned([[346, 0], [346, 9.4], [368, 9], [478, 8.4], [504, 8.3],
-    [514, 8.9], [521, 9.1], [525, 8.5], [525, 7.1], [517, 7], [517, 0]], 24), '#14161d', 0, y, 0, 0, 0, -half)
-    .add(new T.CircleGeometry(6.8, 20), '#05070a', 525.2, y, 0, 0, half, 0)
+    .add(turned([[211, 0], [211, 11.5], [222, 11.2], [246, 10.9], [252, 11.6],
+      [258, 11.6], [262, 10.8], [300, 10.4], [318, 10.6], [324, 11.1], [330, 11.1],
+      [334, 10.3], [350, 9.9], [350, 0]], 24), silver, 0, y, 0, 0, 0, -half)
+  hexFlat(b, '#aeb6c0', 224, y, 0, 11.7, 9, 'x', 6)
+  b.add(turned([[346, 0], [346, 9.4], [360, 9.1], [380, 8.9], [498, 8.4], [524, 8.3],
+    [534, 8.9], [541, 9.1], [545, 8.5], [545, 7.1], [537, 7], [537, 0]], 24), '#14161d', 0, y, 0, 0, 0, -half)
+    .add(new T.CircleGeometry(6.8, 20), '#05070a', 545.2, y, 0, 0, half, 0)
   for (const a of [.7, 2.3, 3.9, 5.5]) for (let i = 0; i < 7; i++) {
     const t = a + .35 * (i % 2 ? 1 : -1) * (i > 2 ? 1 : 0)
-    b.add(new T.CircleGeometry(1.15, 8), '#04060a', 476 + i * 6.8, y + Math.sin(t) * 8.55, Math.cos(t) * 8.55, -t)
+    b.add(new T.CircleGeometry(1.15, 8), '#04060a', 490 + i * 6.8, y + Math.sin(t) * 8.15, Math.cos(t) * 8.15, -t)
   }
 }
 
@@ -139,32 +139,32 @@ function downFitting(b: Builder, x: number, y: number, z: number) {
 function frame(b: Builder, soft: Builder, accent: string) {
   plate(b, '#14171f', 19, 1.5, [[14, -37], [210, -37], [206, -27], [18, -27]])
   // 45-degree rear grip: metal spine, rubber wrap, paneled sides.
-  plate(b, '#161922', 18, 2, [[54, -35], [114, -35], [100, -150], [44, -150], [56, -76], [58, -48]])
-  plate(soft, '#20232d', 22, 2.4, [[62, -43], [108, -43], [96, -143], [52, -143], [62, -70]])
+  plate(b, '#161922', 18, 2, [[56, -29], [115, -41], [77, -151], [23, -139], [50, -69], [58, -42]])
+  plate(soft, '#20232d', 22, 2.4, [[63, -38], [108, -48], [75, -143], [32, -134], [57, -65]])
   for (const s of sides) {
-    plate(soft, '#14161c', 1, .6, [[66, -58], [100, -58], [92, -132], [58, -132]], s * 12.6)
-    for (let j = 0; j < 3; j++)
-      cord(soft, '#3a3f4c', .9, [[70, -70 - 20 * j, s * 13.6], [86, -66 - 20 * j, s * 13.6], [97, -70 - 20 * j, s * 13.6]], 4)
-    torx(b, 74, -138, s * 12.9, 2.2, s as 1 | -1)
+    plate(soft, '#14161c', 1, .6, [[63, -54], [97, -61], [73, -132], [40, -125]], s * 12.6)
+    for (const [a, b2, c] of [[[65, -66], [81, -66], [91, -72]], [[61, -86], [77, -85], [87, -92]], [[56, -105], [73, -105], [83, -111]]] as const)
+      cord(soft, '#3a3f4c', .9, [[a[0], a[1], s * 13.6], [b2[0], b2[1], s * 13.6], [c[0], c[1], s * 13.6]], 4)
+    torx(b, 54, -134, s * 12.9, 2.2, s as 1 | -1)
   }
-  for (const [y, fx] of [[-70, 104.8], [-92, 102.2], [-114, 99.6]])
+  for (const [y, fx] of [[-70, 99.4], [-92, 91.7], [-114, 84.1]])
     cord(soft, '#0d0f14', 1.1, [[fx + 1, y, -11], [fx + 3, y - 1.5, 0], [fx + 1, y, 11]], 5)
-  plate(b, '#101319', 20, 1.6, [[42, -149], [100, -149], [102, -161], [40, -161]])
-  stud(b, 66, -44, 13.4, 3.2)
-  stud(b, 102, -44, 13.4, 3.2)
+  plate(b, '#101319', 20, 1.6, [[21, -138], [78, -150], [77, -170], [17, -157]])
+  stud(b, 68, -48, 13.4, 3.2)
+  stud(b, 98, -54, 13.4, 3.2)
   // Large open trigger guard as one ribbon, with a red blade inside.
   plate(b, black, 5.6, .55, [
-    [112, -44], [109, -79], [113, -96], [127, -101], [158, -101], [172, -97],
-    [176, -70], [174, -44], [165, -44], [166, -71], [162, -88], [129, -90],
-    [119, -83], [117, -52],
+    [112, -44], [100, -79], [95, -96], [127, -101], [158, -101], [161, -97],
+    [165, -70], [163, -44], [154, -44], [155, -71], [151, -88], [129, -90],
+    [108, -83], [104, -52],
   ])
   plate(b, red, 4, .45, [[129, -45], [133, -45], [137, -70], [135.5, -87], [132, -85], [129, -62]])
   b.tube(black, 130, -47, 0, 2.2, 12, half)
   // Vertical foregrip ahead of the guard; the macroline leaves its base.
-  b.oval('#14171f', 196, -73, 0, 11.5, 39, 12.5, 14)
-  b.tube('#14171f', 196, -36, 0, 11.5, 10, 0, 0, 11.5, 20)
-    .tube('#0a0c11', 206.5, -80, 0, 1.6, 2, 0, half, 1.6, 10)
-  downFitting(b, 196, -113, 0)
+  b.oval('#14171f', 174, -73, 0, 11.5, 39, 12.5, 14, 0, 0, .07)
+  b.tube('#14171f', 174, -36, 0, 11.5, 10, 0, 0, 11.5, 20)
+    .tube('#0a0c11', 185.5, -80, 0, 1.6, 2, 0, half, 1.6, 10)
+  downFitting(b, 174, -113, 0)
   // Rear ASA with on/off knob; hose returns to its underside.
   b.add(turned([[16, 0], [19, 11.5], [28, 13.4], [76, 13.4], [86, 12], [93, 9.5], [95, 0]], 24), black, 0, -169, 0, 0, 0, -half)
     .tube('#1a1e28', 84, -158, 0, 3.2, 10)
@@ -176,7 +176,7 @@ function frame(b: Builder, soft: Builder, accent: string) {
   b.add(new T.CircleGeometry(3.1, 16), '#e8edf0', 30, -169, 13.8)
   b.add(new T.CircleGeometry(3.1, 16), '#e8edf0', 30, -169, -13.8, 0, Math.PI, 0)
   downFitting(b, 60, -180, 0)
-  cord(b, '#a30d29', 3.1, [[197, -120, 0], [195, -148, 1], [170, -174, 2], [126, -190, 2], [86, -190, 1], [66, -185, 0]], 28)
+  cord(b, '#a30d29', 3.1, [[174, -120, 0], [173, -148, 1], [170, -174, 2], [126, -190, 2], [86, -190, 1], [66, -185, 0]], 28)
   void accent
 }
 
@@ -186,11 +186,11 @@ function tank(b: Builder, soft: Builder, accent: string) {
     .tube(accent, 0, -169, 0, 17.3, 15, 0, half, 17.3, 24)
     .tube(steel, -14, -169, 0, 16.8, 12, 0, half, 16.8, 16)
     .tube(steel, 14, -160, 8, 4, 2, half, 0, 4, 16)
-  soft.add(turned([[-208, 0], [-207, 15], [-203, 28], [-196, 40], [-187, 49], [-174, 54],
-    [-152, 56], [-90, 56], [-69, 55.7], [-52, 53], [-36, 48], [-28, 41],
-    [-24, 32], [-21, 27], [-18, 26], [-18, 0]], 24), '#24232b', 0, -169, 0, 0, 0, -half)
-  for (const x of [-171, -133, -91, -55]) {
-    const r = x === -55 ? 54 : x === -171 ? 55 : 56.3
+  soft.add(turned([[-232, 0], [-231, 10], [-227, 19], [-219, 27], [-209, 34], [-195, 36],
+    [-170, 38], [-102, 38], [-78, 38], [-59, 36], [-42, 33], [-33, 28],
+    [-29, 22], [-25, 18], [-22, 17], [-22, 0]], 24), '#24232b', 0, -169, 0, 0, 0, -half)
+  for (const x of [-188, -146, -99, -59]) {
+    const r = x === -59 ? 36.6 : x === -188 ? 37.3 : 38.3
     soft.add(turned([[-3, r - 1], [-2, r + .6], [2, r + .6], [3, r - 1]], 24), '#101116', x, -169, 0, 0, 0, -half)
   }
 }
@@ -204,7 +204,8 @@ const hopperProfile: Profile[] = [
 const seamY = (x: number) => 86 + (x - 150) * .03
 
 function hopper(b: Builder, accent: string) {
-  const g = loft(hopperProfile, .8, 28)
+  // Low segment count + flat normals give the faceted Halo-style shell.
+  const g = loft(hopperProfile, .8, 18)
   const pos = g.attributes.position, colors = [], tone = new T.Color()
   const upper = new T.Color('#41465a'), base = new T.Color('#171923')
   for (let i = 0; i < pos.count; i++) {
@@ -216,7 +217,9 @@ function hopper(b: Builder, accent: string) {
     colors.push(tone.r, tone.g, tone.b)
   }
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  b.parts.push(g.toNonIndexed())
+  const flat = g.toNonIndexed()
+  flat.computeVertexNormals()
+  b.parts.push(flat)
   for (const s of sides) {
     const line = (offset: number) => hopperProfile.slice(1, -1).map(([x]) => {
       const y = seamY(x) + offset
@@ -256,10 +259,14 @@ function prints(size: number) {
     const x = 46 + u * 146, y = -24 + 24 * v
     return [x, y, bodySideZ(x, y) + 1.8]
   }, 24, 8)
-  patch(0, 400, 400, 410, (u, v) => [58 + u * 36, -133 + v * 30, 14.2], 12, 6)
+  patch(0, 400, 400, 410, (u, v) => {
+    const px = 58 + 36 * u, py = -133 + 30 * v
+    const dx = px - 85, dy = py + 43
+    return [85 + dx * .97815 + dy * .20791, -43 - dx * .20791 + dy * .97815, 14.2]
+  }, 12, 6)
   patch(413, 401, 600, 350, (u, v) => {
     const t = (u - .5) * 1.7
-    return [-18 - (96 + (v - .5) * 38), -169 + 56.75 * Math.sin(t), 56.75 * Math.cos(t)]
+    return [-18 - (96 + (v - .5) * 38), -169 + 38.5 * Math.sin(t), 38.5 * Math.cos(t)]
   }, 24, 6)
   patch(0, 0, 1024, 390, (u, v) => {
     const x = 174 + u * 56, y = 74 + 24 * v
