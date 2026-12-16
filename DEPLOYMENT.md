@@ -4,8 +4,9 @@
 how each surface is built and deployed, and the rules that keep the public game, the landing
 site, and the private alpha from crossing into each other.
 
-Verified against the live system on 2026-12-16 (branch `alpha/development` @ `d259da7` + the
-wrangler fix that shipped with this doc). If reality and this doc disagree, trust `curl` and
+Verified against the live system on 2026-12-16 (`alpha/development` @ `7a674ed`,
+`main` @ `e89fbca` — the stable/experimental split in §6 was implemented that day).
+If reality and this doc disagree, trust `curl` and
 `wrangler pages project list` / `deployment list`, then fix this doc.
 
 ---
@@ -17,7 +18,7 @@ wrangler fix that shipped with this doc). If reality and this doc disagree, trus
 | `https://playprojectbreakout.com/` | Landing page, legal pages, apply form | `breakout-site` | `site/` (hand-written html/css/js) | none | Manual wrangler, or `alpha.yml` dispatch `target=site/both` |
 | `https://playprojectbreakout.com/play/` | **Public game** (branded) | `breakout-site` (same project, subpath) | `src/**` public mode, generated into `site/play/index.html` | `npm run build:site-play` | Same site deploy as above |
 | `https://alpha.playprojectbreakout.com/` | **Private alpha game** (experimental, gated) | `breakout-alpha` | `src/**` alpha mode + `src/alpha/**` + `alpha/capture.html` | `npm run build:alpha` | Manual wrangler, or `alpha.yml` dispatch `target=alpha/both` |
-| `https://accuratetlm13.github.io/project-breakout/` | Public game mirror | GitHub Pages | `src/**` public mode | `npm run build` (in CI) | **Auto on every push to `alpha/development`** (`pages.yml`) |
+| `https://accuratetlm13.github.io/project-breakout/` | Public game mirror | GitHub Pages | `src/**` public mode | `npm run build` (in CI) | **Auto on push to `main` only** (`pages.yml`) — i.e. on promotion merges |
 | `…/api/*` on either CF host | Functions API + D1 | both projects, same bundle | `functions/` | bundled at deploy | Deploys with either project (see §5) |
 
 `www.playprojectbreakout.com` has **no** Pages custom domain; a zone Redirect Rule 301s it to the
@@ -51,7 +52,7 @@ and both CF projects share one Functions bundle + one D1 database differentiated
 | `.env.alpha` | Alpha build only | Build-time `VITE_*` (telemetry endpoints, version). No secrets — safe to commit. |
 | `tools/site-play.mjs` | `/play` generation | Rewrites canonical/OG/favicon in the public build for the branded domain. |
 | `tools/alpha-capture.mjs` | Alpha build | Copies `alpha/capture.html` → `dist-alpha/`. Fails the build if sources are missing. |
-| `.github/workflows/pages.yml` | GH Pages mirror | Triggers on **push to `alpha/development`** (current) — see §6 warning. |
+| `.github/workflows/pages.yml` | GH Pages mirror | Triggers on **push to `main`** only (promotion merges). Pushes to `alpha/development` deploy nothing public. |
 | `.github/workflows/alpha.yml` | CF deploys (manual) | `workflow_dispatch` only. Needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` repo secrets. Regenerates `/play` before site deploys; does the wrangler config swap. |
 
 Generated outputs — **never edit, never commit**: `dist/`, `dist-alpha/`, `site/play/`,
@@ -65,8 +66,8 @@ Generated outputs — **never edit, never commit**: `dist/`, `dist-alpha/`, `sit
 
 | Branch | Role |
 | --- | --- |
-| `alpha/development` | **Integration / experimental.** Everything lands here first. Push = auto-deploy of the GH Pages public mirror (shared `src/**` changes go public immediately — see §6). |
-| `main` (`origin/main`) | Stale snapshot (`31d7fa0`, pre-landing-site). **Not** currently the deploy source for anything except being GitHub’s default branch. The promotion target in the recommended strategy (§6) once the trigger flip is done. |
+| `alpha/development` | **Experimental / integration.** Everything lands here first. Pushes deploy **nothing public**; deploy to the alpha subdomain explicitly (recipe C). |
+| `main` (`origin/main`) | **Stable public.** Promotion merges from `alpha/development` land here; pushes auto-deploy the GH Pages mirror. `/play` is regenerated from `main`-equivalent code at site-deploy time. First promotion: `e89fbca` (2026-12-16). |
 | `codex/*`, `feat/*`, `chore/*` | Feature/art worktrees (marker art, visual field, lockstep seam…). Merge into `alpha/development` via PR. Never deploy from these directly. |
 
 ### Worktrees on this machine (verified 2026-12-16)
@@ -77,7 +78,7 @@ Generated outputs — **never edit, never commit**: `dist/`, `dist-alpha/`, `sit
 | `D:\AI\ArenaAI\competitive-paintball-game-development` | `codex/marker-feedback` | Dirty (29 files) — active marker-feedback work. Do not deploy from it. |
 | `D:\AI\ArenaAI\pb-visual-system` | `codex/visual-field` | Clean, synced. Contains a proposal to deploy public only from `main` (`9d46f16`). |
 | `D:\AI\ArenaAI\worktrees\pb-wng-sculpt` | `codex/wng-sculpt` | **Active WNG worktree** (kept; the stale `pb-wng-speed5` worktree was removed 2026-12-16 — its branch ref and origin tip remain, nothing was lost). Dirty fidelity-loop work on `WngSpeed5.ts` + new sculpt tools, no upstream. |
-| `D:\AI\ArenaAI\worktrees\pb-wng-refined` | `codex/wng-speed5-refined` | Clean, no upstream. Committed tree identical to sculpt’s HEAD (`420596b`) — a spare duplicate checkout. |
+| ~~`pb-wng-refined`~~ | `codex/wng-speed5-refined` | **Removed 2026-12-16** (worktree + branch): clean duplicate of sculpt’s HEAD `420596b`, zero unique commits. |
 
 Rules: deploy only from `project-breakout-alpha` on `alpha/development` until the §6 strategy is
 adopted. Before deploying, `git status` in that worktree must be clean (or the dirt is exactly the
@@ -253,7 +254,7 @@ feedback submits, capture harness records a spectate clip.
 - Never copy a built `index.html` between surfaces raw — canonical/OG/favicon differ per surface and are handled by source (`index.html` = GH mirror) and generators (`tools/site-play.mjs` = `/play`).
 - Never deploy from another worktree/branch than §3 allows, and never reset/clean worktrees you don’t own.
 - Never make uncommitted `wrangler.toml` edits right before a site config-swap deploy (see trap in §4E).
-- Never merge `alpha/development` → `main` casually while `pages.yml` still triggers on `alpha/development` *and* (after the flip) never merge the other way without reading §6.
+- Never merge `alpha/development` → `main` casually: that merge **is** the public release (mirror auto-deploys; `/play` follows at the next site deploy). Read §6 first.
 
 ## 9. Related docs in-repo
 
