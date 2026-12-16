@@ -4,9 +4,10 @@ import { competitionMarker } from './competitionMarker'
 import { Builder, disposeScene, share } from './model'
 import { equipment } from './surfaces'
 import { film, lightProbe, rigLighting } from './daylight'
-import { COBALT, COLORS, type Gear } from '../sim/content'
+import { COBALT, WNG, COLORS, type Gear } from '../sim/content'
 import { hopperScale } from './markerStudio'
 import { cobalt } from './Cobalt'
+import { wngSpeed5 } from './WngSpeed5'
 
 const dark = '#252c31',
   black = '#15181d',
@@ -18,6 +19,7 @@ const markerCache = new Map<string, T.Group>()
 function buildMarker(gear: Gear) {
   const size = hopperScale(gear.hopper)
   if (gear.marker === COBALT) return cobalt(size)
+  if (gear.marker === WNG) return wngSpeed5(gear.color, size)
   return competitionMarker(gear, size)
 }
 

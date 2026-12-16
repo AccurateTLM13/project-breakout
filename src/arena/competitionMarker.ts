@@ -25,7 +25,7 @@ function shell(b: Builder, d: Design, accent: string) {
       stations.push(a.map((v, k) => v + (b[k] - v) * j / steps) as Profile)
   }
   stations.push(shape[shape.length-1])
-  const power = slim || arc ? .89 : classic ? .95 : .55
+  const power = slim || arc || id === 'wng' ? .89 : classic ? .95 : .55
   const curve = (t: number) => Math.sign(t) * Math.abs(t) ** power
   const shell = grid(stations.length + 1, 32, (u, v) => {
     const i = Math.round(u * (stations.length+1))
@@ -147,7 +147,7 @@ function frame(b: Builder, soft: Builder, d: Design, accent: string, pump: boole
     soft.add(turned([[bottom+10,12],[bottom+13,14],[-86,13],[-63,15],[-60,13]], 20), rubber, x, 0, 0)
     for (let j = 0; j < 6; j++)
       soft.tube(j === 0 ? accent : black, x, -64-j*6, 0, 15.3-j*.25, 2.6, 0, 0, 15.2-j*.25, 22)
-    if (id === 'classic' || id === 'x9') {
+    if (id === 'classic' || id === 'x9' || id === 'wng') {
       cord(b, black, 3.4, [[95,-169,0],[139,-168,4],[159,-161,6],[171,-141,4],[182,-124,0]])
       b.tube(steel, 180, -124, 0, 4.9, 14, 0, half)
     }
@@ -323,7 +323,7 @@ export function distantMarker(gear: Gear) {
     .box(black, 78,-92,0,48,135,28,0,0,0,-.17)
     .box(graphite, 38,-168,0,122,27,26)
     .add(turned([[-190,0],[-170,47],[-145,56],[-38,56],[-10,45],[0,15],[0,0]], 8)
-      .scale(1,lengthScale,1), black, -18,-169,0,0,0,-half)
+      .scale(d.id === 'wng' ? .679 : 1, d.id === 'wng' ? 1.107 * lengthScale : lengthScale, d.id === 'wng' ? .679 : 1), black, -18,-169,0,0,0,-half)
   if (tall) b.tube(graphite, 105,5,0,14,273,0,half,14,6)
   if (pump) b.box(graphite, 281,-29,0, d.id === 'relay' ? 87 : 112,48,44)
   else b.box(rubber, 193,-84,0,26,113,26)
