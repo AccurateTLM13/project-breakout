@@ -1,5 +1,5 @@
 {
-  "sha256": "00313e01d8d467035aaf66c81a53524d4a7e49cdbb5bc02b31955cc8579990fc",
+  "sha256": "e2a4b4d542cc1d9c1d4add345499789bf25536a56c9f64c6eb3a5f475a384daa",
   "preset": "Balanced",
   "chromium": "160.0.8195.19",
   "seed": 8119,
@@ -8,7 +8,7 @@
       "name": "Vector 10",
       "remaining": 155,
       "clickHz": 1264,
-      "peak": 0.4767347574234009,
+      "peak": 0.47896647453308105,
       "calls": 68,
       "triangles": 38552
     },
@@ -16,7 +16,7 @@
       "name": "Arc Lite",
       "remaining": 156,
       "clickHz": 1636,
-      "peak": 0.3143162131309509,
+      "peak": 0.30614691972732544,
       "calls": 68,
       "triangles": 39128
     },
@@ -24,7 +24,7 @@
       "name": "Flux S",
       "remaining": 157,
       "clickHz": 1184,
-      "peak": 0.24725846946239471,
+      "peak": 0.2902832329273224,
       "calls": 68,
       "triangles": 39576
     },
@@ -32,7 +32,7 @@
       "name": "Whisper S1",
       "remaining": 155,
       "clickHz": 952,
-      "peak": 0.2702682316303253,
+      "peak": 0.27074551582336426,
       "calls": 68,
       "triangles": 39352
     },
@@ -40,7 +40,7 @@
       "name": "X9 Poppet",
       "remaining": 156,
       "clickHz": 1792,
-      "peak": 0.27164584398269653,
+      "peak": 0.2891455888748169,
       "calls": 68,
       "triangles": 39032
     },
@@ -48,7 +48,7 @@
       "name": "'98 Cocker",
       "remaining": 156,
       "clickHz": 1480,
-      "peak": 0.2886520326137543,
+      "peak": 0.26715531945228577,
       "calls": 68,
       "triangles": 41204
     },
@@ -56,7 +56,7 @@
       "name": "Relay P",
       "remaining": 159,
       "clickHz": 1312,
-      "peak": 0.081505686044693,
+      "peak": 0.08302682638168335,
       "calls": 69,
       "triangles": 38272
     },
@@ -64,7 +64,7 @@
       "name": "Meridian P",
       "remaining": 159,
       "clickHz": 992,
-      "peak": 0.08423707634210587,
+      "peak": 0.08034802228212357,
       "calls": 69,
       "triangles": 40040
     },
@@ -72,7 +72,7 @@
       "name": "Cobalt ’05",
       "remaining": 156,
       "clickHz": 1264,
-      "peak": 0.30182120203971863,
+      "peak": 0.3064717650413513,
       "calls": 68,
       "triangles": 43588
     },
@@ -80,9 +80,9 @@
       "name": "WNG Speed5",
       "remaining": 156,
       "clickHz": 1360,
-      "peak": 0.2862756550312042,
-      "calls": 68,
-      "triangles": 39176
+      "peak": 0.28894537687301636,
+      "calls": 67,
+      "triangles": 39848
     }
   ],
   "matches": [
@@ -90,12 +90,12 @@
       "name": "Vector 10",
       "hopper": "Shift 160",
       "color": 0,
-      "calls": 81,
-      "triangles": 107092,
+      "calls": 80,
+      "triangles": 106900,
       "peak": {
         "calls": 88,
-        "triangles": 114376,
-        "frames": 236
+        "triangles": 114364,
+        "frames": 212
       },
       "games": 1,
       "result": "ELIMINATION / FULL TIME DEFEAT"
@@ -104,26 +104,26 @@
       "name": "Arc Lite",
       "hopper": "Pulse 200",
       "color": 1,
-      "calls": 83,
-      "triangles": 110412,
+      "calls": 79,
+      "triangles": 107156,
       "peak": {
-        "calls": 89,
-        "triangles": 114972,
-        "frames": 296
+        "calls": 88,
+        "triangles": 114940,
+        "frames": 254
       },
       "games": 2,
-      "result": "ELIMINATION / FULL TIME DEFEAT"
+      "result": "ELIMINATION / FULL TIME VICTORY"
     },
     {
       "name": "Flux S",
       "hopper": "Mini 100",
       "color": 2,
-      "calls": 83,
-      "triangles": 110890,
+      "calls": 81,
+      "triangles": 108158,
       "peak": {
-        "calls": 91,
-        "triangles": 117034,
-        "frames": 206
+        "calls": 88,
+        "triangles": 115388,
+        "frames": 216
       },
       "games": 3,
       "result": "ELIMINATION / FULL TIME VICTORY"
@@ -132,40 +132,40 @@
       "name": "Whisper S1",
       "hopper": "Shift 160",
       "color": 3,
-      "calls": 84,
-      "triangles": 110962,
+      "calls": 81,
+      "triangles": 107584,
       "peak": {
-        "calls": 89,
-        "triangles": 115196,
-        "frames": 168
+        "calls": 88,
+        "triangles": 115164,
+        "frames": 290
       },
       "games": 4,
-      "result": "ELIMINATION / FULL TIME VICTORY"
+      "result": "BUZZER / FULL TIME DEFEAT"
     },
     {
       "name": "X9 Poppet",
       "hopper": "Pulse 200",
       "color": 0,
       "calls": 81,
-      "triangles": 107280,
+      "triangles": 107558,
       "peak": {
-        "calls": 89,
-        "triangles": 114876,
-        "frames": 323
+        "calls": 88,
+        "triangles": 114844,
+        "frames": 237
       },
       "games": 5,
-      "result": "BUZZER / FULL TIME VICTORY"
+      "result": "ELIMINATION / FULL TIME VICTORY"
     },
     {
       "name": "'98 Cocker",
       "hopper": "Mini 100",
       "color": 1,
-      "calls": 81,
-      "triangles": 109422,
+      "calls": 82,
+      "triangles": 109748,
       "peak": {
         "calls": 88,
-        "triangles": 117028,
-        "frames": 257
+        "triangles": 117016,
+        "frames": 173
       },
       "games": 6,
       "result": "ELIMINATION / FULL TIME VICTORY"
@@ -174,12 +174,12 @@
       "name": "Relay P",
       "hopper": "Shift 160",
       "color": 2,
-      "calls": 82,
-      "triangles": 106414,
+      "calls": 85,
+      "triangles": 109886,
       "peak": {
         "calls": 89,
-        "triangles": 114096,
-        "frames": 359
+        "triangles": 114084,
+        "frames": 352
       },
       "games": 7,
       "result": "BUZZER / FULL TIME VICTORY"
@@ -188,26 +188,26 @@
       "name": "Meridian P",
       "hopper": "Pulse 200",
       "color": 3,
-      "calls": 84,
-      "triangles": 111340,
+      "calls": 85,
+      "triangles": 111480,
       "peak": {
         "calls": 90,
-        "triangles": 115884,
-        "frames": 185
+        "triangles": 115872,
+        "frames": 227
       },
       "games": 8,
-      "result": "ELIMINATION / FULL TIME DEFEAT"
+      "result": "ELIMINATION / FULL TIME VICTORY"
     },
     {
       "name": "Cobalt ’05",
       "hopper": "Mini 100",
       "color": 0,
-      "calls": 81,
-      "triangles": 111982,
+      "calls": 84,
+      "triangles": 115052,
       "peak": {
         "calls": 89,
-        "triangles": 119432,
-        "frames": 207
+        "triangles": 119420,
+        "frames": 119
       },
       "games": 9,
       "result": "ELIMINATION / FULL TIME VICTORY"
@@ -216,12 +216,12 @@
       "name": "WNG Speed5",
       "hopper": "Shift 160",
       "color": 1,
-      "calls": 85,
-      "triangles": 110668,
+      "calls": 80,
+      "triangles": 108068,
       "peak": {
-        "calls": 88,
-        "triangles": 115000,
-        "frames": 160
+        "calls": 87,
+        "triangles": 115660,
+        "frames": 283
       },
       "games": 10,
       "result": "ELIMINATION / FULL TIME VICTORY"

@@ -323,7 +323,8 @@ export function distantMarker(gear: Gear) {
     .box(black, 78,-92,0,48,135,28,0,0,0,-.17)
     .box(graphite, 38,-168,0,122,27,26)
     .add(turned([[-190,0],[-170,47],[-145,56],[-38,56],[-10,45],[0,15],[0,0]], 8)
-      .scale(d.id === 'wng' ? .679 : 1, d.id === 'wng' ? 1.107 * lengthScale : lengthScale, d.id === 'wng' ? .679 : 1), black, -18,-169,0,0,0,-half)
+      .scale(d.id === 'wng' ? .679 : 1, d.id === 'wng' ? .8 : lengthScale, d.id === 'wng' ? .679 : 1), black, -18,
+      d.id === 'wng' ? -232 : -169, 0,0,0,-half)
   if (tall) b.tube(graphite, 105,5,0,14,273,0,half,14,6)
   if (pump) b.box(graphite, 281,-29,0, d.id === 'relay' ? 87 : 112,48,44)
   else b.box(rubber, 193,-84,0,26,113,26)
