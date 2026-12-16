@@ -123,6 +123,12 @@ try {
     assert.equal(boot.icon, '/mark.svg')
   }
 
+  // A real 404 page must ship: without site/404.html, Cloudflare Pages
+  // soft-404s unknown paths with 200 + homepage HTML.
+  if (!existsSync(join(root, '404.html'))) {
+    failures.push('site/404.html missing — unknown paths would soft-404 as the homepage')
+  }
+
   await page.goto(origin + '/privacy.html')
   assert.match(await page.locator('h1').innerText(), /privacy notice/i)
   await page.goto(origin + '/tester-agreement.html')
