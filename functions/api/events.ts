@@ -1,5 +1,6 @@
 import {
   accessGuard,
+  alphaRoutesDisabled,
   cohort,
   cors,
   country,
@@ -14,6 +15,7 @@ import {
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
   const headers = cors(request, env)
+  if (alphaRoutesDisabled(env)) return json({ error: 'disabled' }, 403, headers)
   if (accessGuard(request, env)) return json({ error: 'access required' }, 403, headers)
 
   const body = await readJson(request)

@@ -1,10 +1,22 @@
-import { accessGuard, cohort, cors, json, integer, readJson, testerHash, text, type Env } from '../_lib'
+import {
+  accessGuard,
+  alphaRoutesDisabled,
+  cohort,
+  cors,
+  json,
+  integer,
+  readJson,
+  testerHash,
+  text,
+  type Env,
+} from '../_lib'
 
 const TYPES = new Set(['bug', 'confusion', 'idea', 'other'])
 const SEVERITIES = new Set(['blocker', 'major', 'minor', 'polish'])
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
   const headers = cors(request, env)
+  if (alphaRoutesDisabled(env)) return json({ error: 'disabled' }, 403, headers)
   if (accessGuard(request, env)) return json({ error: 'access required' }, 403, headers)
 
   const body = await readJson(request, 16384)

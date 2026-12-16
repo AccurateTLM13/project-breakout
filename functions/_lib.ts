@@ -7,6 +7,11 @@ export interface Env {
   ALPHA_REQUIRE_ACCESS?: string
   ALPHA_ALLOWED_ORIGIN?: string
   ALPHA_BUILD?: string
+  /** Set only on the alpha project. Events/feedback stay disabled everywhere else,
+   *  even though the same Functions bundle is deployed to the public site project. */
+  ALPHA_ALLOW_EVENTS_FEEDBACK?: string
+  /** When '1', /api/health reveals the build ID without an Access JWT. */
+  ALPHA_HEALTH_BUILD_PUBLIC?: string
 }
 
 interface D1PreparedStatementLike {
@@ -70,6 +75,11 @@ export function cors(request: Request, env: Env) {
 
 export function accessGuard(request: Request, env: Env) {
   return env.ALPHA_REQUIRE_ACCESS === '1' && !request.headers.get('cf-access-jwt-assertion')
+}
+
+/** True when this project must not accept telemetry/feedback at all (public site). */
+export function alphaRoutesDisabled(env: Env) {
+  return env.ALPHA_ALLOW_EVENTS_FEEDBACK !== '1'
 }
 
 export async function readJson(request: Request, max = 32768): Promise<Record<string, unknown> | null> {
