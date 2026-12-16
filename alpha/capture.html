@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Breakout — Capture Harness</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0e11;color:#e8ecef;font-family:system-ui,Segoe UI,Roboto,sans-serif}
+  #bar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;gap:10px;align-items:center;
+       padding:8px 12px;background:rgba(10,13,16,.92);border-bottom:2px solid #ff7a1a;flex-wrap:wrap}
+  #bar b{letter-spacing:.04em}
+  button{font-size:15px;font-weight:700;padding:8px 18px;border-radius:8px;border:0;cursor:pointer}
+  #rec{background:#d92626;color:#fff} #stop{background:#2b333b;color:#fff}
+  button:disabled{opacity:.4;cursor:default}
+  #status{font-size:14px;color:#ffd9b8}
+  #game{position:fixed;inset:0;top:49px;width:100%;height:calc(100% - 49px);border:0;background:#000}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#555;vertical-align:-1px}
+  .dot.on{background:#ff2b2b;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>BREAKOUT CAPTURE</b>
+  <span class="dot" id="dot"></span>
+  <button id="rec">● Record spectate match</button>
+  <button id="stop" disabled>■ Stop &amp; download</button>
+  <span id="status">loading game…</span>
+</div>
+<iframe id="game" allow="autoplay; fullscreen"></iframe>
+
+<script>
+"use strict";
+/* Project Breakout capture harness.
+   Drop this file next to the game's index.html (same folder / same origin).
+   Auto mode:  capture.html?record=1&mode=spectate&seconds=240
+   Manual:     capture.html   (use the buttons)
+   Result flag for automation: window.__captureResult = {done,size,duration,filename,audio,reason}
+   Live status: window.__captureStatus (string), also shown in the top bar. */
+
+const params   = new URLSearchParams(location.search);
+const AUTO     = params.get("record") === "1";
+const MODE     = (params.get("mode") || "spectate").toLowerCase();
+const SECONDS  = Math.max(10, parseInt(params.get("seconds") || "240", 10) || 240);
+const GAME_URL = params.get("game") || "index.html";
+const BITRATE  = Math.min(25, Math.max(4, parseFloat(params.get("mbps") || "20"))) * 1e6;
+
+const statusEl = document.getElementById("status");
+const dotEl    = document.getElementById("dot");
+const recBtn   = document.getElementById("rec");
+const stopBtn  = document.getElementById("stop");
+const frame    = document.getElementById("game");
+
+window.__captureResult = { done:false, size:0, duration:0, filename:"", audio:false, reason:"" };
+function setStatus(s){ window.__captureStatus = s; statusEl.textContent = s; console.log("[capture]", s); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---- audio tap injected into the game document before its scripts run ---- */
+const AUDIO_PATCH = `<script>
+(function(){
+  window.__capAudio = { contexts:[], stream:null, state:"none" };
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (!Orig) { window.__capAudio.state = "no-audiocontext"; return; }
+  function PatchedAudioContext(){
+    const ctx = new Orig(...arguments);
+    try {
+      const tap = ctx.createMediaStreamDestination();
+      window.__capAudio.stream = tap.stream;
+      window.__capAudio.contexts.push(ctx);
+      window.__capAudio.state = ctx.state;
+      ctx.addEventListener("statechange", () => { window.__capAudio.state = ctx.state; });
+      const origConnect = AudioNode.prototype.connect;
+      if (!window.__capConnectPatched) {
+        window.__capConnectPatched = true;
+        AudioNode.prototype.connect = function(dest){
+          const out = origConnect.apply(this, arguments);
+          try {
+            if (dest && dest === this.context.destination && window.__capAudio.tapNode) {
+              origConnect.call(this, window.__capAudio.tapNode);
+            }
+          } catch(e) {}
+          return out;
+        };
+      }
+      window.__capAudio.tapNode = tap;
+    } catch(e) { window.__capAudio.state = "tap-failed:" + e.message; }
+    return ctx;
+  }
+  PatchedAudioContext.prototype = Orig.prototype;
+  window.AudioContext = PatchedAudioContext;
+  if (window.webkitAudioContext) window.webkitAudioContext = PatchedAudioContext;
+})();
+<\/script>`;
+
+/* ---- load game same-origin with the patch in place ---- */
+async function loadGame(){
+  setStatus("fetching " + GAME_URL + " …");
+  const res = await fetch(GAME_URL, { cache:"no-store" });
+  if (!res.ok) throw new Error("fetch " + GAME_URL + " -> HTTP " + res.status);
+  let html = await res.text();
+  const base = new URL(GAME_URL, location.href).href.replace(/[^/]*$/, "");
+  const inject = `<base href="${base}">` + AUDIO_PATCH;
+  if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + inject);
+  else html = inject + html;
+  const blob = new Blob([html], { type:"text/html" });
+  frame.src = URL.createObjectURL(blob);
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("game iframe load timeout")), 60000);
+    frame.onload = () => { clearTimeout(t); resolve(); };
+  });
+  setStatus("game loaded, waiting for menu…");
+}
+const gdoc = () => frame.contentDocument;
+const gwin = () => frame.contentWindow;
+const gtext = () => { try { return (gdoc().body.innerText || ""); } catch(e){ return ""; } };
+
+/* ---- menu automation: click smallest element whose text matches ---- */
+function clickByText(needle){
+  const doc = gdoc(); if (!doc) return false;
+  const els = [...doc.querySelectorAll("button,a,[role=button]")];
+  const el = els.filter(e => e.textContent.trim().toLowerCase().includes(needle))
+                .sort((a,b) => a.textContent.length - b.textContent.length)[0];
+  if (!el) return false;
+  el.scrollIntoView({ block:"center" });
+  el.click();
+  setStatus("clicked “" + el.textContent.trim().slice(0,40) + "”");
+  return true;
+}
+async function waitFor(fn, what, timeoutMs){
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs){
+    if (fn()) return true;
+    await sleep(500);
+  }
+  setStatus("timed out waiting for " + what);
+  return false;
+}
+
+async function startSpectate(){
+  // dismiss portrait / welcome gates if present, then Quick Match -> Spectate
+  for (let i = 0; i < 40; i++){
+    const t = gtext().toLowerCase();
+    if (t.includes("continue anyway")) { clickByText("continue anyway"); await sleep(1200); continue; }
+    if (t.includes("spectate")) break;                       // already on quick-match setup
+    if (t.includes("quick match")) { clickByText("quick match"); await sleep(1800); continue; }
+    await sleep(1000);
+  }
+  if (!clickByText("spectate")) throw new Error("Spectate button not found. Screen text: " + gtext().slice(0,200));
+  // match is live when a big canvas exists and HUD text shows a team/score
+  const live = await waitFor(() => {
+    const c = biggestCanvas();
+    return c && c.width >= 640 && /raptors|havoc|voltage/i.test(gtext());
+  }, "match HUD", 90000);
+  if (!live){
+    const t = gtext();
+    if (/field offline|webgl/i.test(t))
+      throw new Error("game renderer offline (WebGL unavailable in this browser). Screen: " + t.slice(0,160));
+    const c = biggestCanvas();
+    throw new Error("match never went live (canvas " + (c ? c.width + "×" + c.height : "none") +
+                    "). Screen: " + t.slice(0,160));
+  }
+  await sleep(1500); // let the point get moving
+}
+
+function biggestCanvas(){
+  const doc = gdoc(); if (!doc) return null;
+  return [...doc.querySelectorAll("canvas")]
+    .sort((a,b) => b.width*b.height - a.width*a.height)[0] || null;
+}
+
+/* ---- recorder ---- */
+let recorder = null, chunks = [], recStart = 0, stopTimer = null, victoryWatcher = null;
+
+async function startRecording(reason){
+  const canvas = biggestCanvas();
+  if (!canvas) throw new Error("no game canvas found");
+  // nudge audio awake (autoplay policy may still hold it; we report honestly)
+  let audio = false, audioState = "none";
+  try {
+    const cap = gwin().__capAudio;
+    if (cap && cap.contexts.length){
+      for (const ctx of cap.contexts) { try { await ctx.resume(); } catch(e){} }
+      audioState = cap.contexts.map(c => c.state).join(",");
+      audio = !!(cap.stream && cap.stream.getAudioTracks().length && cap.contexts.some(c => c.state === "running"));
+    } else if (cap) audioState = cap.state;
+  } catch(e){ audioState = "error:" + e.message; }
+
+  const stream = canvas.captureStream(60);
+  if (audio) for (const tr of gwin().__capAudio.stream.getAudioTracks()) stream.addTrack(tr);
+
+  const mimes = ["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  const mime = mimes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+  chunks = [];
+  recorder = new MediaRecorder(stream, { mimeType: mime || undefined,
+                                         videoBitsPerSecond: BITRATE,
+                                         audioBitsPerSecond: 192000 });
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = finishRecording;
+  recStart = Date.now();
+  recorder.start(1000);
+  dotEl.classList.add("on"); recBtn.disabled = true; stopBtn.disabled = false;
+  setStatus(`RECORDING ${canvas.width}×${canvas.height} ${mime || "webm"} audio=${audio ? "yes" : "NO (" + audioState + ")"} cap=${SECONDS}s`);
+  window.__captureResult.audio = audio;
+
+  stopTimer = setTimeout(() => stopRecording("time-cap"), SECONDS * 1000);
+  // victory watch: stop a few seconds after the win screen appears
+  victoryWatcher = setInterval(() => {
+    if (Date.now() - recStart < 20000) return;
+    const t = gtext().toUpperCase();
+    if (/\b(RAPTORS|HAVOC|VOLTAGE)\s+WIN\b/.test(t) || t.includes("VICTORY")){
+      clearInterval(victoryWatcher);
+      setStatus("victory screen seen, recording 4s tail…");
+      setTimeout(() => stopRecording("victory"), 4000);
+    }
+  }, 1000);
+}
+
+function stopRecording(reason){
+  if (!recorder || recorder.state === "inactive") return;
+  window.__captureResult.reason = reason || "manual";
+  clearTimeout(stopTimer); clearInterval(victoryWatcher);
+  setStatus("stopping (" + window.__captureResult.reason + ")…");
+  recorder.stop();
+}
+
+function finishRecording(){
+  const duration = (Date.now() - recStart) / 1000;
+  const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+  const stamp = new Date().toISOString().replace(/[:.]/g,"-").slice(0,19);
+  const filename = `breakout-capture-${stamp}.webm`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  dotEl.classList.remove("on"); recBtn.disabled = false; stopBtn.disabled = true;
+  window.__captureResult = { done:true, size:blob.size, duration:Math.round(duration*10)/10,
+                             filename, audio:window.__captureResult.audio,
+                             reason:window.__captureResult.reason || "manual" };
+  setStatus(`DONE ${filename} — ${(blob.size/1048576).toFixed(1)} MB, ${duration.toFixed(1)}s, ` +
+            `audio=${window.__captureResult.audio ? "yes" : "no"}, stop=${window.__captureResult.reason}. Download started.`);
+}
+
+recBtn.onclick = async () => {
+  try { recBtn.disabled = true; await startSpectate(); await startRecording("manual"); }
+  catch(e){ setStatus("ERROR: " + e.message); recBtn.disabled = false; }
+};
+stopBtn.onclick = () => stopRecording("manual");
+
+(async () => {
+  try {
+    await loadGame();
+    if (AUTO){
+      if (MODE !== "spectate") setStatus("mode=" + MODE + " not supported yet, using spectate");
+      await startSpectate();
+      await startRecording("auto");
+    } else {
+      setStatus("ready — press Record, or open with ?record=1&mode=spectate&seconds=240");
+    }
+  } catch(e){
+    setStatus("ERROR: " + e.message);
+    window.__captureResult = { done:false, size:0, duration:0, filename:"", audio:false, reason:"error:" + e.message };
+  }
+})();
+</script>
+</body>
+</html>

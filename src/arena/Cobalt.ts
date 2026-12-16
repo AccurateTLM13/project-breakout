@@ -1,8 +1,7 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder, canvasMap, share } from './model'
-import { cord, grid, loft, plate, turned, type Profile, type Surface } from './sculpt'
-import { equipment } from './surfaces'
+import { cord, grid, loft, plate, turned, type Profile } from './sculpt'
+import { batch, markerFinishes, printSheet, stud, tank } from './markerStudio'
 
 // Side elevation in artwork coordinates. Only the exterior is modeled.
 // All surfaces are baked into the game's -Z forward basis at the end.
@@ -12,14 +11,6 @@ const half = Math.PI / 2, tau = Math.PI * 2
 const sides = [-1, 1]
 const clamp = (t: number) => Math.min(1, Math.max(0, t))
 const fade = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t))
-
-function stud(b: Builder, x: number, y: number, z: number, r: number, metal = silver) {
-  for (const sign of sides) {
-    b.tube(black, x, y, z * sign, r * 1.14, .8, half, 0, r * 1.14, 12)
-      .tube(metal, x, y, (z + .57) * sign, r * .9, .85, half * sign, 0, r, 12)
-      .add(new T.CircleGeometry(r * .4, 6), black, x, y, (z + 1.06) * sign, 0, sign < 0 ? Math.PI : 0)
-  }
-}
 
 // The mesh follows each flute. Aligning the columns with the diagonal cuts
 // keeps their highlights smooth without tessellating the entire cylinder.
@@ -188,29 +179,6 @@ function frame(b: Builder, soft: Builder) {
       [-8, 5.3], [-7, 4.2], [1, 4.2], [2.8, 3.6], [2.8, 0]], 12), silver, 168, -118, 1)
 }
 
-function tank(b: Builder, soft: Builder) {
-  b.add(turned([[-28, 15], [-9, 15], [-8, 17], [11, 17], [12, 15], [25, 15],
-    [26, 12], [32, 12]]), silver, 0, -169, 0, 0, 0, -half)
-    .tube('#205b98', 2, -169, 0, 17.4, 16, 0, half, 17.4, 24)
-    .tube('#40718b', -13, -169, 0, 17, 13, 0, half, 17, 8)
-    .tube(silver, -10, -148, 0, 6, 13)
-    .tube(onyx, -10, -140, 0, 15, 6, 0, 0, 14, 28)
-    .tube(silver, -10, -137, 0, 15.5, 2.5, 0, 0, 15.5, 28)
-    .tube('#ededdf', -10, -135.5, 0, 13.5, 1.3, 0, 0, 13.5, 28)
-    .box(black, -8, -134.75, 2, 1.2, .4, 12, 0, 0, .73)
-  for (let i = 0; i <= 14; i++) {
-    const a = (i - 7) * .31
-    b.box(i < 4 ? '#c64428' : black, -10 + 11 * Math.sin(a), -134.68, 11 * Math.cos(a), .78, .35, 2.45, 0, 0, a)
-  }
-  soft.add(turned([[-208, 0], [-207, 15], [-203, 28], [-196, 40], [-187, 49], [-174, 54],
-    [-152, 56], [-90, 56], [-69, 55.7], [-52, 53], [-36, 48], [-28, 41],
-    [-24, 32], [-21, 27], [-18, 26], [-18, 0]], 28), '#24232b', 0, -169, 0, 0, 0, -half)
-  for (const x of [-171, -133, -91, -55]) {
-    const r = x === -55 ? 54 : x === -171 ? 55 : 56.3
-    soft.add(turned([[-3, r - 1], [-2, r + .6], [2, r + .6], [3, r - 1]], 28), '#101116', x, -169, 0, 0, 0, -half)
-  }
-}
-
 // The rear lid rises above a flat back, while the nose curls under on the right.
 // Interpolate the same cross sections for the shell, seam and curved graphics.
 const outline: Profile[] = [
@@ -362,19 +330,7 @@ function graphics() {
 }
 
 function prints(size: number) {
-  const pieces: T.BufferGeometry[] = []
-  function patch(x: number, y: number, w: number, h: number, f: Surface, cols = 1, rows = 1) {
-    for (const s of sides) {
-      const g = grid(cols, rows, (u, v) => {
-        const [a, b, c] = f(s < 0 ? 1 - u : u, v)
-        return [a, b, c * s]
-      })
-      const uv = g.attributes.uv
-      for (let i = 0; i < uv.count; i++)
-        uv.setXY(i, (x + w * uv.getX(i)) / 1024, 1 - (y + h * (1 - uv.getY(i))) / 1024)
-      pieces.push(g)
-    }
-  }
+  const { patch, bake } = printSheet()
   patch(0, 0, 1024, 500, (u, v) => {
     const x = 65 + u * 81, y = 116 + v * 38
     return [154 + (x - 154) * size, 50 + (y - 50) * size, (hopperWidth(x, y) + .85) * size]
@@ -389,7 +345,7 @@ function prints(size: number) {
     return [-112 - (v - .5) * 29, -169 + 56.8 * Math.sin(t), 56.8 * Math.cos(t)]
   }, 24)
   patch(530, 762, 494, 180, (u, v) => [180.5 + 24 * u, -49.6 + 9 * v, 11.25])
-  return mergeGeometries(pieces)
+  return bake()
 }
 
 export function cobalt(size: number) {
@@ -406,27 +362,10 @@ export function cobalt(size: number) {
     return g.scale(size, size, size).translate(154 * (1 - size), 50 * (1 - size), 0)
   }
   metal.parts.push(resize(cap.geometry()))
-  const unit = .0016
-  function batch(name: string, g: T.BufferGeometry, material: T.Material) {
-    g.translate(-119, 0, 0).rotateY(half).scale(unit, unit, unit)
-    const mesh = new T.Mesh(share(g), share(material))
-    mesh.name = name
-    model.add(mesh)
-  }
-  const anodized = equipment('shell')
-  anodized.metalness = .59
-  anodized.roughness = .36
-  anodized.normalScale.setScalar(.3)
-  anodized.map = null
-  anodized.roughnessMap = null
-  batch('Anodized cobalt', metal.geometry(), anodized)
-  const rubber = equipment('cloth')
-  rubber.normalScale.setScalar(.36)
-  rubber.roughnessMap = null
-  batch('Rubber and neoprene', soft.geometry(), rubber)
-  batch('Smoke', resize(gloss.geometry()), new T.MeshStandardMaterial({
-    vertexColors: true, metalness: .28, roughness: .245, envMapIntensity: .78,
-  }))
-  batch('livery', prints(size), graphics())
+  const { anodized, rubber, smoke } = markerFinishes()
+  batch(model, 'Anodized cobalt', metal.geometry(), anodized)
+  batch(model, 'Rubber and neoprene', soft.geometry(), rubber)
+  batch(model, 'Smoke', resize(gloss.geometry()), smoke)
+  batch(model, 'livery', prints(size), graphics())
   return model
 }

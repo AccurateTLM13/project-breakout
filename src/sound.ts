@@ -3,13 +3,10 @@ import { defaultSettings } from './sim/career'
 import type { Effect } from './sim/match'
 import { clear, dist, type Bunker, type Point } from './sim/field'
 import type { Player } from './sim/player'
-import { COBALT } from './sim/content'
+import { DT } from './sim/content'
+import { feedback } from './markerFeedback'
 
 // Voices share a stereo reflection bus and output limiter. Everything starts on a gesture.
-const timbres = [
-  [316, 3050, .096], [409, 4200, .072], [296, 2800, .116], [238, 1740, .083],
-  [448, 5000, .074], [370, 3160, .102], [328, 3880, .105], [248, 2500, .135],
-]
 class AudioBus {
   ctx?: AudioContext
   master?: GainNode
@@ -211,20 +208,27 @@ class AudioBus {
       this.voice(1930, 164, .73, .37 * v, 'noise', pan, delay + .04)
       this.voice(3040, 850, .48, .21 * v, 'noise', pan, delay + .13)
     } else if (e.kind === 'shot') {
-      const kit = players[e.player].gear.marker
-      const marker = kit === COBALT ? 0 : kit
-      const [pitch, snap, length] = timbres[marker]
-      const volume = e.player === id ? .48 : v * .41
+      const actor = players[e.player]
+      const [pitch, snap, length, click, gain] = feedback[actor.gear.marker].sound
+      const local = e.player === id
+      const volume = local ? .46 : v * .41
       const air = (blocked ? .34 : 1) / (1 + r * .025)
-      this.voice(pitch * (.96 + Math.random() * .08), 70, length, volume, 'sine', pan, delay)
-      this.voice(snap * air, 430 * air, length * 1.25, volume * .76, 'noise', pan, delay, true)
+      const side = local ? actor.hand * .12 : pan
+      const color = .965 + Math.random() * .07
+      this.voice(pitch * color, 70, length, volume, 'sine', side, delay)
+      this.voice(snap * air * color, 430 * air, length * 1.25, volume * .76, 'noise', side, delay, true)
       if (r < 8)
-        this.voice(pitch * 4, 215, .061, volume * .28, 'triangle', pan, delay + (marker > 4 ? .046 : .014))
+        this.voice(pitch * 4, 215, length * .62, volume * gain, 'triangle', side, delay + click)
+      // Short, dry attack stays local. The reflected body gives other players distance cues.
+      if (local)
+        this.voice(snap * 1.65, snap * .55, .023, gain * .48, 'noise', side)
     } else if (e.kind === 'pump' && e.player === id) {
-      const stroke = players[id].marker.interval / 60
-      this.voice(950, 260, stroke * .48, .19, 'noise', -.17)
-      this.voice(1950, 620, .065, .19, 'noise', -.1, stroke * .48)
-      this.voice(330, 130, .088, .17, 'triangle', -.1, stroke * .92)
+      const actor = players[id], stroke = actor.marker.interval * DT
+      const [pitch, snap] = feedback[actor.gear.marker].sound
+      const side = -.16 * actor.hand
+      this.voice(pitch * 3, 260, stroke * .48, .19, 'noise', side)
+      this.voice(snap * .54, 620, .065, .19, 'noise', side, stroke * .48)
+      this.voice(pitch, 130, .088, .17, 'triangle', side, stroke * .92)
     } else if (e.kind === 'paint' && r < 11) {
       const cloth = e.hit.target >= 0, turf = e.hit.ny === 1 && e.hit.y < .05
       this.voice(cloth ? 920 : turf ? 1840 : 2800, 190, cloth ? .18 : .11, .36 * v, 'noise', pan, delay, true)
@@ -237,8 +241,11 @@ class AudioBus {
         this.voice(430, 210, .69, .32, 'noise')
       } else if (players[e.player].taggedBy === id) this.tag()
     } else if (e.kind === 'load' && e.player === id) {
+      const actor = players[id], duration = actor.loader.seconds
+      const side = .21 * actor.hand
+      this.voice(540, 180, .079, .12, 'triangle', side)
       for (let i = 0; i < 15; i++)
-        this.voice(1700 + Math.random() * 800, 500, 0.09, 0.15, 'noise', 0.25, i * 0.048)
+        this.voice(1700 + Math.random() * 800, 500, .09, .15, 'noise', side, duration * (.21 + i * .034))
     } else if (e.kind === 'call') this.voice(1220, 920, 0.097, 0.06, 'sine')
   }
 }

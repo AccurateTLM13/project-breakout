@@ -1,0 +1,19 @@
+name = "breakout-alpha"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist-alpha"
+
+# Plain vars must live here: direct-upload deploys take them from this file,
+# not the dashboard. Bump ALPHA_BUILD per release.
+[vars]
+ALPHA_BUILD = "0.3.0-private-alpha.1"
+ALPHA_REQUIRE_ACCESS = "1"
+# Only the alpha project may accept telemetry/feedback. The same Functions
+# bundle deploys to the public site, where this var is absent and the
+# events/feedback handlers return 403 "disabled" unconditionally.
+ALPHA_ALLOW_EVENTS_FEEDBACK = "1"
+
+# D1 database created with: npx wrangler d1 create breakout-alpha
+[[d1_databases]]
+binding = "DB"
+database_name = "breakout-alpha"
+database_id = "296d0e37-ce0a-46a9-a40d-4b295c56a228"

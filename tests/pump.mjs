@@ -70,6 +70,7 @@ try {
   })
   await page.goto(pathToFileURL('dist/index.html').href)
   await wait('.front')
+  await click('Look around')
   if (gpu) {
     await page.getByTitle('Settings').click()
     await click('Next Rendering')

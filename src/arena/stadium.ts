@@ -1,12 +1,12 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { vinylNormal, weatherVinyl, randomSource } from './surfaces'
+import { bars, randomSource } from './surfaces'
 import { daylight } from './daylight'
 import { FIELD } from '../sim/content'
 import { turf } from './turf'
 import { type Bunker } from '../sim/field'
 import { bitmap, Builder, canvasMap, share } from './model'
+import { fieldBatches } from './bunkers'
 
 const half = Math.PI / 2
 const graphite = '#1c232c',
@@ -35,200 +35,14 @@ function instantiate(tpl: Tpl): T.Mesh {
   if (tpl.receive) m.receiveShadow = true
   return m
 }
-function bars(c: CanvasRenderingContext2D, color: string, x: number, y: number, w: number, h: number) {
-  c.save()
-  c.fillStyle = color
-  c.translate(x, y)
-  c.transform(1, 0, -0.26, 1, 0, 0)
-  for (let i = 0; i < 3; i++) c.fillRect(w * i, 0, w * 0.7, h)
-  c.restore()
-}
-const skinCache = new Map<string, T.MeshStandardMaterial>()
-function skin(yellow: boolean, cylinder: boolean, id: number) {
-  const pigment = id === 3 ? '#f69236' : id === 4 ? '#59d6ea' : id === 5 ? '#e1e9e2' : '#cede37'
-  const key = `${pigment}|${yellow}|${cylinder}`
-  const hit = skinCache.get(key)
-  if (hit) return hit
-  const t = canvasMap(1024, 512, (c) => {
-    const base = yellow ? pigment : '#343f4b',
-      accent = yellow ? '#212d3a' : id < 3 ? '#c8e029' : pigment
-    c.fillStyle = base
-    c.fillRect(0, 0, 1024, 512)
-    c.fillStyle = accent
-    c.fillRect(0, 0, 1024, 74)
-    c.fillRect(0, 445, 1024, 67)
-    c.fillStyle = '#121720'
-    c.fillRect(0, 0, 1024, 20)
-    c.fillRect(0, 484, 1024, 28)
-    const width = cylinder ? 512 : 1024
-    for (let i = 0; i < 1024; i += width) {
-      c.save()
-      c.translate(i, 0)
-      c.scale(width / 1024, 1)
-      c.globalAlpha = 0.12
-      bars(c, accent, 66, 68, 55, 382)
-      bars(c, accent, 991, 68, 55, 382)
-      c.globalAlpha = 1
-      bars(c, base, 172, 0, 32, 73)
-      bars(c, base, 837, 445, 32, 45)
-      c.save()
-      c.translate(471, 158)
-      c.scale(cylinder ? 1.8 : 1, cylinder ? 1 : 0.9)
-      c.fillStyle = yellow ? '#17202a' : '#f5f5f0'
-      c.transform(1, 0, -0.23, 1, 0, 0)
-      c.fill(
-        new Path2D(
-          'M0 0H115L134 16V47L117 61L133 73V106L115 122H0ZM42 26V48H87L92 43V30L87 26ZM42 75V97H87L92 92V80L87 75Z',
-        ),
-        'evenodd',
-      )
-      c.fillStyle = accent
-      c.fillRect(-29, 4, 17, 48)
-      c.fillRect(-55, 4, 16, 48)
-      c.restore()
-      c.fillStyle = accent
-      c.textAlign = 'center'
-      c.font = 'italic 800 46px "Barlow Condensed",sans-serif'
-      c.fillText('BREAKOUT', 508, 326)
-      c.font = 'bold 14px sans-serif'
-      c.fillText('T O U R N A M E N T   /   S E R I E S', 508, 352)
-      c.textAlign = 'left'
-      c.fillStyle = yellow ? '#192229' : '#e2e5da'
-      c.fillRect(68, 369, 118, 2)
-      c.font = 'bold 16px monospace'
-      c.fillText(cylinder ? 'S/02  CYL' : 'S/01  PRO', 68, 391)
-      for (let i = 0; i < 14; i++) c.fillRect(68 + i * 8, 400, 4, i % 3 ? 5 : 10)
-      c.restore()
-    }
-    for (const y of [72, 80, 438, 446]) {
-      c.fillStyle = '#070914'
-      c.fillRect(0, y, 1024, 5)
-      c.fillStyle = '#ecf3ff'
-      c.fillRect(0, y, 1024, 1.8)
-    }
-    for (const y of [27, 98, 420, 466])
-      for (let x = 0; x < 1024; x += 8) {
-        c.fillStyle = '#0a0c0f66'
-        c.fillRect(x, y, 5, 1)
-      }
-    const rand = randomSource(781)
-    for (let i = 0; i < 24000; i++) {
-      c.fillStyle = i % 2 ? '#18171526' : '#e5edff17'
-      c.fillRect(rand() * 1024, rand() * 512, 2, 1)
-    }
-    weatherVinyl(c, (yellow ? 131 : 637) + Number(cylinder))
-    const shade = c.createLinearGradient(0, 0, 0, 512)
-    shade.addColorStop(0, '#fafaff0d')
-    shade.addColorStop(0.2, '#ffffff00')
-    shade.addColorStop(0.68, '#07091a11')
-    shade.addColorStop(1, '#03040e88')
-    c.fillStyle = shade
-    c.fillRect(0, 0, 1024, 512)
-  })
-  const mat = share(new T.MeshStandardMaterial({
-    map: share(t), normalMap: vinylNormal(), roughness: .36, metalness: .035,
-  }))
-  skinCache.set(key, mat)
-  return mat
-}
 
-function inflatable(b: Bunker) {
-  const { w, d, h, kind } = b
-  let g: T.BufferGeometry
-  if (kind === 'can') {
-    const rings = [
-      [0.001, 0],
-      [0.8, 0],
-      [0.945, 0.025],
-      [0.99, 0.065],
-      [0.995, 0.14],
-      [0.987, 0.153],
-      [0.997, 0.16],
-      [1, 0.5],
-      [0.997, 0.84],
-      [0.987, 0.85],
-      [0.995, 0.86],
-      [0.987, 0.921],
-      [0.952, 0.96],
-      [0.872, 0.984],
-      [0.72, 0.996],
-      [0.001, 1],
-    ]
-    g = new T.LatheGeometry(
-      rings.map(([r, y]) => new T.Vector2(r * w, y * h)),
-      28,
-    )
-    const pos = g.attributes.position
-    for (let i = 0; i < pos.count; i++) g.attributes.uv.setY(i, pos.getY(i) / h)
-    g.rotateY(Math.PI / 2)
-    g.scale(1, 1, d / w)
-  } else if (kind === 'dorito') {
-    const s = new T.Shape()
-    s.moveTo(-w + 0.26, 0.18)
-    s.lineTo(-0.1, h - 0.34)
-    s.quadraticCurveTo(0, h - 0.15, 0.1, h - 0.34)
-    s.lineTo(w - 0.26, 0.18)
-    s.closePath()
-    g = new T.ExtrudeGeometry(s, {
-      depth: 2 * d - 0.42,
-      bevelThickness: 0.21,
-      bevelSize: 0.17,
-      bevelSegments: 4,
-      curveSegments: 4,
-    })
-    g.translate(0, 0, -d + 0.21)
-    const pos = g.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        y = pos.getY(i),
-        z = pos.getZ(i)
-      g.attributes.uv.setXY(i, 0.5 + (Math.sign(z) * x) / (2 * w), y / h + 0.05)
-    }
-  } else {
-    g = new RoundedBoxGeometry(w * 2, h, d * 2, 3, Math.min(0.32, h * 0.245))
-    g.translate(0, h / 2, 0)
-    // Keep the end caps clean instead of printing a second upside-down logo on top.
-    const uv = g.attributes.uv
-    for (let i = uv.count / 3; i < uv.count * 2 / 3; i++)
-      uv.setXY(i, .23 + .15 * uv.getX(i), .31 + .44 * uv.getY(i))
-    const pos = g.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const z = pos.getZ(i),
-        y = pos.getY(i),
-        x = pos.getX(i)
-      const wave = Math.sin((y / h) * Math.PI) * 0.04
-      pos.setXYZ(i, x * (0.974 + wave), y, z * (0.971 + wave))
-    }
-  }
-  // Very small irregularities catch sunlight along the welded edges.
-  const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i)
-    const ripple = 1 + 0.007 * Math.sin(x * 19 + y * 6 + z * 2) * Math.cos(z * 13 + y * 2)
-    p.setXYZ(i, x * ripple, y, z * ripple)
-  }
-  // Keep the smooth bevel normals. Recomputing on this non-indexed mesh facets every seam.
-  g.translate(b.x, 0, b.z)
-  return g.index ? g.toNonIndexed() : g
-}
-
-const bagsCache = new WeakMap<Bunker[], Tpl[]>()
+const bagsCache = new WeakMap<Bunker[], Map<number, Tpl[]>>()
 export function buildBags(field: Bunker[], id: number): Tpl[] {
-  const hit = bagsCache.get(field)
+  let editions = bagsCache.get(field)
+  if (!editions) bagsCache.set(field, (editions = new Map()))
+  const hit = editions.get(id)
   if (hit) return hit
-  const batches: T.BufferGeometry[][] = [[], [], [], []]
-  field.forEach((b) => {
-    const yellow =
-      b.kind === 'dorito' || (b.kind === 'tower' && b.x < 3) || (b.kind === 'can' && Math.abs(b.z) < 7)
-    batches[(yellow ? 2 : 0) + (b.kind === 'can' ? 1 : 0)].push(inflatable(b))
-  })
-  const out: Tpl[] = []
-  batches.forEach((geos, i) => {
-    if (!geos.length) return
-    out.push(tplOf(new T.Mesh(mergeGeometries(geos)!, skin(i >= 2, !!(i % 2), id)), true, true))
-  })
+  const out: Tpl[] = fieldBatches(field, id)
   const shade = share(
     canvasMap(128, 128, (c) => {
       const grad = c.createRadialGradient(64, 64, 12, 64, 64, 64)
@@ -250,7 +64,7 @@ export function buildBags(field: Bunker[], id: number): Tpl[] {
       ),
     ),
   )
-  bagsCache.set(field, out)
+  bagsCache.get(field)!.set(id, out)
   return out
 }
 function addBags(scene: T.Scene, field: Bunker[], id: number) {

@@ -27,7 +27,7 @@ export function DesktopGate({ close }: { close: () => void }) {
     <div className="device-gate" role="dialog" aria-modal="true" aria-labelledby="device-title">
       <div className="stack device-card">
         <div className="title">
-          <div className="eyebrow">PROJECT BREAKOUT / PUBLIC ALPHA</div>
+          <div className="eyebrow">PROJECT BREAKOUT / ALPHA</div>
           <h2 id="device-title">Best on desktop</h2>
         </div>
         <p className="copy">

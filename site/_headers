@@ -1,0 +1,27 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+
+/index.html
+  Cache-Control: public, max-age=300, must-revalidate
+
+/play/index.html
+  Cache-Control: public, max-age=300, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/og.jpg
+  Cache-Control: public, max-age=86400
+
+/privacy.html
+  Cache-Control: public, max-age=300, must-revalidate
+
+/terms.html
+  Cache-Control: public, max-age=300, must-revalidate
+
+/tester-agreement.html
+  Cache-Control: public, max-age=300, must-revalidate

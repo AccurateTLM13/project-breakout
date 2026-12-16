@@ -25,6 +25,10 @@ Playtest reports are welcome through [GitHub Issues](https://github.com/Accurate
 
 The public alpha also exposes **Settings** for save export/import and a playtest report link. For a development server use `npm ci` then `npm run dev`. A local web build is produced by `npm run build`; open `dist/index.html` in a WebGL 2 browser or run `npm run preview`. This is a desktop-input game. In constrained embedded views, a desktop browser is the supported environment.
 
+### Marker catalog
+
+[Compare all nine kits](reports/markers/after.webp) or read the [art and gameplay checks](docs/MARKER-STANDARD.md). The loadout, first-person view and nearby athletes on accelerated High share the detailed models. Lower settings and distant athletes use silhouettes derived from the same profiles.
+
 ### Cobalt ’05
 
 Choose **My Team → Loadout → Marker → Cobalt ’05 → Equip**. From Vector 10, one step left selects it. Drag the preview to see the reverse side or choose **Test at range**. The blue finish stays fixed while the color chips change your gloves. All three hopper sizes work. Cobalt uses Vector 10 handling and audio.
@@ -99,6 +103,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 | Simulation and performance findings | [reports/VERIFICATION.md](reports/VERIFICATION.md) |
 | Raw evidence and screenshots | `reports/league.json`, `reports/regression.tap`, `reports/browser.json`, `reports/controller.json`, `reports/desktop.json`, `reports/screens/` |
 | Game source | `src/App.tsx`, `src/sim/`, `src/arena/`, `src/ui/`, `src/input.ts`, `src/sound.ts`, `src/art/` |
+| Deployment surfaces (landing vs `/play` vs private alpha), branches, deploy recipes | [DEPLOYMENT.md](DEPLOYMENT.md) — read before hosting/build-flag changes |
 | Desktop shell, release tooling, tests | `desktop/`, `tools/release.py`, `tests/` |
 
 ## Technology and assets

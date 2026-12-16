@@ -11,5 +11,43 @@
   "maxDrift": 7.473660473822363e-7,
   "minAnkle": 0.099,
   "maxLift": 0.23499940789879267,
-  "badMatrices": 0
+  "badMatrices": 0,
+  "markers": [
+    {
+      "name": "Vector 10",
+      "travel": 0.031
+    },
+    {
+      "name": "Arc Lite",
+      "travel": 0.024
+    },
+    {
+      "name": "Flux S",
+      "travel": 0.029
+    },
+    {
+      "name": "Whisper S1",
+      "travel": 0.016
+    },
+    {
+      "name": "X9 Poppet",
+      "travel": 0.037
+    },
+    {
+      "name": "'98 Cocker",
+      "travel": 0.034
+    },
+    {
+      "name": "Relay P",
+      "travel": 0.033
+    },
+    {
+      "name": "Meridian P",
+      "travel": 0.038
+    },
+    {
+      "name": "Cobalt ’05",
+      "travel": 0.031
+    }
+  ]
 }
