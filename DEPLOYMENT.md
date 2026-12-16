@@ -76,9 +76,8 @@ Generated outputs — **never edit, never commit**: `dist/`, `dist-alpha/`, `sit
 | `D:\AI\ArenaAI\worktrees\project-breakout-alpha` | `alpha/development` | **The deploy worktree.** Clean, in sync. All landing/public/alpha deploys happen from here. |
 | `D:\AI\ArenaAI\competitive-paintball-game-development` | `codex/marker-feedback` | Dirty (29 files) — active marker-feedback work. Do not deploy from it. |
 | `D:\AI\ArenaAI\pb-visual-system` | `codex/visual-field` | Clean, synced. Contains a proposal to deploy public only from `main` (`9d46f16`). |
-| `D:\AI\ArenaAI\worktrees\pb-wng-speed5` | `codex/wng-speed5` | Clean, behind origin by 3. |
-| `D:\AI\ArenaAI\worktrees\pb-wng-sculpt` | `codex/wng-sculpt` | Dirty (5 files), no upstream. Same base commit as refined. |
-| `D:\AI\ArenaAI\worktrees\pb-wng-refined` | `codex/wng-speed5-refined` | Clean, no upstream. Duplicate base of sculpt. |
+| `D:\AI\ArenaAI\worktrees\pb-wng-sculpt` | `codex/wng-sculpt` | **Active WNG worktree** (kept; the stale `pb-wng-speed5` worktree was removed 2026-12-16 — its branch ref and origin tip remain, nothing was lost). Dirty fidelity-loop work on `WngSpeed5.ts` + new sculpt tools, no upstream. |
+| `D:\AI\ArenaAI\worktrees\pb-wng-refined` | `codex/wng-speed5-refined` | Clean, no upstream. Committed tree identical to sculpt’s HEAD (`420596b`) — a spare duplicate checkout. |
 
 Rules: deploy only from `project-breakout-alpha` on `alpha/development` until the §6 strategy is
 adopted. Before deploying, `git status` in that worktree must be clean (or the dirt is exactly the
