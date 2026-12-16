@@ -103,6 +103,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 | Simulation and performance findings | [reports/VERIFICATION.md](reports/VERIFICATION.md) |
 | Raw evidence and screenshots | `reports/league.json`, `reports/regression.tap`, `reports/browser.json`, `reports/controller.json`, `reports/desktop.json`, `reports/screens/` |
 | Game source | `src/App.tsx`, `src/sim/`, `src/arena/`, `src/ui/`, `src/input.ts`, `src/sound.ts`, `src/art/` |
+| Deployment surfaces (landing vs `/play` vs private alpha), branches, deploy recipes | [DEPLOYMENT.md](DEPLOYMENT.md) — read before hosting/build-flag changes |
 | Desktop shell, release tooling, tests | `desktop/`, `tools/release.py`, `tests/` |
 
 ## Technology and assets
