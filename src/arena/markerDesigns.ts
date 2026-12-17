@@ -72,14 +72,16 @@ export const designs: Record<string, Design> = {
   },
   'WNG Speed5': {
     // Envelope for the distant proxy only; the close-up mesh is the bespoke
-    // builder in WngSpeed5.ts. Stations track its silhouette: the bore rides
-    // along the receiver's crest, the belly hangs below it, the belly sweeps
-    // up into a nose shroud at x234, and the feedneck tops out at y68.
-    id: 'wng', metal: '#c0102e', tip: 519,
-    shell: [[0,-45,8,13],[8,-47,9,14],[30,-48,9,15],[74,-48,9,15],[122,-48,9,15],
-      [158,-48,9,14.6],[196,-46,8.5,14],[218,-42,9,12.8],[226,-34,7,11.4],
-      [234,-22,4,9.8]],
+    // builder in WngSpeed5.ts. Stations track its silhouette: one high axis —
+    // the bolt chamber domes up to a +25 crest, steps down at x178 to the
+    // valve tube whose top edge is flush with the barrel's, and the belly
+    // holds deep until the cone hands off to the thin barrel at x344. The
+    // feedneck clamps at x166 and tops out at y70.
+    id: 'wng', metal: '#c0102e', tip: 530,
+    shell: [[0,-18,2,10],[10,-34,15,14.2],[36,-51,25,16.2],[122,-52,25,16],
+      [178,-51,16,15.4],[250,-52.2,12.4,14.4],[310,-50.5,12.4,12.8],
+      [344,-8.4,12.4,10.4]],
     relief: [[18,-30],[90,-34],[128,-32],[142,-24],[158,-18],[170,-24],[180,-32],[206,-35],[200,-40],[30,-40]],
-    loader: { mount: 167, rise: 54, length: .96, height: .76, nose: 0 },
+    loader: { mount: 166, rise: 54, length: .96, height: .76, nose: 0 },
   },
 }

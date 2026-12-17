@@ -1,0 +1,16 @@
+{
+ "iou": 0.7174,
+ "outline": 0.8569,
+ "mass": 0.9429,
+ "aspect": 0.996,
+ "aspect_values": {
+  "ref": 0.499,
+  "ours": 0.501
+ },
+ "composite": 0.8348,
+ "flipped": false,
+ "alignment": {
+  "dx": -20,
+  "dy": -9
+ }
+}

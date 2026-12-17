@@ -6,28 +6,27 @@
   },
   "errors": [],
   "results": [
-    "ELIMINATION / POINT 1\nPOINT LOST\nRAPTORS\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n7\nVega\n2\n1\n37\nBanks\n0\n1\n18\nCruz\n0\n1\n5\nFrost\n1\n1\n46\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n0\n1\n28\nPace\n3\n0\n64\nStone\n0\n1\n52\nWest\n1\n0\n14\nMoss\n1\n1\n45\nNext breakout\nBalanced\nNEXT POINT\nREPLAY POINT\nMAIN MENU",
-    "ELIMINATION / POINT 2\nPOINT WON\nRAPTORS\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n2\n20\nVega\n2\n2\n45\nBanks\n3\n1\n48\nCruz\n0\n2\n10\nFrost\n2\n2\n53\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n0\n2\n40\nPace\n4\n1\n95\nStone\n1\n2\n85\nWest\n1\n1\n14\nMoss\n3\n2\n65\nNext breakout\nSnake pressure\nNEXT POINT\nREPLAY POINT\nMAIN MENU",
-    "ELIMINATION / FULL TIME\nVICTORY\nRAPTORS\n2\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n2\n33\nVega\n4\n3\n77\nBanks\n4\n1\n82\nCruz\n1\n3\n13\nFrost\n3\n2\n72\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n0\n3\n50\nPace\n4\n2\n111\nStone\n3\n3\n111\nWest\n1\n2\n14\nMoss\n3\n3\n83\n+140 XP   /   01:01 PLAYED   /   0% ACCURACY\nSTANDINGS\nREPLAY POINT\nMAIN MENU"
+    "BUZZER / POINT 1\nPOINT WON\nRAPTORS\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n8\nVega\n0\n1\n25\nBanks\n2\n0\n53\nCruz\n2\n0\n4\nFrost\n0\n1\n6\nHAVOC\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n1\n1\n32\nPace\n0\n1\n11\nStone\n1\n1\n22\nWest\n0\n1\n3\nMoss\n0\n0\n37\nNext breakout\nBalanced\nNEXT POINT\nREPLAY POINT\nMAIN MENU",
+    "ELIMINATION / FULL TIME\nVICTORY\nRAPTORS\n2\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n21\nVega\n1\n2\n28\nBanks\n4\n0\n85\nCruz\n4\n0\n13\nFrost\n0\n2\n10\nHAVOC\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n1\n2\n34\nPace\n1\n2\n25\nStone\n1\n2\n60\nWest\n0\n2\n4\nMoss\n1\n1\n80\n+140 XP   /   00:50 PLAYED   /   0% ACCURACY\nSTANDINGS\nREPLAY POINT\nMAIN MENU"
   ],
   "file": "dist/index.html",
   "pointerLock": true,
   "performance": {
     "graphics": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
     "drawArea": "760x428",
-    "frames": 638,
-    "wallMs": 60464.29999999999,
-    "meanFps": 10.551680909230738,
-    "p50FrameMs": 100,
-    "p95FrameMs": 116.69999999999709,
-    "peakDrawCalls": 91,
-    "peakTriangles": 115250
+    "frames": 569,
+    "wallMs": 49264.6,
+    "meanFps": 11.549875569881822,
+    "p50FrameMs": 83.30000000000291,
+    "p95FrameMs": 100.09999999999854,
+    "peakDrawCalls": 89,
+    "peakTriangles": 114360
   },
   "heap": {
-    "usedSize": 13071068,
-    "totalSize": 15781888,
-    "embedderHeapUsedSize": 4525824,
-    "backingStorageSize": 42301365
+    "usedSize": 16255864,
+    "totalSize": 20500480,
+    "embedderHeapUsedSize": 11407432,
+    "backingStorageSize": 39855862
   },
   "resultsAfterRestart": [
     {
@@ -35,7 +34,7 @@
       "b": 1,
       "score": [
         2,
-        1
+        0
       ]
     },
     {

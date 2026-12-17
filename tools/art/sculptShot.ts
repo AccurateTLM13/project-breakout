@@ -27,6 +27,10 @@ try {
       const profile = await import(module)
       return profile.silhouette()
     }, '/tools/art/sculptProfile.ts')
+  const shot3q: { png: string } = await page.evaluate(async module => {
+    const profile = await import(module)
+    return profile.threeQuarter()
+  }, '/tools/art/sculptProfile.ts')
   if (errors.length) throw Error(errors.join('\n'))
   const { png: data, box, frustum } = shot
   // px per model unit on each axis: a side-view column is a unit of z, a row a unit of y.
@@ -40,6 +44,10 @@ try {
   mkdirSync('out/shape', { recursive: true })
   writeFileSync('out/shape/wng-side.png', bytes)
   console.log('wrote out/shape/wng-side.png', bytes.length, 'bytes')
+  const bytes3q = Buffer.from(shot3q.png, 'base64')
+  if (bytes3q.length < 1000 || bytes3q.toString('ascii', 1, 4) !== 'PNG') throw Error('Invalid 3/4 render')
+  writeFileSync('out/shape/wng-3q.png', bytes3q)
+  console.log('wrote out/shape/wng-3q.png', bytes3q.length, 'bytes')
 } finally {
   await browser?.close()
   await server.close()
