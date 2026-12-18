@@ -28,6 +28,9 @@ const expected = async (text) =>
 mkdirSync('reports/screens', { recursive: true })
 try {
   await page.addInitScript(() => {
+    // Headless Chromium on Windows reports maxTouchPoints=10 even with a mouse;
+    // this suite models a desktop keyboard/mouse + synthetic gamepad host.
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 })
     window.gp = {
       connected: true,
       mapping: 'standard',

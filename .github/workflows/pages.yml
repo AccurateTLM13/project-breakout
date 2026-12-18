@@ -26,11 +26,13 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      # Public mirror is the modular web build (small HTML shell + hashed assets).
+      # .env.mirror disables the pulse beacon: GitHub Pages has no Functions API.
+      - run: npm run build:mirror
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: dist-web
 
   deploy:
     needs: build

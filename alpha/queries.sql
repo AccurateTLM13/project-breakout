@@ -154,3 +154,25 @@ FROM events
 WHERE name = 'daily_result'
 GROUP BY day
 ORDER BY day;
+
+-- 16. Public traffic pulse (no identifiers, no cookies)
+-- Visits are beacons, not unique visitors; compare first vs returning, exclude
+-- bucket 2 (bots) from player counts.
+SELECT day,
+       SUM(kind = 'visit' AND bucket = 0) AS first_visits,
+       SUM(kind = 'visit' AND bucket = 1) AS returning_visits,
+       SUM(kind = 'visit' AND bucket = 2) AS bot_visits,
+       SUM(kind = 'match_start' AND bucket <> 2) AS matches_started,
+       SUM(kind = 'match_end' AND bucket <> 2) AS matches_finished
+FROM pulse
+GROUP BY day
+ORDER BY day;
+
+-- 17. Public traffic pulse totals and match completion
+SELECT
+       SUM(kind = 'visit' AND bucket = 0) AS first_visits,
+       SUM(kind = 'visit' AND bucket = 1) AS returning_visits,
+       SUM(kind = 'visit' AND bucket = 2) AS bot_visits,
+       SUM(kind = 'match_start' AND bucket <> 2) AS matches_started,
+       SUM(kind = 'match_end' AND bucket <> 2) AS matches_finished
+FROM pulse;

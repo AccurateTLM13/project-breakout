@@ -65,3 +65,14 @@ CREATE TABLE IF NOT EXISTS applications (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_applications_email ON applications (email);
 CREATE INDEX IF NOT EXISTS idx_applications_status ON applications (status, ts);
+
+-- Public traffic pulse: aggregate-only counters, one row per UTC day / kind /
+-- bucket. No identifiers are stored. bucket: 0 = first visit on device,
+-- 1 = returning, 2 = bot-like (user agent or cross-site beacon).
+CREATE TABLE IF NOT EXISTS pulse (
+  day TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  bucket INTEGER NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, kind, bucket)
+);

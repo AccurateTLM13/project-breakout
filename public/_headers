@@ -6,5 +6,17 @@
   Cross-Origin-Opener-Policy: same-origin
   X-Robots-Tag: noindex, nofollow
 
+# Kept for parity with the Cloudflare surface. GitHub Pages ignores `_headers`,
+# but any static host that honors them gets the same split: HTML must
+# revalidate, content-hashed assets are immutable.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
 /index.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/version.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

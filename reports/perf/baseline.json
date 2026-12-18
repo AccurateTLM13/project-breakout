@@ -1,0 +1,126 @@
+{
+  "label": "baseline",
+  "root": "site",
+  "url": "/play/",
+  "chromium": "160.0.8195.19",
+  "measuredAt": "2026-12-18T16:19:21.821Z",
+  "phases": {
+    "cold": {
+      "phase": "cold",
+      "menuReadyMs": 2375,
+      "requestCount": 1,
+      "wireBytes": 2808760,
+      "rawBytes": 4378436,
+      "revalidations304": 0,
+      "byType": {
+        "html": 2808760
+      },
+      "paths": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "wireBytes": 2808760
+        }
+      ],
+      "requests": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 2808760,
+          "rawBytes": 4378436,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "type": "html"
+        }
+      ]
+    },
+    "warm": {
+      "phase": "warm",
+      "menuReadyMs": 221,
+      "requestCount": 1,
+      "wireBytes": 2808760,
+      "rawBytes": 4378436,
+      "revalidations304": 0,
+      "byType": {
+        "html": 2808760
+      },
+      "paths": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "wireBytes": 2808760
+        }
+      ],
+      "requests": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 2808760,
+          "rawBytes": 4378436,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "type": "html"
+        }
+      ]
+    },
+    "matchCold": {
+      "phase": "matchCold",
+      "matchReadyMs": 4986,
+      "requestCount": 0,
+      "wireBytes": 0,
+      "rawBytes": 0,
+      "revalidations304": 0,
+      "byType": {},
+      "paths": [],
+      "requests": []
+    },
+    "warmMatch": {
+      "phase": "warmMatch",
+      "matchReadyMs": 4109,
+      "requestCount": 1,
+      "wireBytes": 2808760,
+      "rawBytes": 4378436,
+      "revalidations304": 0,
+      "byType": {
+        "html": 2808760
+      },
+      "paths": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "wireBytes": 2808760
+        }
+      ],
+      "requests": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 2808760,
+          "rawBytes": 4378436,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "type": "html"
+        }
+      ]
+    }
+  },
+  "heap": {
+    "cdp": {
+      "usedSize": 36963884,
+      "totalSize": 47157248,
+      "embedderHeapUsedSize": 18045872,
+      "backingStorageSize": 90604202
+    },
+    "performance": {
+      "usedJSHeapSize": 127843022,
+      "totalJSHeapSize": 138023594,
+      "jsHeapSizeLimit": 4395630592
+    }
+  },
+  "canvas": {
+    "canvasW": 480,
+    "canvasH": 270,
+    "phase": "ready"
+  },
+  "errors": []
+}

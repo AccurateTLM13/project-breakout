@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 const health = (await import('../functions/api/health.ts'))
 const events = (await import('../functions/api/events.ts'))
 const feedback = (await import('../functions/api/feedback.ts'))
+const pulse = (await import('../functions/api/pulse.ts'))
 const catchall = (await import('../functions/api/[[path]].ts'))
 
 const mockDb = () => ({
@@ -93,4 +94,102 @@ for (const method of ['GET', 'POST', 'DELETE']) {
   assert.equal((await res.json()).error, 'not found')
 }
 
-console.log(JSON.stringify({ ok: true, checks: 7 }, null, 2))
+// 8. Public traffic pulse: aggregate-only upsert, no identifiers stored.
+const pulseDb = () => {
+  const writes = []
+  return {
+    writes,
+    prepare(sql) {
+      return {
+        bind(...values) {
+          writes.push({ sql, values })
+          return this
+        },
+        async run() {
+          writes.push({ sql, values: [], ran: true })
+        },
+      }
+    },
+  }
+}
+const pulseEnv = (db = pulseDb()) => ({ DB: db })
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/160.0.0.0 Safari/537.36'
+
+let db = pulseDb()
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', { method: 'POST', body: { kind: 'visit', returning: false }, headers: { 'user-agent': UA } }),
+  env: pulseEnv(db),
+})
+assert.equal(res.status, 202)
+assert.deepEqual(await res.json(), { ok: true, stored: true })
+assert.match(db.writes[0].sql, /INSERT INTO pulse \(day, kind, bucket, count\)/)
+assert.match(db.writes[0].sql, /ON CONFLICT\(day, kind, bucket\)/)
+assert.match(db.writes[0].sql, /count = count \+ 1/)
+assert.equal(db.writes[0].values[1], 'visit')
+assert.equal(db.writes[0].values[2], 0)
+assert.match(db.writes[0].values[0], /^\d{4}-\d{2}-\d{2}$/)
+
+db = pulseDb()
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', { method: 'POST', body: { kind: 'match_start', returning: true }, headers: { 'user-agent': UA } }),
+  env: pulseEnv(db),
+})
+assert.equal(res.status, 202)
+assert.equal(db.writes[0].values[2], 1, 'returning visit -> bucket 1')
+
+db = pulseDb()
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', { method: 'POST', body: { kind: 'match_end', returning: false }, headers: { 'user-agent': 'Googlebot/2.1' } }),
+  env: pulseEnv(db),
+})
+assert.equal(res.status, 202)
+assert.equal(db.writes[0].values[2], 2, 'bot user agent -> bucket 2')
+
+db = pulseDb()
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', {
+    method: 'POST',
+    body: { kind: 'visit', returning: false },
+    headers: { 'user-agent': UA, 'sec-fetch-site': 'cross-site' },
+  }),
+  env: pulseEnv(db),
+})
+assert.equal(res.status, 202)
+assert.equal(db.writes[0].values[2], 2, 'cross-site beacon -> bucket 2')
+
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', { method: 'POST', body: { kind: 'unknown' }, headers: { 'user-agent': UA } }),
+  env: pulseEnv(),
+})
+assert.equal(res.status, 400)
+res = await pulse.onRequestPost({
+  request: new Request('http://localhost/api/pulse', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'user-agent': UA },
+    body: '{not json',
+  }),
+  env: pulseEnv(),
+})
+assert.equal(res.status, 400)
+
+// Pre-migration database (missing pulse table): client never sees an error.
+const failingDb = {
+  prepare() {
+    return {
+      bind() {
+        return this
+      },
+      async run() {
+        throw new Error('no such table: pulse')
+      },
+    }
+  },
+}
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', { method: 'POST', body: { kind: 'visit', returning: false }, headers: { 'user-agent': UA } }),
+  env: pulseEnv(failingDb),
+})
+assert.equal(res.status, 202)
+assert.deepEqual(await res.json(), { ok: true, stored: false })
+
+console.log(JSON.stringify({ ok: true, checks: 13 }, null, 2))

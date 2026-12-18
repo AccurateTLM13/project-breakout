@@ -14,7 +14,7 @@
 - **Portable career file.** Export and import the save from Settings, so a browser change or a wiped profile does not erase the career.
 - **One honest limitation:** this is a desktop-input alpha. It needs a keyboard and mouse or a standard gamepad, and it is not online multiplayer. See [release boundaries](docs/LIMITATIONS.md) and the [multiplayer boundary](docs/MULTIPLAYER.md).
 
-Playtest reports are welcome through [GitHub Issues](https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml). The alpha has no analytics, ads or remote gameplay services.
+Playtest reports are welcome through [GitHub Issues](https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml). The public game sends no ads or third-party analytics. It counts page visits and match starts/finishes through an aggregate, identifier-free beacon (disabled on the GitHub mirror and alpha); see the [delivery architecture](docs/ARCHITECTURE.md#delivery-builds-and-caching) and the [privacy notice](site/privacy.html).
 
 ## Launch
 
@@ -23,7 +23,7 @@ Playtest reports are welcome through [GitHub Issues](https://github.com/Accurate
 3. The horn starts the point. Tag every rival or reach the center buzzer at their end. One direct hit, including friendly paint, puts you out for the point. If tagged, follow a live teammate. Select a different breakout or go straight into the next point. The default is race to two.
 4. **Tournament** is the saved Breakout Cup. There are three qualifying fixtures, then either the championship or a third-place match. Progress, callsign, team attributes, record, settings and gear save locally. Use **My Team** to edit your callsign and view the roster. **Practice** offers a 90-second moving-target drill without return fire.
 
-The public alpha also exposes **Settings** for save export/import and a playtest report link. For a development server use `npm ci` then `npm run dev`. A local web build is produced by `npm run build`; open `dist/index.html` in a WebGL 2 browser or run `npm run preview`. This is a desktop-input game. In constrained embedded views, a desktop browser is the supported environment.
+The public alpha also exposes **Settings** for save export/import and a playtest report link. For a development server use `npm ci` then `npm run dev`. `npm run build` produces the self-contained offline single file (`dist/index.html`); the hosted modular build (small HTML shell + hashed assets) is `npm run build:site-play` (writes `site/play/`) or `npm run build:web` (writes `dist-web/`). This is a desktop-input game. In constrained embedded views, a desktop browser is the supported environment.
 
 ### Marker catalog
 
@@ -101,6 +101,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 | Reproduction, packaging and recovery | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 | Incomplete and unverified capabilities | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) |
 | Simulation and performance findings | [reports/VERIFICATION.md](reports/VERIFICATION.md) |
+| Delivery measurement baseline/current | `reports/perf/baseline.json`, `reports/perf/current.json` |
 | Raw evidence and screenshots | `reports/league.json`, `reports/regression.tap`, `reports/browser.json`, `reports/controller.json`, `reports/desktop.json`, `reports/screens/` |
 | Game source | `src/App.tsx`, `src/sim/`, `src/arena/`, `src/ui/`, `src/input.ts`, `src/sound.ts`, `src/art/` |
 | Deployment surfaces (landing vs `/play` vs private alpha), branches, deploy recipes | [DEPLOYMENT.md](DEPLOYMENT.md) — read before hosting/build-flag changes |
@@ -108,19 +109,20 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 
 ## Technology and assets
 
-Godot was preferred but unavailable in the required React/Vite environment. This release uses TypeScript, Three.js, React, Tailwind and a portable Electron runtime. The same fixed-step rules power both interactive clients and the headless league harness. No hosted gameplay services, accounts, analytics or external AI calls are used. Daily Breakout is derived from the local calendar and a hash, not a server clock. The four original, generated JPG plates in `src/art/` supply the cover, turf, background horizon and crowd. The [venue atlas](reports/studio/ART.md) adds three more skylines. Geometry, marks, effects, skins, animation and synthesized audio are authored in this repository. Fonts are Barlow and Barlow Condensed via Fontsource; icons use Lucide and custom vectors. See `THIRD_PARTY.txt` plus the notices in the Windows folder.
+Godot was preferred but unavailable in the required React/Vite environment. This release uses TypeScript, Three.js, React, Tailwind and a portable Electron runtime. The same fixed-step rules power both interactive clients and the headless league harness. No hosted gameplay services, accounts, third-party analytics or external AI calls are used. Daily Breakout is derived from the local calendar and a hash, not a server clock. The five original, generated source JPEG plates in `src/art/` (with WebP delivery encodes beside them) supply the cover, turf, background horizon, crowd and venue atlas; the private alpha uses the same venue atlas for three more skylines. Geometry, marks, effects, skins, animation and synthesized audio are authored in this repository. Fonts are Barlow and Barlow Condensed via Fontsource; icons use Lucide and custom vectors. See `THIRD_PARTY.txt` plus the notices in the Windows folder.
 
 ## Quick verification
 
 ```sh
 npm ci
 npm run verify
+npm run test:delivery
 npm run test:browser
 npm run test:controller
 npm run test:pump
 npm run test:cobalt
 ```
 
-`verify` runs the typechecks (src + tests), both unit suites, the 108-match league and the build. The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.
+`verify` runs the typechecks (src + tests), both unit suites, the 108-match league and both builds. `test:delivery` rebuilds the standalone + `/play/` builds, measures wire bytes against the baseline, enforces the delivery budgets and runs the interrupted-load, deploy-transition, rollback and site checks (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#delivery-builds-and-caching)). The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.
 
 For the offline browser, controller, desktop, visual and release checks, follow [the handoff](docs/DEVELOPMENT.md). `python3 tools/release.py all` packages the current build and source, fetching the pinned Windows runtime if needed. The source archive excludes dependency caches and release binaries.

@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, statSync } from 'node:fs'
+import { extname, join, normalize } from 'node:path'
 import assert from 'node:assert/strict'
 
 // End-to-end check of the private-alpha build: consent gating, feedback and batched telemetry.
@@ -14,7 +15,16 @@ if (!existsSync(file)) {
   console.error(`Missing ${file}. Run: npm run build:alpha`)
   process.exit(1)
 }
-const html = readFileSync(file, 'utf8')
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+}
 const requests = []
 const server = createServer((req, res) => {
   if (req.method === 'POST' && (req.url === '/api/events' || req.url === '/api/feedback')) {
@@ -33,13 +43,17 @@ const server = createServer((req, res) => {
     })
     return
   }
-  if (req.url === '/' || req.url === '/index.html') {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-    res.end(html)
+  // The alpha build is the modular web distribution: serve index.html plus
+  // its content-hashed assets directory.
+  const path = (req.url || '/').split('?')[0]
+  const file = normalize(join(dir, path === '/' || path.endsWith('/') ? path + 'index.html' : path))
+  if (!file.startsWith(normalize(dir)) || !existsSync(file) || !statSync(file).isFile()) {
+    res.writeHead(404, { 'content-type': 'text/plain' })
+    res.end('not found')
     return
   }
-  res.writeHead(404, { 'content-type': 'text/plain' })
-  res.end('not found')
+  res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' })
+  res.end(readFileSync(file))
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const origin = `http://127.0.0.1:${server.address().port}`

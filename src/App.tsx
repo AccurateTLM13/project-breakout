@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { KitPreview } from './arena/Marker'
-import cover from './art/breakout.jpg?inline'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { preloadArena } from './arena/lazy'
+import cover from './art/breakout.webp'
 import { readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
 import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
@@ -17,6 +17,11 @@ import { Cup, Loadout, Setup, Team } from './ui/Screens'
 import { Play } from './ui/Play'
 
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
+// The kit preview spins up its own WebGL renderer and pulls in Three, so the
+// loadout screen loads it on demand rather than the home menu paying for it.
+const KitPreview = lazy(() =>
+  import('./arena/Marker').then((m) => ({ default: m.KitPreview })),
+)
 const ALPHA_SEEN = 'breakout.alpha.v1'
 function seenAlpha() {
   try {
@@ -56,6 +61,11 @@ export default function App() {
   const [previous, setPrevious] = useState<Page>('home')
   const [gate, setGate] = useState(needsDesktop)
   const playing = page === 'match'
+  useEffect(() => {
+    // Setup is the last screen before a match (Quick Match, Cup, Daily):
+    // fetch the 3D engine now so Start match is ready immediately.
+    if (page === 'setup') preloadArena()
+  }, [page])
   useEffect(() => {
     if (gate) track('device_gate', { stage: 'shown', viewport: `${innerWidth}x${innerHeight}` })
   }, [gate])
@@ -160,7 +170,11 @@ export default function App() {
               <Cup save={save} update={update} play={() => enter('cup')} />
             ) : page === 'kit' ? (
               <Loadout save={save} update={update} done={back} range={openRange}>
-                <KitPreview gear={save.gear} />
+                <Suspense
+                  fallback={<div style={{ width: '100%', height: '100%' }} aria-label="Loading kit preview" />}
+                >
+                  <KitPreview gear={save.gear} />
+                </Suspense>
               </Loadout>
             ) : (
               <Team

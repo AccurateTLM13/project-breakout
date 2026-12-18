@@ -5,26 +5,49 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
 
+# Cloudflare Pages matches these patterns against the REQUEST path only.
+# `/` does NOT inherit an `/index.html` rule, and `/play/` does NOT inherit
+# `/play/index.html`. Keep both forms so directory URLs and direct file URLs
+# get the same policy.
+
+# HTML shell: Pages sends no ETag/Last-Modified on HTML, so revalidation would
+# be a full refetch anyway. max-age=0 guarantees a deploy is picked up on the
+# next navigation; the shell is tiny (<32 KiB raw) while hashed assets below
+# carry the long-lived cache.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
 /index.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/play/
+  Cache-Control: public, max-age=0, must-revalidate
 
 /play/index.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
 
+/play/version.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/404.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/privacy.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/terms.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/tester-agreement.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Content-hashed build output (game JS/CSS/art/fonts) and hand-named site
+# artwork never change in place: cache for a year.
 /assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/play/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 /og.jpg
   Cache-Control: public, max-age=86400
-
-/privacy.html
-  Cache-Control: public, max-age=300, must-revalidate
-
-/terms.html
-  Cache-Control: public, max-age=300, must-revalidate
-
-/tester-agreement.html
-  Cache-Control: public, max-age=300, must-revalidate
-
-/404.html
-  Cache-Control: public, max-age=300, must-revalidate

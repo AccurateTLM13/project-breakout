@@ -50,7 +50,21 @@ Run `npm run test:cobalt` on the offline build or `node tests/cobalt.mjs out/cob
 ## Build a release
 
 ```sh
-npm run build
+npm run build            # standalone dist/index.html (offline/Electron)
+npm run build:web        # modular dist-web/ (hashed assets + version.json)
+npm run build:site-play  # build:web + generate site/play/ for /play/
+npm run build:alpha      # modular dist-alpha/ + capture.html
+npm run build:mirror     # modular dist-web/ with pulse disabled for GH Pages
+npm run assets:webp      # re-encode src/art/*.jpg sources to .webp (needs Playwright)
+npm run measure          # local Pages-like wire/memory measurement → reports/perf/current.json
+npm run test:budget      # budget + static delivery invariants (needs dist/ and site/play/)
+npm run test:recovery    # interrupted load, deploy transition and rollback recovery
+npm run test:delivery    # build + measure + budget + recovery + site smoke
+```
+
+`standalone` (`npm run build`) remains the offline/Electron artifact; web surfaces use modular builds. `test:budget` checks `reports/perf/current.json` against `reports/perf/baseline.json` and the static shell/header/standalone invariants. `tests/delivery.mjs` serves `site/play/` with production-like cache headers and walks three scenarios: 503 on the arena chunk → Retry recovers, deploy swap with a removed lazy chunk → one reload into the new build, and rollback to the previous snapshot → match still starts. `npm run test:site` and `npm run test:alpha` exercise the modular outputs; the offline harnesses (`test:browser`, `test:controller`, `test:pump`, `test:cobalt`) still load `dist/index.html`.
+
+```sh
 python3 tools/release.py stage
 python3 tools/release.py windows
 python3 tools/release.py inspect
