@@ -6,12 +6,32 @@ const KINDS = new Set(['visit', 'match_start', 'match_end'])
 const BOT = /bot|crawl|spider|slurp|curl\/|wget\/|python-requests|headless|facebookexternalhit|preview|monitor|uptime/i
 
 /** Aggregate-only traffic counters. One row per UTC day / kind / bucket:
- *  bucket 0 = first visit on this device, 1 = returning, 2 = bot-like. */
+ *  bucket 0 = first counted visit on this device, 1 = returning, 2 = bot-like.
+ *
+ *  This is an unauthenticated traffic signal, not an audited player count.
+ *  Obvious bot-like user agents and cross-site browser beacons are bucketed as
+ *  2, and payloads must be exact JSON `{kind, [returning]}`. There is no rate
+ *  limit or per-visitor deduplication (that would require persistent
+ *  identifiers), so automated same-origin-like requests can inflate counters;
+ *  treat the totals as coarse signals only. */
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
+  const contentType = (request.headers.get('content-type') || '').trim()
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
+    return json({ error: 'invalid payload' }, 400)
+  }
   const body = await readJson(request, 2048)
   if (!body) return json({ error: 'invalid payload' }, 400)
-  const kind = text(body.kind, 16)
-  if (!KINDS.has(kind)) return json({ error: 'unknown kind' }, 400)
+  const keys = Object.keys(body)
+  if (!keys.every((key) => key === 'kind' || key === 'returning')) {
+    return json({ error: 'invalid payload' }, 400)
+  }
+  if (typeof body.kind !== 'string' || !KINDS.has(body.kind)) {
+    return json({ error: 'unknown kind' }, 400)
+  }
+  if (body.returning !== undefined && typeof body.returning !== 'boolean') {
+    return json({ error: 'invalid payload' }, 400)
+  }
+  const kind = body.kind
 
   const ua = userAgent(request)
   const bot =

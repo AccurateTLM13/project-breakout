@@ -1,29 +1,42 @@
 /**
  * Lightweight public traffic pulse (no cookies, no identifiers).
  *
- * Distinguishes page visits, started matches and finished matches so bandwidth
- * is never confused with player count. Only `{ kind, returning }` is sent: the
- * "returning" bit comes from a local one-bit marker stored on this device; no
- * device or player id ever leaves the browser. Disabled on the private-alpha
- * build (which has consent-gated telemetry) and when Do Not Track is set.
+ * Counts page visits and competitive match starts/finishes so bandwidth is
+ * never confused with player count. Only `{ kind, returning }` is sent. The
+ * `returning` bit is read from a local one-bit marker and is set only after the
+ * endpoint accepts a visit beacon, so a failed first visit is not misreported
+ * as returning on the next load. It means "this browser previously delivered a
+ * visit beacon", not a person identity. Disabled on standalone, mirror and
+ * private-alpha builds, for file:// and when Do Not Track is set.
  */
 const SEEN_KEY = 'breakout.seen.v1'
 const ENDPOINT = '/api/pulse'
+const DISABLED = import.meta.env.VITE_ALPHA === '1' || import.meta.env.VITE_PULSE === '0'
 
 export type PulseKind = 'visit' | 'match_start' | 'match_end'
 
 let returning = false
 let installed = false
+let marked = false
 
 function allowed() {
-  if (import.meta.env.VITE_ALPHA === '1' || import.meta.env.VITE_PULSE === '0') return false
+  if (DISABLED) return false
   try {
     if (navigator.doNotTrack === '1') return false
   } catch {
     return false
   }
-  if (location.protocol === 'file:') return false
-  return location.protocol === 'https:' || /^https?:$/.test(location.protocol)
+  return /^https?:$/.test(location.protocol)
+}
+
+function markSeen() {
+  if (marked) return
+  marked = true
+  try {
+    localStorage.setItem(SEEN_KEY, '1')
+  } catch {
+    /* private mode or storage disabled: stay on returning=false */
+  }
 }
 
 export function installPulse() {
@@ -31,7 +44,6 @@ export function installPulse() {
   installed = true
   try {
     returning = localStorage.getItem(SEEN_KEY) === '1'
-    localStorage.setItem(SEEN_KEY, '1')
   } catch {
     returning = false
   }
@@ -45,18 +57,27 @@ export function pulse(kind: PulseKind) {
 }
 
 function send(kind: PulseKind) {
+  const body = JSON.stringify({ kind, returning })
   try {
-    const body = JSON.stringify({ kind, returning })
+    if (typeof fetch === 'function') {
+      // Confirming the response lets the returning bit represent a delivered
+      // visit rather than merely a page load attempt. keepalive survives unload.
+      fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        keepalive: true,
+      })
+        .then((response) => {
+          if (kind === 'visit' && response.ok) markSeen()
+        })
+        .catch(() => {})
+      return
+    }
     if (navigator.sendBeacon) {
       const blob = new Blob([body], { type: 'application/json' })
-      if (navigator.sendBeacon(ENDPOINT, blob)) return
+      if (navigator.sendBeacon(ENDPOINT, blob) && kind === 'visit') markSeen()
     }
-    fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body,
-      keepalive: true,
-    }).catch(() => {})
   } catch {
     /* analytics must never break the game */
   }

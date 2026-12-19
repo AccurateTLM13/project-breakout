@@ -286,6 +286,15 @@ function navigationCount(page) {
   return () => count
 }
 
+async function waitForPulse(kind, count = 1, timeout = 5000) {
+  const deadline = Date.now() + timeout
+  while (Date.now() < deadline) {
+    if (state.pulses.filter((p) => p?.kind === kind).length >= count) return
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  throw new Error(`pulse ${kind} not observed ${count}x; saw ${JSON.stringify(state.pulses)}`)
+}
+
 let progressedSave = ''
 function saveMatchesProgress(raw) {
   try {
@@ -413,9 +422,10 @@ try {
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame()) navigations.push(frame.url())
     })
-    let hold = true
+    let first = true
     await page.route(/\/play\/assets\/index-.*\.js$/, async (route) => {
-      if (!hold) return route.continue()
+      if (!first) return route.continue()
+      first = false
       await new Promise((resolve) => setTimeout(resolve, 800))
       try {
         await route.abort()
@@ -427,8 +437,6 @@ try {
     const retry = page.getByRole('button', { name: 'Retry', exact: true })
     await retry.waitFor({ state: 'visible', timeout: 10000 })
     assert.match(await page.locator('#root').innerText(), /taking too long/i)
-    hold = false
-    await page.unroute(/\/play\/assets\/index-.*\.js$/)
     const before = navigations.length
     await retry.click()
     await page.waitForSelector('.front', { timeout: 20000 })
@@ -525,6 +533,10 @@ try {
     const loads = navigationCount(page)
     const completedSave = await playFastToFinal(page)
     assert.equal(loads(), 1)
+    await waitForPulse('match_start')
+    await waitForPulse('match_end')
+    assert.equal(state.pulses.filter((p) => p?.kind === 'match_start').length, 1)
+    assert.equal(state.pulses.filter((p) => p?.kind === 'match_end').length, 1)
     await page.getByRole('button', { name: 'Replay point', exact: true }).click()
     const retry = page.getByRole('button', { name: 'Retry', exact: true })
     await retry.waitFor({ state: 'visible', timeout: 20000 })

@@ -172,6 +172,46 @@ res = await pulse.onRequestPost({
 })
 assert.equal(res.status, 400)
 
+// Strict payload shape: no extra fields, boolean returning, JSON content type.
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', {
+    method: 'POST',
+    body: { kind: 'visit', returning: false, id: 'forbidden' },
+    headers: { 'user-agent': UA },
+  }),
+  env: pulseEnv(),
+})
+assert.equal(res.status, 400)
+res = await pulse.onRequestPost({
+  request: req('/api/pulse', {
+    method: 'POST',
+    body: { kind: 'visit', returning: 'yes' },
+    headers: { 'user-agent': UA },
+  }),
+  env: pulseEnv(),
+})
+assert.equal(res.status, 400)
+res = await pulse.onRequestPost({
+  request: new Request('http://localhost/api/pulse', {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain', 'user-agent': UA },
+    body: '{"kind":"visit","returning":false}',
+  }),
+  env: pulseEnv(),
+})
+assert.equal(res.status, 400)
+db = pulseDb()
+res = await pulse.onRequestPost({
+  request: new Request('http://localhost/api/pulse', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json; charset=utf-8', 'user-agent': UA },
+    body: '{"kind":"visit"}',
+  }),
+  env: pulseEnv(db),
+})
+assert.equal(res.status, 202)
+assert.equal(db.writes[0].values[2], 0, 'returning is optional and defaults to first counted visit')
+
 // Pre-migration database (missing pulse table): client never sees an error.
 const failingDb = {
   prepare() {
@@ -192,4 +232,4 @@ res = await pulse.onRequestPost({
 assert.equal(res.status, 202)
 assert.deepEqual(await res.json(), { ok: true, stored: false })
 
-console.log(JSON.stringify({ ok: true, checks: 13 }, null, 2))
+console.log(JSON.stringify({ ok: true, checks: 17 }, null, 2))

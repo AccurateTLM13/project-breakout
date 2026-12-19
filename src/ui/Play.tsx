@@ -130,25 +130,7 @@ export function Play({ save, update, spec, exit }: Props) {
   if (!fastRef.current) fastRef.current = createFastHud()
   const saved = useRef(save)
   saved.current = save
-  const tracked = useRef(false)
-  useEffect(() => {
-    if (tracked.current) return
-    tracked.current = true
-    pulse('match_start')
-    track('match_start', {
-      mode: spec.mode,
-      field: FIELD[spec.field],
-      away: TEAM[spec.away],
-      variant: spec.variant ? VARIANTS[spec.variant].name : 'standard',
-      difficulty: spec.skill,
-      race: spec.race,
-      seed: spec.seed,
-      daily: spec.daily ?? '',
-      watch: spec.watch,
-      practice: game.practice,
-      range: game.range,
-    })
-  }, [game, spec])
+  const matchStarted = useRef(false)
   function show(m: Layer) {
     if (m === 'replay') track('replay_open', { point: game.number, camera: view.current })
     layerRef.current = m
@@ -569,6 +551,21 @@ export function Play({ save, update, spec, exit }: Props) {
         game.step(controller.sample(s, DT))
         tape?.record(game)
         accumulator -= DT
+        const competitive = !spec.watch && !game.practice && !game.range
+        if (!matchStarted.current && competitive && game.phase === 'live') {
+          matchStarted.current = true
+          pulse('match_start')
+          track('match_start', {
+            mode: spec.mode,
+            field: FIELD[spec.field],
+            away: TEAM[spec.away],
+            variant: spec.variant ? VARIANTS[spec.variant].name : 'standard',
+            difficulty: spec.skill,
+            race: spec.race,
+            seed: spec.seed,
+            daily: spec.daily ?? '',
+          })
+        }
         if (fresh && !currentActor.alive && document.pointerLockElement) document.exitPointerLock()
         const beat = Math.ceil(game.countdown)
         if (!game.range && beat !== soundAt) {
@@ -596,7 +593,7 @@ export function Play({ save, update, spec, exit }: Props) {
           setResult(buildResult())
           show(game.phase)
           if (game.phase === 'final' && !game.practice && !spec.watch) {
-            if (!game.range) {
+            if (!game.range && matchStarted.current) {
               pulse('match_end')
               track('match_end', {
                 mode: spec.mode,
