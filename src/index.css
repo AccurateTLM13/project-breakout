@@ -689,3 +689,14 @@ button.version:focus-visible {
     transition: none !important;
   }
 }
+
+/* Match-chunk suspense fallback; the menu never renders it. */
+.arena-loading {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  font: 600 13px "Barlow Condensed", sans-serif;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  opacity: .7;
+}

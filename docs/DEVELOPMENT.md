@@ -17,11 +17,14 @@ npx playwright install chromium --only-shell
 npm run test:browser
 npm run test:controller
 npm run test:pump
+npm run test:tabs
+npm run test:import
+npm run test:dailyseed
 ```
 
 `verify` is typecheck (src + tests) + simulation, career, daily and marker feedback tests + the 108-match league at seed 8200 + build. The browser harness asserts peak draw-call (125) and triangle (120000) budgets alongside its tournament pass.
 
-`npm run verify:full` adds the marker art matrix, pose sampling, offline tournament, synthetic controller, pump, Cobalt and full catalog playtests. The catalog pass plays one complete Quick Match per kit in addition to the range. Allow several minutes and use the [marker production standard](MARKER-STANDARD.md) for focused runs or the separate accelerated High check.
+`npm run verify:full` adds the marker art matrix, pose sampling, offline tournament, synthetic controller, pump, Cobalt, full catalog, two-tab save-sync, career-import and daily-seed playtests. The catalog pass plays one complete Quick Match per kit in addition to the range. Allow several minutes and use the [marker production standard](MARKER-STANDARD.md) for focused runs or the separate accelerated High check.
 
 `npx playwright install --with-deps chromium --only-shell` can provision missing Linux dependencies with administrator permission. Run the timed browser test alone, not concurrently with another benchmark. `tests/browser.mjs` opens the built client as a file, disables networking, controls only UI inputs, fixes the seed, verifies changed kit and name, pauses and resumes, plays a tournament match, transitions between points, reloads storage and checks the new qualifier. The wall-clock input sequence includes waits and screenshots; it is not frame deterministic. It can take several minutes on CPU-rendered WebGL. It accepts a different path as the first argument. The controller harness supplies the browser's standard mapping with a synthetic object, not a hardware emulator.
 

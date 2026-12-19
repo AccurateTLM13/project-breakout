@@ -479,6 +479,7 @@ export function Play({ save, update, spec, exit }: Props) {
         }
         surface.dataset.phase = game.phase
         surface.dataset.time = String(game.seconds)
+        surface.dataset.seed = String(game.spec.seed)
         surface.dataset.build = String(world.buildMs)
         surface.dataset.calls = String(world.calls)
         surface.dataset.triangles = String(world.triangles)

@@ -145,6 +145,18 @@ function better(a: DailyResult, b: DailyResult) {
   return diff(a) !== diff(b) ? diff(a) > diff(b) : a.tags >= b.tags
 }
 
+function dayFromIndex(index: number) {
+  const date = new Date(index * 86_400_000)
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+}
+
+/** Consecutive winning days immediately before `day`, bounded by the kept window. */
+function winsBefore(days: Record<string, DailyResult>, day: string) {
+  let n = 0
+  for (let i = dayIndex(day) - 1; n < 400 && days[dayFromIndex(i)]?.win; i--) n++
+  return n
+}
+
 /** Pure reducer. Replaying the same day overwrites only when the new run is better. */
 export function recordDaily(state: DailyState, result: DailyResult): DailyState {
   const prev = state.days[result.day]
@@ -158,6 +170,9 @@ export function recordDaily(state: DailyState, result: DailyResult): DailyState 
   }
   const days = { ...state.days, [result.day]: { ...best, attempts: prev ? prev.attempts + 1 : 1 } }
   for (const day of Object.keys(days).sort().slice(0, -KEEP_DAYS)) delete days[day]
+  // A winning replay of a day recorded as a loss restores the run that day earned.
+  if (prev && !prev.win && days[result.day].win && lastDay === result.day)
+    streak = Math.max(streak, winsBefore(days, result.day) + 1, state.streak + 1)
   return {
     version: 1,
     lastDay,

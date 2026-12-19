@@ -6,20 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:standalone": "vite build --mode standalone",
     "preview": "vite preview",
+    "preview:standalone": "vite preview --mode standalone",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts tests/feedback.test.ts",
     "league": "tsx tests/league.ts 108 8200",
-    "test:browser": "node tests/browser.mjs",
+    "test:browser": "node tests/browser.mjs dist-standalone/index.html",
+    "test:browser:web": "node tests/browser.mjs dist",
     "test:controller": "node tests/controller.mjs",
     "test:pump": "node tests/pump.mjs",
     "test:cobalt": "node tests/cobalt.mjs",
     "test:animation": "node tests/animation.mjs",
     "test:markers": "node --import tsx tests/markers.mjs",
+    "test:tabs": "node tests/tabs.mjs",
+    "test:import": "node tests/import.mjs",
+    "test:dailyseed": "node tests/dailyseed.mjs",
     "test:marker-art": "tsx tools/art/run.ts markers --check-markers",
     "art": "tsx tools/art/run.ts",
     "verify": "npm run typecheck && npm test && npm run league && npm run build",
-    "verify:full": "npm run verify && npm run test:marker-art && npm run test:animation && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt && npm run test:markers"
+    "verify:full": "npm run verify && npm run test:marker-art && npm run test:animation && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt && npm run test:markers && npm run test:tabs && npm run test:import && npm run test:dailyseed"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

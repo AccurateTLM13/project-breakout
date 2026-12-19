@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "agents": {
+    "explore": {
+      "mode": "subagent",
+      "model": "opencode/muse-ember-1.1-free"
+    }
+  }
+}

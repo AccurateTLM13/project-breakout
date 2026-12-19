@@ -1,5 +1,5 @@
 import * as T from 'three'
-import venues from '../art/venues.jpg?inline'
+import { horizon, venues } from 'virtual:media'
 import { randomSource } from './surfaces'
 import { bitmap, canvasMap, share } from './model'
 
@@ -61,7 +61,7 @@ const domes = new Map<number, T.Mesh>()
 function skyDome(id: number) {
   let dome = domes.get(id)
   if (!dome) {
-    plate ??= share(bitmap('horizon'))
+    plate ??= share(bitmap(horizon))
     plate.wrapS = T.MirroredRepeatWrapping
     atlas ??= share(new T.TextureLoader().load(venues))
     atlas.colorSpace = T.SRGBColorSpace

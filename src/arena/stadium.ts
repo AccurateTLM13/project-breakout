@@ -4,8 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { vinylNormal, weatherVinyl, randomSource } from './surfaces'
 import { daylight } from './daylight'
 import { FIELD } from '../sim/content'
+import { stand } from 'virtual:media'
 import { turf } from './turf'
-import { type Bunker } from '../sim/field'
+import { type Bunker, type Kind } from '../sim/field'
 import { bitmap, Builder, canvasMap, share } from './model'
 
 const half = Math.PI / 2
@@ -132,74 +133,115 @@ function skin(yellow: boolean, cylinder: boolean, id: number) {
   return mat
 }
 
-function inflatable(b: Bunker) {
-  const { w, d, h, kind } = b
-  let g: T.BufferGeometry
-  if (kind === 'can') {
-    const rings = [
-      [0.001, 0],
-      [0.8, 0],
-      [0.945, 0.025],
-      [0.99, 0.065],
-      [0.995, 0.14],
-      [0.987, 0.153],
-      [0.997, 0.16],
-      [1, 0.5],
-      [0.997, 0.84],
-      [0.987, 0.85],
-      [0.995, 0.86],
-      [0.987, 0.921],
-      [0.952, 0.96],
-      [0.872, 0.984],
-      [0.72, 0.996],
-      [0.001, 1],
-    ]
-    g = new T.LatheGeometry(
-      rings.map(([r, y]) => new T.Vector2(r * w, y * h)),
-      28,
-    )
-    const pos = g.attributes.position
-    for (let i = 0; i < pos.count; i++) g.attributes.uv.setY(i, pos.getY(i) / h)
-    g.rotateY(Math.PI / 2)
-    g.scale(1, 1, d / w)
-  } else if (kind === 'dorito') {
-    const s = new T.Shape()
-    s.moveTo(-w + 0.26, 0.18)
-    s.lineTo(-0.1, h - 0.34)
-    s.quadraticCurveTo(0, h - 0.15, 0.1, h - 0.34)
-    s.lineTo(w - 0.26, 0.18)
-    s.closePath()
-    g = new T.ExtrudeGeometry(s, {
-      depth: 2 * d - 0.42,
-      bevelThickness: 0.21,
-      bevelSize: 0.17,
-      bevelSegments: 4,
-      curveSegments: 4,
-    })
-    g.translate(0, 0, -d + 0.21)
-    const pos = g.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        y = pos.getY(i),
-        z = pos.getZ(i)
-      g.attributes.uv.setXY(i, 0.5 + (Math.sign(z) * x) / (2 * w), y / h + 0.05)
-    }
-  } else {
-    g = new RoundedBoxGeometry(w * 2, h, d * 2, 3, Math.min(0.32, h * 0.245))
-    g.translate(0, h / 2, 0)
-    // Keep the end caps clean instead of printing a second upside-down logo on top.
-    const uv = g.attributes.uv
-    for (let i = uv.count / 3; i < uv.count * 2 / 3; i++)
-      uv.setXY(i, .23 + .15 * uv.getX(i), .31 + .44 * uv.getY(i))
-    const pos = g.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const z = pos.getZ(i),
-        y = pos.getY(i),
-        x = pos.getX(i)
-      const wave = Math.sin((y / h) * Math.PI) * 0.04
-      pos.setXYZ(i, x * (0.974 + wave), y, z * (0.971 + wave))
-    }
+function canBody(w: number, d: number, h: number) {
+  const rings = [
+    [0.001, 0],
+    [0.8, 0],
+    [0.945, 0.025],
+    [0.99, 0.065],
+    [0.995, 0.14],
+    [0.987, 0.153],
+    [0.997, 0.16],
+    [1, 0.5],
+    [0.997, 0.84],
+    [0.987, 0.85],
+    [0.995, 0.86],
+    [0.987, 0.921],
+    [0.952, 0.96],
+    [0.872, 0.984],
+    [0.72, 0.996],
+    [0.001, 1],
+  ]
+  const g = new T.LatheGeometry(
+    rings.map(([r, y]) => new T.Vector2(r * w, y * h)),
+    28,
+  )
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) g.attributes.uv.setY(i, pos.getY(i) / h)
+  g.rotateY(Math.PI / 2)
+  g.scale(1, 1, d / w)
+  return g
+}
+
+function doritoBody(w: number, d: number, h: number) {
+  const s = new T.Shape()
+  s.moveTo(-w + 0.26, 0.18)
+  s.lineTo(-0.1, h - 0.34)
+  s.quadraticCurveTo(0, h - 0.15, 0.1, h - 0.34)
+  s.lineTo(w - 0.26, 0.18)
+  s.closePath()
+  const g = new T.ExtrudeGeometry(s, {
+    depth: 2 * d - 0.42,
+    bevelThickness: 0.21,
+    bevelSize: 0.17,
+    bevelSegments: 4,
+    curveSegments: 4,
+  })
+  g.translate(0, 0, -d + 0.21)
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i)
+    g.attributes.uv.setXY(i, 0.5 + (Math.sign(z) * x) / (2 * w), y / h + 0.05)
   }
+  return g
+}
+
+function boxBody(w: number, d: number, h: number) {
+  const g = new RoundedBoxGeometry(w * 2, h, d * 2, 3, Math.min(0.32, h * 0.245))
+  g.translate(0, h / 2, 0)
+  // Keep the end caps clean instead of printing a second upside-down logo on top.
+  const uv = g.attributes.uv
+  for (let i = uv.count / 3; i < uv.count * 2 / 3; i++)
+    uv.setXY(i, .23 + .15 * uv.getX(i), .31 + .44 * uv.getY(i))
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i),
+      y = pos.getY(i),
+      x = pos.getX(i)
+    const wave = Math.sin((y / h) * Math.PI) * 0.04
+    pos.setXYZ(i, x * (0.974 + wave), y, z * (0.971 + wave))
+  }
+  return g
+}
+
+/** A lying corrugated culvert. Stacks are whole pipes; author h as stacks * diameter. */
+function tubeBody(b: Bunker) {
+  const alongX = b.w >= b.d,
+    r = Math.min(b.w, b.d),
+    len = 2 * Math.max(b.w, b.d)
+  const stacks = Math.max(1, Math.round(b.h / (2 * r)))
+  const parts: T.BufferGeometry[] = []
+  for (let s = 0; s < stacks; s++) {
+    const g = new T.CylinderGeometry(r, r, len, 18, Math.max(6, Math.min(60, Math.round(len * 5))), false)
+    const pos = g.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const rib = 1 + 0.05 * Math.sin(((pos.getY(i) + len / 2) * Math.PI * 2) / 0.55)
+      pos.setX(i, pos.getX(i) * rib)
+      pos.setZ(i, pos.getZ(i) * rib)
+    }
+    g.computeVertexNormals()
+    if (alongX) g.rotateZ(Math.PI / 2)
+    else g.rotateX(Math.PI / 2)
+    g.translate(0, r + s * 2 * r, 0)
+    parts.push(g)
+  }
+  return mergeGeometries(parts)!
+}
+
+/** Per-kind 3D body. Add an entry here when introducing a kind. */
+const BODY: Record<Kind, (b: Bunker) => T.BufferGeometry> = {
+  can: (b) => canBody(b.w, b.d, b.h),
+  dorito: (b) => doritoBody(b.w, b.d, b.h),
+  brick: (b) => boxBody(b.w, b.d, b.h),
+  beam: (b) => boxBody(b.w, b.d, b.h),
+  tower: (b) => boxBody(b.w, b.d, b.h),
+  tube: tubeBody,
+}
+
+function inflatable(b: Bunker) {
+  const g = BODY[b.kind](b)
   // Very small irregularities catch sunlight along the welded edges.
   const p = g.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -215,20 +257,62 @@ function inflatable(b: Bunker) {
 }
 
 const bagsCache = new WeakMap<Bunker[], Tpl[]>()
+type SkinKind = 'panel' | 'cylinder' | 'tube'
+type Look = { yellow: boolean; skin: SkinKind }
+/** Material family per kind, used to batch bunkers into shared meshes. */
+const LOOK: Record<Kind, (b: Bunker) => Look> = {
+  can: (b) => ({ yellow: Math.abs(b.z) < 7, skin: 'cylinder' }),
+  dorito: () => ({ yellow: true, skin: 'panel' }),
+  brick: () => ({ yellow: false, skin: 'panel' }),
+  beam: () => ({ yellow: false, skin: 'panel' }),
+  tower: (b) => ({ yellow: b.x < 3, skin: 'panel' }),
+  tube: () => ({ yellow: false, skin: 'tube' }),
+}
+let culvert: T.MeshStandardMaterial | undefined
+/** Plain corrugated HDPE for culvert tubes: dark plastic with no tournament print. */
+function tubeSkin() {
+  if (culvert) return culvert
+  const t = canvasMap(1024, 512, (c) => {
+    c.fillStyle = '#272c2d'
+    c.fillRect(0, 0, 1024, 512)
+    const rand = randomSource(97)
+    // Axial weathering streaks and grime.
+    for (let i = 0; i < 3200; i++) {
+      c.fillStyle = rand() > 0.5 ? '#333a3b44' : '#14181955'
+      c.fillRect(rand() * 1024, rand() * 512, 3 + rand() * 30, 1)
+    }
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = '#0d101122'
+      c.fillRect(rand() * 1024, rand() * 512, 1, 8 + rand() * 60)
+    }
+    const shade = c.createLinearGradient(0, 0, 0, 512)
+    shade.addColorStop(0, '#fafaff10')
+    shade.addColorStop(0.5, '#ffffff00')
+    shade.addColorStop(1, '#03040e66')
+    c.fillStyle = shade
+    c.fillRect(0, 0, 1024, 512)
+  })
+  culvert = share(new T.MeshStandardMaterial({
+    map: share(t), normalMap: vinylNormal(), roughness: .55, metalness: .01,
+  }))
+  return culvert
+}
 export function buildBags(field: Bunker[], id: number): Tpl[] {
   const hit = bagsCache.get(field)
   if (hit) return hit
-  const batches: T.BufferGeometry[][] = [[], [], [], []]
+  const batches = new Map<string, { look: Look; geos: T.BufferGeometry[] }>()
   field.forEach((b) => {
-    const yellow =
-      b.kind === 'dorito' || (b.kind === 'tower' && b.x < 3) || (b.kind === 'can' && Math.abs(b.z) < 7)
-    batches[(yellow ? 2 : 0) + (b.kind === 'can' ? 1 : 0)].push(inflatable(b))
+    const look = LOOK[b.kind](b)
+    const key = `${look.yellow}|${look.skin}`
+    const batch = batches.get(key) ?? { look, geos: [] }
+    batch.geos.push(inflatable(b))
+    batches.set(key, batch)
   })
   const out: Tpl[] = []
-  batches.forEach((geos, i) => {
-    if (!geos.length) return
-    out.push(tplOf(new T.Mesh(mergeGeometries(geos)!, skin(i >= 2, !!(i % 2), id)), true, true))
-  })
+  for (const { look, geos } of batches.values()) {
+    const material = look.skin === 'tube' ? tubeSkin() : skin(look.yellow, look.skin === 'cylinder', id)
+    out.push(tplOf(new T.Mesh(mergeGeometries(geos)!, material), true, true))
+  }
   const shade = share(
     canvasMap(128, 128, (c) => {
       const grad = c.createRadialGradient(64, 64, 12, 64, 64, 64)
@@ -437,7 +521,7 @@ function buildSurrounds(id: number, detail: boolean) {
   printed.wrapS = T.RepeatWrapping
   printed.repeat.set(4, 1)
   const board = share(new T.MeshBasicMaterial({ map: printed }))
-  const crowd = share(new T.MeshBasicMaterial({ map: share(bitmap('stand', 2.5)), color: 0x97a6b8, side: T.DoubleSide }))
+  const crowd = share(new T.MeshBasicMaterial({ map: share(bitmap(stand, 2.5)), color: 0x97a6b8, side: T.DoubleSide }))
   const sign = share(new T.MeshBasicMaterial({ map: banner(FIELD[id]) }))
   const big = share(new T.MeshBasicMaterial({ map: banner('Tournament paintball') }))
   const flag = canvasMap(208, 768, (c) => {

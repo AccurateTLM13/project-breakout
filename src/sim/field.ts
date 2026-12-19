@@ -2,7 +2,7 @@ import { clamp } from './content'
 
 export type Pos = { x: number; z: number }
 export type Point = Pos & { y: number }
-export type Kind = 'can' | 'brick' | 'dorito' | 'beam' | 'tower'
+export type Kind = 'can' | 'brick' | 'dorito' | 'beam' | 'tower' | 'tube'
 export interface Bunker extends Pos {
   w: number
   d: number
@@ -11,6 +11,19 @@ export interface Bunker extends Pos {
   name: string
   /** Stable identity from the authored name; unaffected by mirroring or lane flip. */
   key: string
+}
+/** Collision profile per kind; the single source of truth for sim math. */
+export type Collider = 'cylinder' | 'box' | 'prism'
+export const COLLIDER: Record<Kind, Collider> = {
+  can: 'cylinder',
+  dorito: 'prism',
+  brick: 'box',
+  beam: 'box',
+  tower: 'box',
+  // A lying culvert: box collision is deliberate for now. It matches stacked
+  // pipes and the authored h exactly; swap in a cylinder profile if the
+  // rounded shoulders ever matter to gameplay.
+  tube: 'box',
 }
 export const X = 18,
   Z = 23,
@@ -32,6 +45,36 @@ export const dist = (a: Pos, b: Pos) => Math.sqrt(dist2(a, b))
 // Same route slots on every field. Only the near half and center line are authored.
 type Placement = [Kind, string, number, number, number, number, number]
 const courses: Record<number, { home: Placement[]; center: Placement[] }> = {
+  1: { // Spillway – corrugated pipe walls around a split center gate.
+    home: [
+      ['tube', 'Home', 0.4, 18.8, 3.4, .48, .96],
+      ['can', 'Left can', -7.2, 16.6, .55, .55, 2],
+      ['can', 'Right can', 7.6, 17, .55, .55, 1.75],
+      ['tube', 'Snake corner', -14.6, 18.6, 1.8, .5, 2],
+      ['tube', 'D corner', 14.8, 18.2, 1.8, .5, 2],
+      ['tube', 'Snake insert', -11, 13.4, .48, 2.6, .96],
+      ['tube', 'D1', 10.6, 12.4, 2, .48, .96],
+      ['tube', 'Left post', -4, 11.8, .8, .8, 1.6],
+      ['tube', 'Snake 1', -15.4, 9.4, .45, 2.2, .9],
+      ['tube', 'D2', 14.9, 8.4, 1.6, .48, .96],
+      ['tube', 'Center wedge', 0.8, 8, 1.5, .55, 2.2],
+      ['tube', 'Right post', 5, 7, .45, 1.8, .9],
+      ['tube', 'Snake 2', -12.6, 4.2, 2.2, .48, .96],
+      ['tube', 'D3', 9.8, 3.6, 1.9, .48, .96],
+      ['tube', 'West wall', -16.4, 4, .45, 3.6, .9],
+      ['tube', 'East wall', 16.4, 3.2, .45, 2.8, .9],
+      ['tube', 'Snake gate', -9.6, 7, 1.2, .48, 1.92],
+      ['can', 'Tire stack', 6.4, 2.4, .7, .7, 1.3],
+      ['brick', 'Forty', 2.6, 3, 1.6, .6, 1.2],
+    ],
+    center: [
+      ['can', 'Snake 50', -15.2, 0, .6, .6, 1.6],
+      ['can', 'D50', 15.2, 0, .6, .6, 1.6],
+      ['tube', 'Gate West', -6, 0, 3, .5, 1],
+      ['tube', 'Gate East', 6, 0, 3, .5, 1],
+      ['tube', 'Center stack', 0, 0, .9, .6, 2.4],
+    ],
+  },
   3: { // Switchyard – staggered tracks leading to a pair of central towers.
     home: [
       ['brick', 'Home', 0, 17.6, 2.3, .64, 1.04],
@@ -190,7 +233,8 @@ export function clip(b: Bunker, origin: Point, dx: number, dy: number, dz: numbe
     high = Math.min(1, Math.max(base, top))
     if (low > high) return Infinity
   } else if (y > b.h + pad || y < -pad) return Infinity
-  if (b.kind === 'can') {
+  const collider = COLLIDER[b.kind]
+  if (collider === 'cylinder') {
     const a = (dx * dx) / (w * w) + (dz * dz) / (d * d)
     const halfB = (x * dx) / (w * w) + (z * dz) / (d * d)
     const c = (x * x) / (w * w) + (z * z) / (d * d) - 1
@@ -210,7 +254,7 @@ export function clip(b: Bunker, origin: Point, dx: number, dy: number, dz: numbe
     low = Math.max(low, Math.min(x1, x2), Math.min(z1, z2))
     high = Math.min(high, Math.max(x1, x2), Math.max(z1, z2))
     if (low > high) return Infinity
-    if (b.kind === 'dorito') {
+    if (collider === 'prism') {
       for (let s = -1; s < 2; s += 2) {
         const slope = (s * b.h) / b.w,
           rate = dy + slope * dx
@@ -236,7 +280,7 @@ export function resolve(p: Pos, bunkers: Bunker[]) {
     const x = p.x - b.x,
       z = p.z - b.z
     if (Math.abs(x) >= b.w + BODY || Math.abs(z) >= b.d + BODY) continue
-    if (b.kind === 'can') {
+    if (COLLIDER[b.kind] === 'cylinder') {
       const len = Math.sqrt((x / (b.w + BODY)) ** 2 + (z / (b.d + BODY)) ** 2)
       if (len > 0 && len < 1) {
         p.x = b.x + x / len

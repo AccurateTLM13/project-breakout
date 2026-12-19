@@ -1,7 +1,7 @@
 export const TEAM = ['Raptors', 'Havoc', 'Surge', 'Onyx']
 export const STRATEGY = ['Balanced', 'Snake pressure', 'Center rush', 'Dorito overload']
 export const ROLES = ['Flex', 'Support', 'Anchor', 'Snake', 'Dorito']
-export const FIELD = ['Palm Circuit', 'Crosswind', 'Split Peak', 'Switchyard', 'High Desert', 'Timberline']
+export const FIELD = ['Palm Circuit', 'Spillway', 'Split Peak', 'Switchyard', 'High Desert', 'Timberline']
 export const DIFFICULTY = ['Club', 'Open', 'Pro']
 export const POINT_SECONDS = 75
 export const DT = 1 / 60
@@ -37,8 +37,14 @@ export const MARKERS: MarkerProfile[] = [
   { name: 'Relay P', feel: 'Pump • fast cycle, light on the move', interval: 25, scatter: 0.0036, agility: 1.06, pump: true },
   { name: 'Meridian P', feel: 'Pump • slow cycle, tightest grouping', interval: 38, scatter: 0.0017, agility: 0.99, pump: true },
   { name: "Cobalt ’05", feel: 'Cobalt blue, balanced response', ...balanced },
+  { name: 'Angel', feel: 'Smooth spool valve, light on the trigger', interval: 5, scatter: 0.004, agility: 1 },
+  { name: 'Mantis S1', feel: 'Light spool, quick handling', interval: 6, scatter: 0.004, agility: 1.04 },
+  { name: 'Vanguard S1', feel: 'Billet spool, crisp trigger snap', interval: 5, scatter: 0.0042, agility: 1.03 },
 ]
 export const COBALT = 8
+export const ANGEL = 9
+export const MANTIS = 10
+export const VANGUARD = 11
 export const PUMPS = MARKERS.flatMap((m, i) => m.pump ? [i] : [])
 export const VARIANTS = [
   { name: 'Open', pump: false, paint: 0 },

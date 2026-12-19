@@ -107,7 +107,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 
 ## Technology and assets
 
-Godot was preferred but unavailable in the required React/Vite environment. This release uses TypeScript, Three.js, React, Tailwind and a portable Electron runtime. The same fixed-step rules power both interactive clients and the headless league harness. No hosted gameplay services, accounts, analytics or external AI calls are used. Daily Breakout is derived from the local calendar and a hash, not a server clock. The four original, generated JPG plates in `src/art/` supply the cover, turf, background horizon and crowd. The [venue atlas](reports/studio/ART.md) adds three more skylines. Geometry, marks, effects, skins, animation and synthesized audio are authored in this repository. Fonts are Barlow and Barlow Condensed via Fontsource; icons use Lucide and custom vectors. See `THIRD_PARTY.txt` plus the notices in the Windows folder.
+Godot was preferred but unavailable in the required React/Vite environment. This release uses TypeScript, Three.js, React, Tailwind and a portable Electron runtime. The same fixed-step rules power both interactive clients and the headless league harness. No hosted gameplay services, accounts, analytics or external AI calls are used. Daily Breakout is derived from the local calendar and a hash, not a server clock. The original, generated image plates in `src/art/` supply the cover, turf, background horizon and crowd. The [venue atlas](reports/studio/ART.md) adds three more skylines. Geometry, marks, effects, skins, animation and synthesized audio are authored in this repository. Fonts are Barlow and Barlow Condensed via Fontsource; icons use Lucide and custom vectors. See `THIRD_PARTY.txt` plus the notices in the Windows folder.
 
 ## Quick verification
 
@@ -118,6 +118,9 @@ npm run test:browser
 npm run test:controller
 npm run test:pump
 npm run test:cobalt
+npm run test:tabs
+npm run test:import
+npm run test:dailyseed
 ```
 
 `verify` runs the typechecks (src + tests), both unit suites, the 108-match league and the build. The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.

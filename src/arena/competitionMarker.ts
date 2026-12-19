@@ -1,9 +1,12 @@
 import * as T from 'three'
-import { COBALT, COLORS, MARKERS, type Gear } from '../sim/content'
+import { COBALT, ANGEL, MANTIS, VANGUARD, COLORS, MARKERS, type Gear } from '../sim/content'
 import { Builder } from './model'
 import { cord, grid, loft, plate, turned, type Profile } from './sculpt'
 import { batch, hopperScale, rigSpace, markerFinishes, stud, tank } from './markerStudio'
 import { graphics, ink, reservoirWidth, type Identity } from './markerLivery'
+import { mantisDistant } from './Mantis'
+import { importedDistant } from './importedMarker'
+import vanguardS1 from './imported/vanguard-s1'
 
 const half = Math.PI / 2, sides = [-1, 1]
 const black = '#10141d', rubber = '#252935', steel = '#8b9bac', silver = '#cdd5dc', graphite = '#343d50'
@@ -235,7 +238,7 @@ function stroke(b: Builder, slide: Builder, compact: boolean, accent: string) {
   slide.tube(accent, end-6, -32, 0, 24.4, 3, 0, half, 24.4, 24)
 }
 
-function loaderProfile(n: number): Profile[] {
+export function loaderProfile(n: number): Profile[] {
   return [
     [0,42,76,1],[2,35,84,17],[6,32,91,26],[14,29,100,34],[26,25,109,40],
     [45,20,118,45],[66,14,123,49],[85,7,125,52],[104,1,124,53],[123,0,123,53],
@@ -245,13 +248,12 @@ function loaderProfile(n: number): Profile[] {
 }
 
 // The flat rear pad, gasket and inset lights are the surfaces nearest the camera.
-function loader(b: Builder, d: Design, accent: string) {
-  const n = d.loader.nose
+export function buildLoader(b: Builder, n: number, accent: string, lightUpper = false) {
   const profile = loaderProfile(n)
   const seam = (x: number) => 51 - Math.sin(x/79)*14 + Math.max(0,x-154)*.34 + n*Math.max(0,x-145)/80
   const g = loft(profile, .8, 32), pos = g.attributes.position
   const colors = [], tone = new T.Color()
-  const upper = new T.Color(d.id === 'flux' ? '#515e72' : '#303649'), base = new T.Color('#131721')
+  const upper = new T.Color(lightUpper ? '#515e72' : '#303649'), base = new T.Color('#131721')
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), h = y-seam(x)
     tone.copy(base).lerp(upper, T.MathUtils.smoothstep(h, -4, 9))
@@ -332,7 +334,7 @@ function sculpt(d: Design, accent: string, pump: boolean) {
   plate(metal, d.metal, 22, 1.4, [[mount-35,5],[mount-22,9,mount-15,18],
     [mount+15,18],[mount+21,10,mount+29,7],[mount+23,2],[mount-31,2]])
   metal.tube(d.metal,mount,19,0,16.3,4,0,0,16.3,26)
-  const profile = loader(gloss, d, accent)
+  const profile = buildLoader(gloss, d.loader.nose, accent, d.id === 'flux')
   batch(group, 'Anodized ' + d.id, metal.geometry(), anodized)
   batch(group, 'Rubber and neoprene', soft.geometry(), rubber)
   batch(group, 'Smoke', gloss.geometry(), smoke)
@@ -369,10 +371,20 @@ const vintage = {
   tip: 519, metal: '#254891',
   loader: { mount: 154, rise: 50, length: .96, height: 1, nose: 1 },
 }
+
+// Simplified Angel field proxy. Barrel points +X, body center, grip hangs down.
+const angelDistant = {
+  id: 'angel' as const,
+  shell: [[0,-30,-7,12],[100,-30,-7,12],[100,-30,12,13],[270,-30,12,13]] as Profile[],
+  tip: 270, metal: '#b87a5c',
+  loader: { mount: 20, rise: 10, length: 1, height: 1, nose: 0 },
+}
 export function distantMarker(gear: Gear) {
   const { name, pump } = MARKERS[gear.marker]
-  const d = gear.marker === COBALT ? vintage : designs[name]
-  const accent = gear.marker === COBALT ? vintage.metal : COLORS[gear.color]
+  if (gear.marker === MANTIS) return mantisDistant(hopperScale(gear.hopper))
+  if (gear.marker === VANGUARD) return importedDistant(vanguardS1, gear)
+  const d = gear.marker === COBALT ? vintage : gear.marker === ANGEL ? angelDistant : designs[name]
+  const accent = gear.marker === COBALT ? vintage.metal : gear.marker === ANGEL ? '#d4d0c6' : COLORS[gear.color]
   const b = new Builder(), size = hopperScale(gear.hopper)
   const { mount, rise, length, height, nose } = d.loader
   const profile = loaderProfile(nose)
@@ -381,7 +393,7 @@ export function distantMarker(gear: Gear) {
   const last = d.shell[d.shell.length-1]
   const start = last[0] - 8, span = d.tip - start
   const tall = d.id === 'classic'
-  const lengthScale = d.id === 'cobalt' ? 1 : tankLength(d.id)
+  const lengthScale = d.id === 'cobalt' || d.id === 'angel' ? 1 : tankLength(d.id)
   b.add(loft([cap(d.shell[0]), ...d.shell, cap(last)], .6, 6), d.metal, 0,0,0)
     .add(top.translate(-119,0,0).scale(size*length,size*height,size), graphite, mount,rise,0)
     .tube(black, mount, rise/2, 0, 15, rise+17, 0,0,15,6)

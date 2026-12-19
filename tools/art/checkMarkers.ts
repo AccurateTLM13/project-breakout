@@ -4,10 +4,12 @@ import { marker } from '../../src/arena/Marker'
 import { baseGear, COLORS, LOADERS, MARKERS, COBALT } from '../../src/sim/content'
 
 // Run against real browser canvases. A warm image cache must not bypass this.
-export function checkMarkers() {
+export function checkMarkers(only: string[] = []) {
   const shapes = new Set<string>()
   let count = 0
   for (const [index, profile] of MARKERS.entries()) {
+    const id = profile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    if (only.length && !only.includes(id) && !only.includes(profile.name)) continue
     const require = (ok: unknown, problem: string) => {
       if (!ok) throw Error(profile.name + ' • ' + problem)
     }

@@ -76,6 +76,19 @@ test('consecutive wins build a streak, a loss resets it, replays do not double c
   assert.equal(dailyBadge(state, '2026-12-17'), 'NEW')
 })
 
+test('a winning replay of a lost day restores the streak that day earned', () => {
+  let state = readDaily(null)
+  state = recordDaily(state, result('2026-12-14', true))
+  state = recordDaily(state, result('2026-12-15', false))
+  assert.equal(state.streak, 0)
+  state = recordDaily(state, result('2026-12-15', true))
+  assert.equal(state.streak, 2, 'the day is now a win, so both days count')
+  assert.equal(dailyBadge(state, '2026-12-15'), 'WON')
+  state = recordDaily(state, result('2026-12-16', true))
+  assert.equal(state.streak, 3)
+  assert.equal(state.bestStreak, 3)
+})
+
 test('a missed day ends the streak but a win today starts a new one', () => {
   let state = recordDaily(readDaily(null), result('2026-12-14', true))
   assert.equal(liveStreak(state, '2026-12-15'), 1)

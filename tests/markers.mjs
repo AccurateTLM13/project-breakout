@@ -9,7 +9,7 @@ import { LOADERS, MARKERS } from '../src/sim/content.ts'
 import { SAVE_KEY } from '../src/sim/career.ts'
 import { feedback } from '../src/markerFeedback.ts'
 
-const file = 'dist/index.html'
+const file = process.argv[2] || 'dist/index.html'
 const hash = () => createHash('sha256').update(readFileSync(file)).digest('hex')
 const high = process.argv.includes('--gpu')
 const output = high ? 'out/marker-play-high' : 'out/marker-play'

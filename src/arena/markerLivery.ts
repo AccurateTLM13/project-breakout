@@ -14,6 +14,8 @@ const icons = {
   classic: 'M88 9L98 38L72 24Q34 14 26 51Q20 79 59 75L95 56L76 90Q-6 106 5 49Q16 -5 88 9Z M35 51L76 38L62 59Z',
   relay: 'M5 11H74L96 32L75 56H55L87 89H56L13 43H64L73 32H22Z M4 48L43 89H4Z',
   meridian: 'M1 86L21 14H40L50 44L60 14H79L99 86H75L66 49L50 89L34 49L25 86Z',
+  mantis: 'M2 90L20 10H40L50 44L60 10H80L98 90H76L68 42L54 76H46L32 42L24 90Z',
+  vanguard: 'M4 14H28L50 58L72 14H96L58 88H42Z M26 14H42L50 32L58 14H74L50 58Z',
 }
 export type Identity = keyof typeof icons
 
@@ -79,6 +81,15 @@ export function ink(id: Identity, name: string, accent: string) {
     c.fillStyle = accent
     c.fillText('P R O J E C T    /    P B', 704, 618, 525)
     for (let i = 0; i < 38; i++) c.fillRect(442 + i * 14, 675, i % 3 ? 4 : 8, 42)
+    if (id === 'mantis') {
+      // Printed barrel porting strip, sampled by the Mantis factory.
+      c.fillStyle = '#141821'
+      for (let i = 0; i < 20; i++) {
+        c.beginPath()
+        c.arc(432 + i * 22, 880 + (i % 3) * 14, 4.6 + (i % 2) * 1.9, 0, Math.PI * 2)
+        c.fill()
+      }
+    }
   }))
   const material = share(new T.MeshStandardMaterial({ map, metalness: .07, roughness: .61, alphaTest: .36 }))
   inks.set(key, material)

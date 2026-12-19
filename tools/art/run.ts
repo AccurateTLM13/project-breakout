@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 import { catalog, type Asset } from './catalog'
 import type { render } from './render'
@@ -84,6 +85,9 @@ if (pending.length || checkMarkers) {
     configFile: false, publicDir: false, logLevel: 'error', cacheDir: '.cache/art-vite',
     server: { host: '127.0.0.1', port: 5193 },
     optimizeDeps: { entries: ['tools/art/render.ts'] },
+    // Same mapping as vite.config.ts. The art tool has no config file of its
+    // own, so the shared media module must be resolved here too.
+    resolve: { alias: { 'virtual:media': fileURLToPath(new URL('../../src/art/media.web.ts', import.meta.url)) } },
   })
   let browser
   try {
@@ -101,7 +105,9 @@ if (pending.length || checkMarkers) {
     })
     await page.goto(url + 'tools/art/index.html')
     if (checkMarkers) {
-      const count = await page.evaluate(async module => (await import(module)).checkMarkers(), '/tools/art/checkMarkers.ts')
+      const only = filters.filter(filter => filter !== 'markers')
+      const count = await page.evaluate(async ({ module, only }) => (await import(module)).checkMarkers(only),
+        { module: '/tools/art/checkMarkers.ts', only })
       if (errors.length) throw Error(errors.join('\n'))
       console.log(count, 'marker / hopper / finish combinations checked')
     }

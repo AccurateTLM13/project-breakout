@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Builder } from './model'
 
 // Shared art primitives. Work in a local XY elevation and transform once when batching.
@@ -50,7 +51,7 @@ export function turned(profile: Point[], segments = 16) {
   return new T.LatheGeometry(profile.map(([y, r]) => new T.Vector2(r, y)), segments)
 }
 
-export function plate(b: Builder, color: string, depth: number, bevel: number, path: number[][], z = 0) {
+export function plate(b: Builder, color: string, depth: number, bevel: number, path: number[][], z = 0, crease = 0) {
   const s = new T.Shape()
   s.moveTo(path[0][0], path[0][1])
   for (const [x, y, a, c, u, v] of path.slice(1)) {
@@ -59,9 +60,12 @@ export function plate(b: Builder, color: string, depth: number, bevel: number, p
     else s.lineTo(x, y)
   }
   s.closePath()
-  const g = new T.ExtrudeGeometry(s, {
+  let g: T.BufferGeometry = new T.ExtrudeGeometry(s, {
     depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: bevel < .7 ? 8 : 5,
   })
+  // The extrusion is non-indexed, so its default normals are flat per face.
+  // A crease pass keeps hard corners but smooths bevels and curved contours.
+  if (crease) g = toCreasedNormals(g, crease)
   const uv = g.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 80, uv.getY(i) / 80)
   b.add(g, color, 0, 0, z - depth / 2)

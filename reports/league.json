@@ -3,127 +3,122 @@
     "environment": "win32 x64, v24.21.0, 12 logical CPUs",
     "matches": 108,
     "firstSeed": 8200,
-    "ticks": 391425,
+    "ticks": 394849,
     "stepSeconds": 0.016666666666666666,
-    "liveSeconds": 5734.750000000002,
-    "points": 263,
+    "liveSeconds": 5800.8166666666675,
+    "points": 260,
     "reasons": {
-      "Elimination": 200,
-      "Buzzer": 63
+      "Elimination": 198,
+      "Buzzer": 62
     },
     "secondsPerPoint": {
-      "min": 8.116666666666667,
-      "median": 21,
-      "max": 66.51666666666667,
-      "average": 21.805133079847916
+      "min": 9.716666666666667,
+      "median": 22.216666666666665,
+      "max": 57.483333333333334,
+      "average": 22.310833333333335
     },
     "homeWinsByDifficulty": [
-      26,
+      24,
       14,
-      7
+      9
     ],
     "variants": [
       {
         "name": "Open",
         "games": 26,
-        "points": 66,
-        "paint": 12338,
-        "hits": 450,
-        "buzzer": 8,
-        "shotsPerPoint": 186.9,
-        "tagPercent": 3.6
+        "points": 68,
+        "paint": 13383,
+        "hits": 451,
+        "buzzer": 12,
+        "shotsPerPoint": 196.8,
+        "tagPercent": 3.4
       },
       {
         "name": "Pump only",
         "games": 28,
-        "points": 69,
-        "paint": 3106,
-        "hits": 483,
-        "buzzer": 16,
-        "shotsPerPoint": 45,
-        "tagPercent": 15.6
+        "points": 68,
+        "paint": 2883,
+        "hits": 469,
+        "buzzer": 17,
+        "shotsPerPoint": 42.4,
+        "tagPercent": 16.3
       },
       {
         "name": "Pump 10",
         "games": 28,
-        "points": 66,
-        "paint": 2885,
-        "hits": 443,
-        "buzzer": 25,
-        "shotsPerPoint": 43.7,
-        "tagPercent": 15.4
+        "points": 67,
+        "paint": 2850,
+        "hits": 449,
+        "buzzer": 24,
+        "shotsPerPoint": 42.5,
+        "tagPercent": 15.8
       },
       {
         "name": "Limited 30",
         "games": 26,
-        "points": 62,
-        "paint": 3895,
-        "hits": 441,
-        "buzzer": 14,
-        "shotsPerPoint": 62.8,
+        "points": 57,
+        "paint": 3858,
+        "hits": 435,
+        "buzzer": 9,
+        "shotsPerPoint": 67.7,
         "tagPercent": 11.3
       }
     ],
-    "shots": 22224,
-    "tags": 1817,
+    "shots": 22974,
+    "tags": 1804,
     "friendly": 34,
-    "reloads": 7,
-    "maxPaint": 23,
-    "arrivals": 5300,
-    "routes": 6230,
-    "moves": 3457,
-    "support": 1814,
-    "rotations": 1372,
-    "cover": 4794,
-    "calls": 2530,
-    "sight": 147016,
-    "occluded": 809587,
-    "wallSeconds": 12.6220564,
-    "ticksPerSecond": 31011.19085476436,
-    "cpuSeconds": 11.531,
-    "startHeapBytes": 9457040,
-    "endHeapBytes": 37067304,
-    "peakRssKiB": 128924
+    "reloads": 19,
+    "maxPaint": 20,
+    "arrivals": 5364,
+    "routes": 6319,
+    "moves": 3578,
+    "support": 1901,
+    "rotations": 1715,
+    "cover": 5474,
+    "calls": 2510,
+    "sight": 149738,
+    "occluded": 847058,
+    "wallSeconds": 9.263985700000001,
+    "ticksPerSecond": 42621.93539439509,
+    "cpuSeconds": 9.5,
+    "startHeapBytes": 9125080,
+    "endHeapBytes": 32584848,
+    "peakRssKiB": 105212
   },
   "rows": [
     {
       "seed": 8200,
       "field": "Palm Circuit",
       "variant": "Open",
-      "shots": 815,
-      "tags": 24,
+      "shots": 526,
+      "tags": 15,
       "flip": false,
       "plan": 0,
       "skill": 0,
       "away": 1,
       "score": [
-        1,
-        2
+        2,
+        0
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 32.983333333333334
+          "seconds": 20.916666666666668
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 26.3
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 20.7
+          "seconds": 22.883333333333333
         }
       ]
     },
     {
       "seed": 8201,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Open",
-      "shots": 352,
-      "tags": 14,
+      "shots": 411,
+      "tags": 12,
       "flip": true,
       "plan": 1,
       "skill": 0,
@@ -136,12 +131,12 @@
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 9.5
+          "seconds": 23.216666666666665
         },
         {
           "side": 0,
-          "reason": "Elimination",
-          "seconds": 38.71666666666667
+          "reason": "Buzzer",
+          "seconds": 25.849999999999998
         }
       ]
     },
@@ -292,33 +287,28 @@
     },
     {
       "seed": 8207,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump only",
-      "shots": 180,
-      "tags": 24,
+      "shots": 92,
+      "tags": 16,
       "flip": false,
       "plan": 2,
       "skill": 1,
       "away": 1,
       "score": [
-        1,
+        0,
         2
       ],
       "points": [
         {
           "side": 1,
-          "reason": "Elimination",
-          "seconds": 31.03333333333333
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 23.766666666666666
+          "reason": "Buzzer",
+          "seconds": 34.43333333333333
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 22.433333333333334
+          "seconds": 23.066666666666666
         }
       ]
     },
@@ -380,7 +370,7 @@
       "seed": 8210,
       "field": "High Desert",
       "variant": "Limited 30",
-      "shots": 193,
+      "shots": 175,
       "tags": 17,
       "flip": true,
       "plan": 1,
@@ -393,13 +383,13 @@
       "points": [
         {
           "side": 0,
-          "reason": "Elimination",
-          "seconds": 22.78333333333333
+          "reason": "Buzzer",
+          "seconds": 28.75
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 22.933333333333334
+          "seconds": 24.166666666666668
         }
       ]
     },
@@ -407,26 +397,26 @@
       "seed": 8211,
       "field": "Timberline",
       "variant": "Limited 30",
-      "shots": 134,
-      "tags": 15,
+      "shots": 102,
+      "tags": 13,
       "flip": false,
       "plan": 2,
       "skill": 1,
       "away": 1,
       "score": [
-        2,
-        0
+        0,
+        2
       ],
       "points": [
         {
-          "side": 0,
-          "reason": "Buzzer",
-          "seconds": 66.51666666666667
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 21.45
         },
         {
-          "side": 0,
+          "side": 1,
           "reason": "Buzzer",
-          "seconds": 30.55
+          "seconds": 22.383333333333333
         }
       ]
     },
@@ -464,10 +454,10 @@
     },
     {
       "seed": 8213,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump 10",
-      "shots": 77,
-      "tags": 13,
+      "shots": 67,
+      "tags": 14,
       "flip": true,
       "plan": 3,
       "skill": 2,
@@ -480,12 +470,12 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 15.366666666666667
+          "seconds": 21.78333333333333
         },
         {
           "side": 1,
-          "reason": "Buzzer",
-          "seconds": 29.566666666666666
+          "reason": "Elimination",
+          "seconds": 25.733333333333334
         }
       ]
     },
@@ -493,26 +483,31 @@
       "seed": 8214,
       "field": "Split Peak",
       "variant": "Limited 30",
-      "shots": 105,
-      "tags": 16,
+      "shots": 215,
+      "tags": 21,
       "flip": false,
       "plan": 0,
       "skill": 2,
       "away": 1,
       "score": [
-        2,
-        0
+        1,
+        2
       ],
       "points": [
         {
-          "side": 0,
+          "side": 1,
           "reason": "Elimination",
-          "seconds": 22.066666666666666
+          "seconds": 16.95
         },
         {
           "side": 0,
+          "reason": "Elimination",
+          "seconds": 21.816666666666666
+        },
+        {
+          "side": 1,
           "reason": "Buzzer",
-          "seconds": 24.916666666666668
+          "seconds": 30.683333333333334
         }
       ]
     },
@@ -520,26 +515,26 @@
       "seed": 8215,
       "field": "Switchyard",
       "variant": "Limited 30",
-      "shots": 54,
+      "shots": 113,
       "tags": 15,
       "flip": true,
       "plan": 1,
       "skill": 2,
       "away": 1,
       "score": [
-        0,
-        2
+        2,
+        0
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 16.2
+          "seconds": 23.53333333333333
         },
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 11.383333333333333
+          "seconds": 21.416666666666668
         }
       ]
     },
@@ -547,8 +542,8 @@
       "seed": 8216,
       "field": "High Desert",
       "variant": "Open",
-      "shots": 569,
-      "tags": 24,
+      "shots": 496,
+      "tags": 18,
       "flip": false,
       "plan": 2,
       "skill": 2,
@@ -559,19 +554,19 @@
       ],
       "points": [
         {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 18.616666666666667
-        },
-        {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 15
+          "seconds": 12.616666666666667
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 20.666666666666668
+          "seconds": 13.766666666666666
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 10.55
         }
       ]
     },
@@ -579,26 +574,26 @@
       "seed": 8217,
       "field": "Timberline",
       "variant": "Open",
-      "shots": 320,
-      "tags": 11,
+      "shots": 341,
+      "tags": 16,
       "flip": true,
       "plan": 3,
       "skill": 2,
       "away": 1,
       "score": [
-        0,
-        2
+        2,
+        0
       ],
       "points": [
         {
-          "side": 1,
-          "reason": "Buzzer",
-          "seconds": 24.083333333333332
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 25.75
         },
         {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 17.066666666666666
+          "side": 0,
+          "reason": "Buzzer",
+          "seconds": 30.55
         }
       ]
     },
@@ -606,40 +601,35 @@
       "seed": 8218,
       "field": "Palm Circuit",
       "variant": "Limited 30",
-      "shots": 280,
-      "tags": 22,
+      "shots": 151,
+      "tags": 13,
       "flip": true,
       "plan": 3,
       "skill": 0,
       "away": 1,
       "score": [
-        1,
-        2
+        2,
+        0
       ],
       "points": [
         {
-          "side": 1,
-          "reason": "Buzzer",
-          "seconds": 25.633333333333333
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 19.75
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 21.53333333333333
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 24.416666666666668
+          "seconds": 17.866666666666667
         }
       ]
     },
     {
       "seed": 8219,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Limited 30",
-      "shots": 158,
-      "tags": 11,
+      "shots": 146,
+      "tags": 18,
       "flip": false,
       "plan": 0,
       "skill": 0,
@@ -652,12 +642,12 @@
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 20.966666666666665
+          "seconds": 33.81666666666666
         },
         {
           "side": 0,
-          "reason": "Buzzer",
-          "seconds": 23.083333333333332
+          "reason": "Elimination",
+          "seconds": 38.233333333333334
         }
       ]
     },
@@ -665,31 +655,26 @@
       "seed": 8220,
       "field": "Split Peak",
       "variant": "Open",
-      "shots": 587,
-      "tags": 21,
+      "shots": 359,
+      "tags": 11,
       "flip": true,
       "plan": 1,
       "skill": 0,
       "away": 1,
       "score": [
-        1,
+        0,
         2
       ],
       "points": [
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 14.15
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 18.916666666666668
+          "seconds": 14.866666666666667
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 28.78333333333333
+          "seconds": 19.383333333333333
         }
       ]
     },
@@ -697,8 +682,8 @@
       "seed": 8221,
       "field": "Switchyard",
       "variant": "Open",
-      "shots": 373,
-      "tags": 13,
+      "shots": 429,
+      "tags": 10,
       "flip": false,
       "plan": 2,
       "skill": 0,
@@ -711,12 +696,12 @@
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 16.816666666666666
+          "seconds": 18.583333333333332
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 20.85
+          "seconds": 20.816666666666666
         }
       ]
     },
@@ -783,35 +768,40 @@
       "seed": 8224,
       "field": "Palm Circuit",
       "variant": "Open",
-      "shots": 329,
-      "tags": 15,
+      "shots": 576,
+      "tags": 22,
       "flip": true,
       "plan": 0,
       "skill": 1,
       "away": 1,
       "score": [
-        0,
+        1,
         2
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 18.933333333333334
+          "seconds": 16.216666666666665
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 16.85
+          "seconds": 18.083333333333332
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 20.583333333333332
         }
       ]
     },
     {
       "seed": 8225,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Open",
-      "shots": 807,
-      "tags": 22,
+      "shots": 616,
+      "tags": 21,
       "flip": false,
       "plan": 1,
       "skill": 1,
@@ -822,19 +812,19 @@
       ],
       "points": [
         {
-          "side": 1,
-          "reason": "Buzzer",
-          "seconds": 29.466666666666665
-        },
-        {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 14.583333333333334
+          "seconds": 21.65
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 44.75
+          "seconds": 23.78333333333333
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 23.55
         }
       ]
     },
@@ -990,33 +980,33 @@
     },
     {
       "seed": 8231,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump only",
-      "shots": 189,
-      "tags": 21,
+      "shots": 122,
+      "tags": 18,
       "flip": true,
       "plan": 2,
       "skill": 2,
       "away": 1,
       "score": [
-        1,
-        2
+        2,
+        1
       ],
       "points": [
         {
           "side": 1,
-          "reason": "Elimination",
-          "seconds": 22.45
+          "reason": "Buzzer",
+          "seconds": 28.516666666666666
         },
         {
           "side": 0,
-          "reason": "Buzzer",
-          "seconds": 41.6
+          "reason": "Elimination",
+          "seconds": 27.666666666666668
         },
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 23.733333333333334
+          "seconds": 25.483333333333334
         }
       ]
     },
@@ -1078,31 +1068,26 @@
       "seed": 8234,
       "field": "High Desert",
       "variant": "Limited 30",
-      "shots": 160,
-      "tags": 24,
+      "shots": 148,
+      "tags": 13,
       "flip": false,
       "plan": 1,
       "skill": 2,
       "away": 1,
       "score": [
-        2,
-        1
+        0,
+        2
       ],
       "points": [
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 9.883333333333333
+          "seconds": 9.716666666666667
         },
         {
-          "side": 0,
+          "side": 1,
           "reason": "Elimination",
-          "seconds": 15.366666666666667
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 15.383333333333333
+          "seconds": 16.85
         }
       ]
     },
@@ -1110,31 +1095,26 @@
       "seed": 8235,
       "field": "Timberline",
       "variant": "Limited 30",
-      "shots": 146,
-      "tags": 21,
+      "shots": 102,
+      "tags": 17,
       "flip": true,
       "plan": 2,
       "skill": 2,
       "away": 1,
       "score": [
-        1,
-        2
+        2,
+        0
       ],
       "points": [
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 15.25
+          "seconds": 22.03333333333333
         },
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 18.116666666666667
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 17.2
+          "seconds": 21.2
         }
       ]
     },
@@ -1172,33 +1152,33 @@
     },
     {
       "seed": 8237,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump 10",
-      "shots": 143,
-      "tags": 19,
+      "shots": 103,
+      "tags": 22,
       "flip": false,
       "plan": 3,
       "skill": 0,
       "away": 2,
       "score": [
-        2,
-        1
+        1,
+        2
       ],
       "points": [
         {
+          "side": 1,
+          "reason": "Buzzer",
+          "seconds": 32.416666666666664
+        },
+        {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 20.416666666666668
+          "seconds": 27.05
         },
         {
           "side": 1,
-          "reason": "Buzzer",
-          "seconds": 30.7
-        },
-        {
-          "side": 0,
-          "reason": "Buzzer",
-          "seconds": 20.433333333333334
+          "reason": "Elimination",
+          "seconds": 27.03333333333333
         }
       ]
     },
@@ -1206,31 +1186,26 @@
       "seed": 8238,
       "field": "Split Peak",
       "variant": "Limited 30",
-      "shots": 198,
-      "tags": 21,
+      "shots": 176,
+      "tags": 17,
       "flip": true,
       "plan": 0,
       "skill": 0,
       "away": 2,
       "score": [
         2,
-        1
+        0
       ],
       "points": [
         {
-          "side": 1,
-          "reason": "Buzzer",
-          "seconds": 26.616666666666667
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 23.516666666666666
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 16.133333333333333
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 19.583333333333332
+          "seconds": 22.516666666666666
         }
       ]
     },
@@ -1239,155 +1214,10 @@
       "field": "Switchyard",
       "variant": "Limited 30",
       "shots": 99,
-      "tags": 12,
+      "tags": 15,
       "flip": false,
       "plan": 1,
       "skill": 0,
-      "away": 2,
-      "score": [
-        2,
-        0
-      ],
-      "points": [
-        {
-          "side": 0,
-          "reason": "Buzzer",
-          "seconds": 24.7
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 17.316666666666666
-        }
-      ]
-    },
-    {
-      "seed": 8240,
-      "field": "High Desert",
-      "variant": "Open",
-      "shots": 481,
-      "tags": 21,
-      "flip": true,
-      "plan": 2,
-      "skill": 0,
-      "away": 2,
-      "score": [
-        2,
-        1
-      ],
-      "points": [
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 12.766666666666666
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 15.533333333333333
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 16.75
-        }
-      ]
-    },
-    {
-      "seed": 8241,
-      "field": "Timberline",
-      "variant": "Open",
-      "shots": 455,
-      "tags": 18,
-      "flip": false,
-      "plan": 3,
-      "skill": 0,
-      "away": 2,
-      "score": [
-        2,
-        1
-      ],
-      "points": [
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 31.816666666666666
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 12.75
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 18.28333333333333
-        }
-      ]
-    },
-    {
-      "seed": 8242,
-      "field": "Palm Circuit",
-      "variant": "Limited 30",
-      "shots": 134,
-      "tags": 14,
-      "flip": false,
-      "plan": 3,
-      "skill": 1,
-      "away": 2,
-      "score": [
-        2,
-        0
-      ],
-      "points": [
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 20.666666666666668
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 22.7
-        }
-      ]
-    },
-    {
-      "seed": 8243,
-      "field": "Crosswind",
-      "variant": "Limited 30",
-      "shots": 164,
-      "tags": 11,
-      "flip": true,
-      "plan": 0,
-      "skill": 1,
-      "away": 2,
-      "score": [
-        2,
-        0
-      ],
-      "points": [
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 14.299999999999999
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 20.65
-        }
-      ]
-    },
-    {
-      "seed": 8244,
-      "field": "Split Peak",
-      "variant": "Open",
-      "shots": 457,
-      "tags": 16,
-      "flip": false,
-      "plan": 1,
-      "skill": 1,
       "away": 2,
       "score": [
         0,
@@ -1397,12 +1227,162 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 31.383333333333333
+          "seconds": 26.45
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 14.266666666666666
+          "seconds": 16.55
+        }
+      ]
+    },
+    {
+      "seed": 8240,
+      "field": "High Desert",
+      "variant": "Open",
+      "shots": 292,
+      "tags": 11,
+      "flip": true,
+      "plan": 2,
+      "skill": 0,
+      "away": 2,
+      "score": [
+        2,
+        0
+      ],
+      "points": [
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 13.4
+        },
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 12.916666666666666
+        }
+      ]
+    },
+    {
+      "seed": 8241,
+      "field": "Timberline",
+      "variant": "Open",
+      "shots": 538,
+      "tags": 17,
+      "flip": false,
+      "plan": 3,
+      "skill": 0,
+      "away": 2,
+      "score": [
+        1,
+        2
+      ],
+      "points": [
+        {
+          "side": 1,
+          "reason": "Buzzer",
+          "seconds": 24.116666666666667
+        },
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 17.716666666666665
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 23.9
+        }
+      ]
+    },
+    {
+      "seed": 8242,
+      "field": "Palm Circuit",
+      "variant": "Limited 30",
+      "shots": 164,
+      "tags": 17,
+      "flip": false,
+      "plan": 3,
+      "skill": 1,
+      "away": 2,
+      "score": [
+        2,
+        0
+      ],
+      "points": [
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 22.633333333333333
+        },
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 19.78333333333333
+        }
+      ]
+    },
+    {
+      "seed": 8243,
+      "field": "Spillway",
+      "variant": "Limited 30",
+      "shots": 232,
+      "tags": 24,
+      "flip": true,
+      "plan": 0,
+      "skill": 1,
+      "away": 2,
+      "score": [
+        1,
+        2
+      ],
+      "points": [
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 29.816666666666666
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 33.2
+        },
+        {
+          "side": 1,
+          "reason": "Buzzer",
+          "seconds": 22.2
+        }
+      ]
+    },
+    {
+      "seed": 8244,
+      "field": "Split Peak",
+      "variant": "Open",
+      "shots": 496,
+      "tags": 21,
+      "flip": false,
+      "plan": 1,
+      "skill": 1,
+      "away": 2,
+      "score": [
+        1,
+        2
+      ],
+      "points": [
+        {
+          "side": 0,
+          "reason": "Buzzer",
+          "seconds": 25.066666666666666
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 16.7
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 19.116666666666667
         }
       ]
     },
@@ -1410,31 +1390,31 @@
       "seed": 8245,
       "field": "Switchyard",
       "variant": "Open",
-      "shots": 441,
-      "tags": 20,
+      "shots": 504,
+      "tags": 23,
       "flip": true,
       "plan": 2,
       "skill": 1,
       "away": 2,
       "score": [
-        2,
-        1
+        1,
+        2
       ],
       "points": [
         {
-          "side": 0,
-          "reason": "Buzzer",
-          "seconds": 22.53333333333333
-        },
-        {
           "side": 1,
-          "reason": "Buzzer",
-          "seconds": 61.016666666666666
+          "reason": "Elimination",
+          "seconds": 26.15
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 16.116666666666667
+          "seconds": 18.516666666666666
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 18.65
         }
       ]
     },
@@ -1501,42 +1481,10 @@
       "seed": 8248,
       "field": "Palm Circuit",
       "variant": "Open",
-      "shots": 864,
-      "tags": 24,
+      "shots": 461,
+      "tags": 15,
       "flip": false,
       "plan": 0,
-      "skill": 2,
-      "away": 2,
-      "score": [
-        1,
-        2
-      ],
-      "points": [
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 27.966666666666665
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 20.6
-        },
-        {
-          "side": 1,
-          "reason": "Buzzer",
-          "seconds": 25.583333333333332
-        }
-      ]
-    },
-    {
-      "seed": 8249,
-      "field": "Crosswind",
-      "variant": "Open",
-      "shots": 455,
-      "tags": 12,
-      "flip": true,
-      "plan": 1,
       "skill": 2,
       "away": 2,
       "score": [
@@ -1547,12 +1495,44 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 20.05
+          "seconds": 15.9
         },
         {
           "side": 1,
-          "reason": "Buzzer",
-          "seconds": 21.716666666666665
+          "reason": "Elimination",
+          "seconds": 25.016666666666666
+        }
+      ]
+    },
+    {
+      "seed": 8249,
+      "field": "Spillway",
+      "variant": "Open",
+      "shots": 543,
+      "tags": 20,
+      "flip": true,
+      "plan": 1,
+      "skill": 2,
+      "away": 2,
+      "score": [
+        1,
+        2
+      ],
+      "points": [
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 18.2
+        },
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 28.65
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 18.15
         }
       ]
     },
@@ -1708,28 +1688,28 @@
     },
     {
       "seed": 8255,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump only",
-      "shots": 85,
-      "tags": 16,
+      "shots": 82,
+      "tags": 13,
       "flip": false,
       "plan": 2,
       "skill": 0,
       "away": 2,
       "score": [
-        2,
-        0
+        0,
+        2
       ],
       "points": [
         {
-          "side": 0,
+          "side": 1,
           "reason": "Elimination",
-          "seconds": 14.45
+          "seconds": 26.866666666666667
         },
         {
-          "side": 0,
+          "side": 1,
           "reason": "Elimination",
-          "seconds": 29.933333333333334
+          "seconds": 16.9
         }
       ]
     },
@@ -1791,31 +1771,26 @@
       "seed": 8258,
       "field": "High Desert",
       "variant": "Limited 30",
-      "shots": 166,
-      "tags": 18,
+      "shots": 142,
+      "tags": 15,
       "flip": true,
       "plan": 1,
       "skill": 0,
       "away": 2,
       "score": [
-        1,
-        2
+        2,
+        0
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 16.03333333333333
+          "seconds": 18.03333333333333
         },
         {
           "side": 0,
           "reason": "Buzzer",
-          "seconds": 23.166666666666668
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 12.583333333333334
+          "seconds": 28.65
         }
       ]
     },
@@ -1823,26 +1798,26 @@
       "seed": 8259,
       "field": "Timberline",
       "variant": "Limited 30",
-      "shots": 130,
-      "tags": 13,
+      "shots": 128,
+      "tags": 14,
       "flip": false,
       "plan": 2,
       "skill": 0,
       "away": 2,
       "score": [
-        0,
-        2
+        2,
+        0
       ],
       "points": [
         {
-          "side": 1,
-          "reason": "Buzzer",
-          "seconds": 25.516666666666666
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 17.8
         },
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 20.4
+          "seconds": 34.833333333333336
         }
       ]
     },
@@ -1875,10 +1850,10 @@
     },
     {
       "seed": 8261,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump 10",
-      "shots": 81,
-      "tags": 13,
+      "shots": 62,
+      "tags": 12,
       "flip": true,
       "plan": 3,
       "skill": 1,
@@ -1890,13 +1865,13 @@
       "points": [
         {
           "side": 1,
-          "reason": "Elimination",
-          "seconds": 22.65
+          "reason": "Buzzer",
+          "seconds": 24.4
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 16.066666666666666
+          "seconds": 23.35
         }
       ]
     },
@@ -1904,26 +1879,31 @@
       "seed": 8262,
       "field": "Split Peak",
       "variant": "Limited 30",
-      "shots": 104,
-      "tags": 17,
+      "shots": 220,
+      "tags": 25,
       "flip": false,
       "plan": 0,
       "skill": 1,
       "away": 2,
       "score": [
-        0,
+        1,
         2
       ],
       "points": [
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 14.483333333333333
+          "seconds": 22.983333333333334
+        },
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 23.016666666666666
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 25.35
+          "seconds": 17.766666666666666
         }
       ]
     },
@@ -1931,37 +1911,10 @@
       "seed": 8263,
       "field": "Switchyard",
       "variant": "Limited 30",
-      "shots": 85,
-      "tags": 14,
+      "shots": 127,
+      "tags": 16,
       "flip": true,
       "plan": 1,
-      "skill": 1,
-      "away": 2,
-      "score": [
-        0,
-        2
-      ],
-      "points": [
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 28.4
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 19.516666666666666
-        }
-      ]
-    },
-    {
-      "seed": 8264,
-      "field": "High Desert",
-      "variant": "Open",
-      "shots": 403,
-      "tags": 18,
-      "flip": false,
-      "plan": 2,
       "skill": 1,
       "away": 2,
       "score": [
@@ -1971,24 +1924,24 @@
       "points": [
         {
           "side": 0,
-          "reason": "Elimination",
-          "seconds": 17.983333333333334
+          "reason": "Buzzer",
+          "seconds": 27.116666666666667
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 17.483333333333334
+          "seconds": 32.6
         }
       ]
     },
     {
-      "seed": 8265,
-      "field": "Timberline",
+      "seed": 8264,
+      "field": "High Desert",
       "variant": "Open",
-      "shots": 317,
-      "tags": 18,
-      "flip": true,
-      "plan": 3,
+      "shots": 548,
+      "tags": 21,
+      "flip": false,
+      "plan": 2,
       "skill": 1,
       "away": 2,
       "score": [
@@ -1999,17 +1952,49 @@
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 19.1
+          "seconds": 12.8
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 20.166666666666668
+          "seconds": 14.65
         },
         {
           "side": 1,
+          "reason": "Elimination",
+          "seconds": 17.15
+        }
+      ]
+    },
+    {
+      "seed": 8265,
+      "field": "Timberline",
+      "variant": "Open",
+      "shots": 853,
+      "tags": 21,
+      "flip": true,
+      "plan": 3,
+      "skill": 1,
+      "away": 2,
+      "score": [
+        2,
+        1
+      ],
+      "points": [
+        {
+          "side": 1,
           "reason": "Buzzer",
-          "seconds": 21.516666666666666
+          "seconds": 38.55
+        },
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 23.066666666666666
+        },
+        {
+          "side": 0,
+          "reason": "Buzzer",
+          "seconds": 35.36666666666667
         }
       ]
     },
@@ -2017,7 +2002,7 @@
       "seed": 8266,
       "field": "Palm Circuit",
       "variant": "Limited 30",
-      "shots": 146,
+      "shots": 106,
       "tags": 14,
       "flip": true,
       "plan": 3,
@@ -2030,22 +2015,22 @@
       "points": [
         {
           "side": 1,
-          "reason": "Buzzer",
-          "seconds": 35.9
+          "reason": "Elimination",
+          "seconds": 12.733333333333333
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 17.583333333333332
+          "seconds": 17
         }
       ]
     },
     {
       "seed": 8267,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Limited 30",
-      "shots": 155,
-      "tags": 12,
+      "shots": 130,
+      "tags": 16,
       "flip": false,
       "plan": 0,
       "skill": 2,
@@ -2058,12 +2043,12 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 17.683333333333334
+          "seconds": 31.816666666666666
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 13.616666666666667
+          "seconds": 20.583333333333332
         }
       ]
     },
@@ -2071,10 +2056,42 @@
       "seed": 8268,
       "field": "Split Peak",
       "variant": "Open",
-      "shots": 209,
-      "tags": 12,
+      "shots": 413,
+      "tags": 19,
       "flip": true,
       "plan": 1,
+      "skill": 2,
+      "away": 2,
+      "score": [
+        1,
+        2
+      ],
+      "points": [
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 17.333333333333332
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 15.25
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 31.7
+        }
+      ]
+    },
+    {
+      "seed": 8269,
+      "field": "Switchyard",
+      "variant": "Open",
+      "shots": 213,
+      "tags": 13,
+      "flip": false,
+      "plan": 2,
       "skill": 2,
       "away": 2,
       "score": [
@@ -2085,44 +2102,12 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 14.366666666666667
+          "seconds": 15.816666666666666
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 8.116666666666667
-        }
-      ]
-    },
-    {
-      "seed": 8269,
-      "field": "Switchyard",
-      "variant": "Open",
-      "shots": 361,
-      "tags": 22,
-      "flip": false,
-      "plan": 2,
-      "skill": 2,
-      "away": 2,
-      "score": [
-        1,
-        2
-      ],
-      "points": [
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 15.983333333333333
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 24.066666666666666
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 17.566666666666666
+          "seconds": 14.616666666666667
         }
       ]
     },
@@ -2184,10 +2169,42 @@
       "seed": 8272,
       "field": "Palm Circuit",
       "variant": "Open",
-      "shots": 637,
-      "tags": 19,
+      "shots": 832,
+      "tags": 20,
       "flip": true,
       "plan": 0,
+      "skill": 0,
+      "away": 3,
+      "score": [
+        2,
+        1
+      ],
+      "points": [
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 19.2
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 23.366666666666667
+        },
+        {
+          "side": 0,
+          "reason": "Buzzer",
+          "seconds": 34.36666666666667
+        }
+      ]
+    },
+    {
+      "seed": 8273,
+      "field": "Spillway",
+      "variant": "Open",
+      "shots": 715,
+      "tags": 17,
+      "flip": false,
+      "plan": 1,
       "skill": 0,
       "away": 3,
       "score": [
@@ -2198,44 +2215,17 @@
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 18.866666666666667
+          "seconds": 27.166666666666668
+        },
+        {
+          "side": 1,
+          "reason": "Buzzer",
+          "seconds": 31.866666666666667
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 13.616666666666667
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 20.266666666666666
-        }
-      ]
-    },
-    {
-      "seed": 8273,
-      "field": "Crosswind",
-      "variant": "Open",
-      "shots": 379,
-      "tags": 13,
-      "flip": false,
-      "plan": 1,
-      "skill": 0,
-      "away": 3,
-      "score": [
-        2,
-        0
-      ],
-      "points": [
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 24.35
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 20.883333333333333
+          "seconds": 22.3
         }
       ]
     },
@@ -2386,33 +2376,28 @@
     },
     {
       "seed": 8279,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump only",
-      "shots": 171,
-      "tags": 23,
+      "shots": 50,
+      "tags": 13,
       "flip": true,
       "plan": 2,
       "skill": 1,
       "away": 3,
       "score": [
-        1,
+        0,
         2
       ],
       "points": [
         {
-          "side": 0,
+          "side": 1,
           "reason": "Elimination",
-          "seconds": 22.15
+          "seconds": 16.5
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 25.25
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 28.133333333333333
+          "seconds": 24.733333333333334
         }
       ]
     },
@@ -2479,26 +2464,26 @@
       "seed": 8282,
       "field": "High Desert",
       "variant": "Limited 30",
-      "shots": 145,
-      "tags": 14,
+      "shots": 124,
+      "tags": 13,
       "flip": false,
       "plan": 1,
       "skill": 1,
       "away": 3,
       "score": [
-        0,
-        2
+        2,
+        0
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Buzzer",
-          "seconds": 17.1
+          "seconds": 17.45
         },
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 28.516666666666666
+          "seconds": 17.7
         }
       ]
     },
@@ -2506,31 +2491,26 @@
       "seed": 8283,
       "field": "Timberline",
       "variant": "Limited 30",
-      "shots": 175,
-      "tags": 21,
+      "shots": 106,
+      "tags": 15,
       "flip": true,
       "plan": 2,
       "skill": 1,
       "away": 3,
       "score": [
-        1,
-        2
+        2,
+        0
       ],
       "points": [
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 16.616666666666667
+          "seconds": 22.05
         },
         {
-          "side": 1,
+          "side": 0,
           "reason": "Buzzer",
-          "seconds": 65.41666666666667
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 23.7
+          "seconds": 29.183333333333334
         }
       ]
     },
@@ -2563,39 +2543,12 @@
     },
     {
       "seed": 8285,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump 10",
-      "shots": 64,
-      "tags": 16,
+      "shots": 98,
+      "tags": 19,
       "flip": false,
       "plan": 3,
-      "skill": 2,
-      "away": 3,
-      "score": [
-        0,
-        2
-      ],
-      "points": [
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 21.316666666666666
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 21.483333333333334
-        }
-      ]
-    },
-    {
-      "seed": 8286,
-      "field": "Split Peak",
-      "variant": "Limited 30",
-      "shots": 209,
-      "tags": 23,
-      "flip": true,
-      "plan": 0,
       "skill": 2,
       "away": 3,
       "score": [
@@ -2606,17 +2559,44 @@
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 25.716666666666665
+          "seconds": 27.3
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 15.4
+          "seconds": 19.28333333333333
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 25.466666666666665
+          "seconds": 14.799999999999999
+        }
+      ]
+    },
+    {
+      "seed": 8286,
+      "field": "Split Peak",
+      "variant": "Limited 30",
+      "shots": 157,
+      "tags": 15,
+      "flip": true,
+      "plan": 0,
+      "skill": 2,
+      "away": 3,
+      "score": [
+        0,
+        2
+      ],
+      "points": [
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 14.883333333333333
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 31.333333333333332
         }
       ]
     },
@@ -2624,26 +2604,31 @@
       "seed": 8287,
       "field": "Switchyard",
       "variant": "Limited 30",
-      "shots": 85,
-      "tags": 13,
+      "shots": 98,
+      "tags": 23,
       "flip": false,
       "plan": 1,
       "skill": 2,
       "away": 3,
       "score": [
-        0,
+        1,
         2
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 11.3
+          "seconds": 22.616666666666667
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 22.316666666666666
+          "seconds": 17.333333333333332
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 15.683333333333334
         }
       ]
     },
@@ -2651,42 +2636,10 @@
       "seed": 8288,
       "field": "High Desert",
       "variant": "Open",
-      "shots": 279,
-      "tags": 19,
+      "shots": 321,
+      "tags": 15,
       "flip": true,
       "plan": 2,
-      "skill": 2,
-      "away": 3,
-      "score": [
-        2,
-        1
-      ],
-      "points": [
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 9.55
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 10.65
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 19.733333333333334
-        }
-      ]
-    },
-    {
-      "seed": 8289,
-      "field": "Timberline",
-      "variant": "Open",
-      "shots": 414,
-      "tags": 11,
-      "flip": false,
-      "plan": 3,
       "skill": 2,
       "away": 3,
       "score": [
@@ -2697,12 +2650,44 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 20.35
+          "seconds": 29.349999999999998
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 17.966666666666665
+          "seconds": 14.016666666666666
+        }
+      ]
+    },
+    {
+      "seed": 8289,
+      "field": "Timberline",
+      "variant": "Open",
+      "shots": 563,
+      "tags": 20,
+      "flip": false,
+      "plan": 3,
+      "skill": 2,
+      "away": 3,
+      "score": [
+        2,
+        1
+      ],
+      "points": [
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 32.766666666666666
+        },
+        {
+          "side": 1,
+          "reason": "Buzzer",
+          "seconds": 25.15
+        },
+        {
+          "side": 0,
+          "reason": "Elimination",
+          "seconds": 17.7
         }
       ]
     },
@@ -2710,63 +2695,58 @@
       "seed": 8290,
       "field": "Palm Circuit",
       "variant": "Limited 30",
-      "shots": 169,
-      "tags": 21,
+      "shots": 272,
+      "tags": 22,
       "flip": false,
       "plan": 3,
       "skill": 0,
       "away": 3,
       "score": [
-        2,
-        1
+        1,
+        2
       ],
       "points": [
         {
           "side": 1,
-          "reason": "Elimination",
-          "seconds": 19.25
+          "reason": "Buzzer",
+          "seconds": 28.883333333333333
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 10.4
+          "seconds": 16.466666666666665
         },
         {
-          "side": 0,
+          "side": 1,
           "reason": "Elimination",
-          "seconds": 27.016666666666666
+          "seconds": 27.333333333333332
         }
       ]
     },
     {
       "seed": 8291,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Limited 30",
-      "shots": 241,
-      "tags": 23,
+      "shots": 151,
+      "tags": 16,
       "flip": true,
       "plan": 0,
       "skill": 0,
       "away": 3,
       "score": [
         2,
-        1
+        0
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 22
+          "seconds": 28.666666666666668
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 25.616666666666667
-        },
-        {
-          "side": 0,
-          "reason": "Buzzer",
-          "seconds": 25.366666666666667
+          "seconds": 22.216666666666665
         }
       ]
     },
@@ -2774,26 +2754,31 @@
       "seed": 8292,
       "field": "Split Peak",
       "variant": "Open",
-      "shots": 384,
-      "tags": 12,
+      "shots": 602,
+      "tags": 19,
       "flip": false,
       "plan": 1,
       "skill": 0,
       "away": 3,
       "score": [
         2,
-        0
+        1
       ],
       "points": [
         {
           "side": 0,
+          "reason": "Buzzer",
+          "seconds": 25.2
+        },
+        {
+          "side": 1,
           "reason": "Elimination",
-          "seconds": 14.549999999999999
+          "seconds": 22.78333333333333
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 21.9
+          "seconds": 10.533333333333333
         }
       ]
     },
@@ -2801,26 +2786,31 @@
       "seed": 8293,
       "field": "Switchyard",
       "variant": "Open",
-      "shots": 372,
-      "tags": 11,
+      "shots": 559,
+      "tags": 18,
       "flip": true,
       "plan": 2,
       "skill": 0,
       "away": 3,
       "score": [
-        2,
-        0
+        1,
+        2
       ],
       "points": [
         {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 20.333333333333332
+          "side": 1,
+          "reason": "Buzzer",
+          "seconds": 30.766666666666666
         },
         {
           "side": 0,
-          "reason": "Buzzer",
-          "seconds": 23.183333333333334
+          "reason": "Elimination",
+          "seconds": 20.983333333333334
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 15.483333333333333
         }
       ]
     },
@@ -2882,8 +2872,8 @@
       "seed": 8296,
       "field": "Palm Circuit",
       "variant": "Open",
-      "shots": 631,
-      "tags": 17,
+      "shots": 771,
+      "tags": 23,
       "flip": false,
       "plan": 0,
       "skill": 1,
@@ -2896,49 +2886,44 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 12.266666666666666
+          "seconds": 35.266666666666666
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 18.833333333333332
+          "seconds": 22.05
         },
         {
           "side": 0,
           "reason": "Elimination",
-          "seconds": 19.65
+          "seconds": 13.183333333333334
         }
       ]
     },
     {
       "seed": 8297,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Open",
-      "shots": 647,
-      "tags": 23,
+      "shots": 405,
+      "tags": 13,
       "flip": true,
       "plan": 1,
       "skill": 1,
       "away": 3,
       "score": [
-        1,
+        0,
         2
       ],
       "points": [
         {
           "side": 1,
-          "reason": "Elimination",
-          "seconds": 25.65
-        },
-        {
-          "side": 0,
-          "reason": "Elimination",
-          "seconds": 21.85
+          "reason": "Buzzer",
+          "seconds": 39.75
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 28.233333333333334
+          "seconds": 15.049999999999999
         }
       ]
     },
@@ -3099,28 +3084,33 @@
     },
     {
       "seed": 8303,
-      "field": "Crosswind",
+      "field": "Spillway",
       "variant": "Pump only",
-      "shots": 61,
-      "tags": 13,
+      "shots": 117,
+      "tags": 23,
       "flip": false,
       "plan": 2,
       "skill": 2,
       "away": 3,
       "score": [
-        0,
+        1,
         2
       ],
       "points": [
         {
-          "side": 1,
+          "side": 0,
           "reason": "Elimination",
-          "seconds": 14.966666666666667
+          "seconds": 26.55
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 17.8
+          "seconds": 22.966666666666665
+        },
+        {
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 29.683333333333334
         }
       ]
     },
@@ -3182,8 +3172,8 @@
       "seed": 8306,
       "field": "High Desert",
       "variant": "Limited 30",
-      "shots": 92,
-      "tags": 15,
+      "shots": 146,
+      "tags": 14,
       "flip": true,
       "plan": 1,
       "skill": 2,
@@ -3196,12 +3186,12 @@
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 14.316666666666666
+          "seconds": 12.633333333333333
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 17.366666666666667
+          "seconds": 21.15
         }
       ]
     },
@@ -3209,31 +3199,26 @@
       "seed": 8307,
       "field": "Timberline",
       "variant": "Limited 30",
-      "shots": 168,
-      "tags": 24,
+      "shots": 128,
+      "tags": 17,
       "flip": false,
       "plan": 2,
       "skill": 2,
       "away": 3,
       "score": [
-        1,
+        0,
         2
       ],
       "points": [
         {
-          "side": 0,
-          "reason": "Buzzer",
-          "seconds": 29.633333333333333
+          "side": 1,
+          "reason": "Elimination",
+          "seconds": 34.8
         },
         {
           "side": 1,
           "reason": "Elimination",
-          "seconds": 31.3
-        },
-        {
-          "side": 1,
-          "reason": "Elimination",
-          "seconds": 21.78333333333333
+          "seconds": 20.85
         }
       ]
     }

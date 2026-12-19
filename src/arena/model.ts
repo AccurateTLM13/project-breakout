@@ -1,9 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import horizon from '../art/horizon.jpg?inline'
-import turf from '../art/turf.jpg?inline'
-import stand from '../art/stand.jpg?inline'
 
 // Parts that move as one piece share one vertex-colored draw call.
 export class Builder {
@@ -117,9 +114,8 @@ export function canvasMap(w: number, h: number, draw: (c: CanvasRenderingContext
   t.anisotropy = 4
   return t
 }
-const plates = { horizon, turf, stand }
-export function bitmap(file: keyof typeof plates, repeatX = 1, repeatY = 1) {
-  const t = new T.TextureLoader().load(plates[file])
+export function bitmap(url: string, repeatX = 1, repeatY = 1) {
+  const t = new T.TextureLoader().load(url)
   t.colorSpace = T.SRGBColorSpace
   t.wrapS = T.RepeatWrapping
   t.wrapT = repeatY === 1 ? T.ClampToEdgeWrapping : T.RepeatWrapping

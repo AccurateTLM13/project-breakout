@@ -72,6 +72,14 @@ export function sampleMarkers() {
       }
       actor.update(player, false, game.seconds, 1, false)
       check(!actor.equipment.kit?.visible && !!actor.equipment.proxy?.visible, 'distant kit mismatch')
+      // A kit may expose named morphs instead of extra draws for moving parts.
+      const anodized = arena.model.getObjectByName('Anodized silver') as T.Mesh | null
+      if (anodized?.morphTargetDictionary?.trigger !== undefined) {
+        const index = anodized.morphTargetDictionary.trigger
+        const morph = anodized.geometry.morphAttributes.position?.[index]
+        check(!!morph && morph.array.some(value => Math.abs(value) > 1e-4), 'trigger morph is empty')
+        check(anodized.morphTargetInfluences?.[index] === 0, 'trigger rests at zero')
+      }
       check(arena.renderer.getContext().getError() === 0, 'WebGL error')
       samples.push({ name, travel: +travel.toFixed(4) })
     }

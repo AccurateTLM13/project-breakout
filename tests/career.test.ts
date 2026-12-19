@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { exhibition, MARKERS, ROUTES } from '../src/sim/content'
 import { Match, simulate } from '../src/sim/match'
 import { botGear } from '../src/sim/paint'
-import { applyResult, complete, CupResolution, readSave, rookie, setup, type Save } from '../src/sim/career'
+import { applyResult, complete, CupResolution, parseSave, readSave, rookie, setup, type Save } from '../src/sim/career'
 
 function wonCupGame(save: Save, seed: number) {
   const g = new Match(setup(save, 'cup', seed))
@@ -93,13 +93,30 @@ test('readSave rejects corrupt progression and preference types', () => {
   assert.deepEqual(readSave(JSON.stringify({ ...good, results: [{ a: 0, b: 1, score: [2, -1] }] })), good)
 })
 
+test('parseSave reports rejection instead of a rookie fallback', () => {
+  const good = rookie()
+  assert.deepEqual(parseSave(JSON.stringify(good)), good)
+  const bad: unknown[] = [
+    null,
+    '',
+    'not json',
+    { ...good, xp: [-1, 0, 0, 0, 0] },
+    { ...good, results: [{ a: 0, b: 1, score: [2, 1] }, { a: 0, b: 1, score: [1, 2] }, { a: 0, b: 1, score: [1, 1] }] },
+    { ...good, settings: { ...good.settings, fov: 100 } },
+    { ...good, gear: { ...good.gear, marker: MARKERS.length } },
+    { ...good, name: 42 },
+  ]
+  for (const value of bad)
+    assert.equal(parseSave(typeof value === 'string' || value === null ? value : JSON.stringify(value)), null)
+})
+
 test('marker catalog: saves accept every marker, reject past the catalog, bots rotate through all', () => {
   const top = MARKERS.length - 1
   const withTop = { ...rookie(), gear: { ...rookie().gear, marker: top } }
   assert.deepEqual(readSave(JSON.stringify(withTop)), withTop)
   const past = { ...rookie(), gear: { ...rookie().gear, marker: top + 1 } }
   assert.deepEqual(readSave(JSON.stringify(past)), rookie())
-  const seen = [...new Set(Array.from({ length: 10 }, (_, id) => botGear(id).marker))].sort((a, b) => a - b)
+  const seen = [...new Set(Array.from({ length: MARKERS.length }, (_, id) => botGear(id).marker))].sort((a, b) => a - b)
   assert.deepEqual(seen, MARKERS.map((_, i) => i))
   for (const team of [0, 5]) {
     const roles = Array.from({ length: 5 }, (_, slot) => MARKERS[botGear(team + slot).marker])

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { turf as turfPlate } from 'virtual:media'
 import { X, Z } from '../sim/field'
 import { bitmap, canvasMap, panel, share } from './model'
 import { randomSource } from './surfaces'
@@ -57,7 +58,7 @@ function grounds() {
 }
 
 function turfMaterial() {
-  const grass = share(bitmap('turf', 46, 46))
+  const grass = share(bitmap(turfPlate, 46, 46))
   grass.anisotropy = 8
   const mask = grounds()
   const m = new T.MeshPhongMaterial({

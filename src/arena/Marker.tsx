@@ -4,9 +4,13 @@ import { competitionMarker } from './competitionMarker'
 import { Builder, disposeScene, share } from './model'
 import { equipment } from './surfaces'
 import { film, lightProbe, rigLighting } from './daylight'
-import { COBALT, COLORS, type Gear } from '../sim/content'
+import { COBALT, ANGEL, MANTIS, VANGUARD, COLORS, type Gear } from '../sim/content'
 import { hopperScale } from './markerStudio'
 import { cobalt } from './Cobalt'
+import { angel } from './Angel'
+import { mantis } from './Mantis'
+import { importedMarker } from './importedMarker'
+import vanguardS1 from './imported/vanguard-s1'
 
 const dark = '#252c31',
   black = '#15181d',
@@ -18,6 +22,9 @@ const markerCache = new Map<string, T.Group>()
 function buildMarker(gear: Gear) {
   const size = hopperScale(gear.hopper)
   if (gear.marker === COBALT) return cobalt(size)
+  if (gear.marker === ANGEL) return angel(size)
+  if (gear.marker === MANTIS) return mantis(size, COLORS[gear.color])
+  if (gear.marker === VANGUARD) return importedMarker(vanguardS1, gear)
   return competitionMarker(gear, size)
 }
 
@@ -138,7 +145,7 @@ export function KitPreview({ gear }: { gear: Gear }) {
     const probe = lightProbe()
     rigLighting(scene, probe)
     scene.add(model)
-    let rotation = -1.36,
+    let rotation = current.marker === ANGEL ? 0 : -1.36,
       prev = 0,
       drag = false,
       raf = 0,
@@ -164,7 +171,8 @@ export function KitPreview({ gear }: { gear: Gear }) {
       last = t
       if (current !== selected.current) {
         const next = selected.current
-        if (current.marker !== next.marker) rotation = -1.36
+        if (current.marker !== next.marker)
+          rotation = next.marker === ANGEL ? 0 : -1.36
         current = next
         scene.remove(model)
         model = marker(current, false)
@@ -179,7 +187,8 @@ export function KitPreview({ gear }: { gear: Gear }) {
         cam.aspect = w / h
         cam.updateProjectionMatrix()
       }
-      cam.position.set(0, 0.13, Math.max(1.4, 2.54 / cam.aspect))
+      const angel = current.marker === ANGEL
+      cam.position.set(0, 0.13, angel ? -Math.max(1.4, 2.54 / cam.aspect) : Math.max(1.4, 2.54 / cam.aspect))
       cam.lookAt(0, 0, 0)
       model.rotation.set(0.08, rotation + Math.sin(t * 0.0005) * 0.16, -.07, 'ZXY')
       if (slide) slide.position.z = .084 * Math.max(0, Math.sin(t * .002)) ** 6

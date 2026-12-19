@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { KitPreview } from './arena/Marker'
-import cover from './art/breakout.jpg?inline'
+import { cover } from 'virtual:media'
 import { readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
 import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
@@ -11,7 +11,9 @@ import { AlphaWelcome } from './ui/AlphaWelcome'
 import { DesktopGate, needsDesktop } from './ui/DesktopGate'
 import { loadDaily } from './ui/dailyStore'
 import { Cup, Loadout, Setup, Team } from './ui/Screens'
-import { Play } from './ui/Play'
+// Match code (arena, stadium, simulation) is its own chunk and only loads when
+// a match starts, so the menu never pays for it.
+const Play = lazy(() => import('./ui/Play').then((m) => ({ default: m.Play })))
 
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
 const ALPHA_SEEN = 'breakout.alpha.v1'
@@ -50,9 +52,31 @@ export default function App() {
   const [previous, setPrevious] = useState<Page>('home')
   const [gate, setGate] = useState(needsDesktop)
   const playing = page === 'match'
+  // Anticipated resource: warm the match chunk while the player is picking a field.
+  useEffect(() => {
+    if (page === 'setup' || page === 'cup') void import('./ui/Play')
+  }, [page])
+  const pageRef = useRef(page)
+  pageRef.current = page
+  const saveRef = useRef(save)
+  saveRef.current = save
+  // Another tab may advance the career while this one sits on a menu with an
+  // older snapshot. Adopt its save instead of overwriting it on the next edit.
+  // An active match keeps its own snapshot; concurrent matches stay last-write-wins.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key !== SAVE_KEY || e.newValue === null || pageRef.current === 'match') return
+      const incoming = readSave(e.newValue)
+      if (JSON.stringify(incoming) !== JSON.stringify(saveRef.current)) update(incoming)
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
   useEffect(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(save))
+      const next = JSON.stringify(save)
+      // Rewriting identical bytes would wake other tabs for no change.
+      if (localStorage.getItem(SAVE_KEY) !== next) localStorage.setItem(SAVE_KEY, next)
     } catch {
       persist(false)
     }
@@ -105,13 +129,27 @@ export default function App() {
         race: spec.race,
         plan: spec.plan,
       })
-    setSpec({ ...spec, squad: squad(0, save.xp, save.name), watch, seed: seed() })
+    // Daily Breakout is one fixture per day, seed included; other modes start fresh.
+    setSpec({
+      ...spec,
+      squad: squad(0, save.xp, save.name),
+      watch,
+      seed: spec.mode === 'daily' ? spec.seed : seed(),
+    })
     navigate('match')
   }
   return (
     <div className={`app ${page !== 'home' ? 'subpage' : ''}`} style={ink}>
       {playing ? (
-        <Play spec={spec} save={save} update={update} exit={navigate} />
+        <Suspense
+          fallback={
+            <div className="arena-loading" role="status">
+              Loading arena
+            </div>
+          }
+        >
+          <Play spec={spec} save={save} update={update} exit={navigate} />
+        </Suspense>
       ) : (
         <>
           <div className="backdrop" aria-hidden="true">

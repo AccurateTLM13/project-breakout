@@ -1,22 +1,57 @@
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join, normalize } from 'node:path'
 
-// Exercise the shipped entry page offline; never import or mutate in-game objects.
-const file = process.argv[2] || 'dist/index.html'
+// Exercise the shipped entry page; never import or mutate in-game objects.
+// A file target runs offline over file:// (standalone build). A directory
+// target is served over http so the modular web build loads as in production.
+const target = process.argv[2] || 'dist/index.html'
+const web = existsSync(target) && statSync(target).isDirectory()
+const mime = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.avif': 'image/avif',
+  '.jpg': 'image/jpeg',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json',
+}
+const server = web
+  ? await new Promise((resolve) => {
+      const s = createServer((req, res) => {
+        let p = decodeURIComponent(new URL(req.url, 'http://local').pathname)
+        if (p.endsWith('/')) p += 'index.html'
+        const f = normalize(join(target, p))
+        if (!f.startsWith(normalize(target)) || !existsSync(f) || statSync(f).isDirectory()) {
+          res.writeHead(404)
+          res.end()
+          return
+        }
+        res.writeHead(200, { 'content-type': mime[extname(f)] || 'application/octet-stream' })
+        res.end(readFileSync(f))
+      })
+      s.listen(0, '127.0.0.1', () => resolve(s))
+    })
+  : null
+const url = server ? `http://127.0.0.1:${server.address().port}/` : pathToFileURL(target).href
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const size = { width: 1280, height: 720 }
-const page = await browser.newPage({ viewport: size, offline: true })
+const page = await browser.newPage({ viewport: size, offline: !web })
 const failures = []
-const run = { chromium: browser.version(), viewport: size, errors: failures, results: [], file }
+const run = { chromium: browser.version(), viewport: size, errors: failures, results: [], file: target }
 page.setDefaultTimeout(20000)
 page.on('pageerror', (e) => failures.push(String(e)))
 page.on('console', (m) => {
   if (m.type() === 'error') failures.push(m.text().slice(0, 400))
 })
 page.on('request', (r) => {
-  if (r.url().startsWith('http')) failures.push('online request: ' + r.url())
+  if (!r.url().startsWith('http')) return
+  if (!web) failures.push('online request: ' + r.url())
+  else if (!r.url().startsWith(url)) failures.push('external request: ' + r.url())
 })
 mkdirSync('reports/screens', { recursive: true })
 const click = (label) => page.getByRole('button', { name: label, exact: true }).first().click()
@@ -34,7 +69,7 @@ try {
     crypto.getRandomValues = (arr) =>
       arr instanceof Uint32Array && arr.length === 1 ? arr.fill(8119) : random(arr)
   })
-  await page.goto(pathToFileURL(file).href)
+  await page.goto(url)
   await wait('.front')
   if (await page.getByRole('button', { name: 'Look around', exact: true }).count()) {
     await screenshot('welcome', 300)
@@ -174,12 +209,13 @@ try {
   assert.match(await page.locator('.interior').innerText(), /QUALIFIER 2/i)
   run.resultsAfterRestart = (await save()).results
   assert.deepEqual(failures, [])
-  writeFileSync('reports/browser.json', JSON.stringify(run, null, 2) + '\n')
-  console.log('Offline interactive tournament pass', run.performance)
+  writeFileSync(web ? 'reports/browser-web.json' : 'reports/browser.json', JSON.stringify(run, null, 2) + '\n')
+  console.log(`Interactive tournament pass (${web ? 'web http' : 'standalone file'})`, run.performance)
 } catch (e) {
   console.error(failures, (await page.locator('body').innerText()).slice(0, 580))
   await screenshot('failure')
   throw e
 } finally {
   await browser.close()
+  server?.close()
 }

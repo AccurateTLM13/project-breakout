@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { drainNavEdges, primeNavEdges } from '../input'
 import { sound } from '../sound'
-import { defaultSettings, readSave, type Save, type Settings as Prefs } from '../sim/career'
+import { defaultSettings, parseSave, type Save, type Settings as Prefs } from '../sim/career'
 import {
   ACTION_META,
   CONTROL_PRESETS,
@@ -555,9 +555,9 @@ export function SettingsPanel({
     if (file.size > 200_000) return setNotice('That file is too large for a career save.')
     try {
       const text = await file.text()
-      const raw = JSON.parse(text)
-      if (raw?.version !== 1 || typeof raw.name !== 'string') throw new Error('not a career')
-      replace(readSave(text))
+      const career = parseSave(text)
+      if (!career) throw new Error('not a career')
+      replace(career)
       setNotice('Career imported. Open My Team to see the record.')
     } catch {
       setNotice('That file is not a Breakout career.')
