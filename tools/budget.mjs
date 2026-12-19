@@ -1,18 +1,23 @@
-// Delivery and bandwidth budget gate (provisional budgets from the P6 plan).
+// Delivery and bandwidth budget gate.
 //
 //   node tools/budget.mjs [--current reports/perf/current.json]
+//                         [--reference reports/perf/reference.json]
 //                         [--baseline reports/perf/baseline.json]
 //                         [--site site] [--dist dist]
 //
-// Checks measured wire bytes from tools/measure.mjs against the budgets and
-// against the recorded baseline, then checks the static delivery invariants
-// that make those measurements hold: tiny HTML shell, hashed assets, cache
-// headers, lazy match chunks, version metadata and the standalone single file.
+// Three distinct kinds of performance guard:
+//  - Absolute ceilings: hard upper bounds for the measured phases (menu,
+//    repeat, incremental match, cumulative cold-to-match, warm match).
+//  - Build-to-build regression budgets: tight limits relative to the accepted
+//    reports/perf/reference.json measurement.
+//  - Legacy baseline floors: minimum improvement over the single-file baseline.
+//  Plus static invariants for shell/assets/cache headers/version/standalone.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const opts = {
   current: 'reports/perf/current.json',
+  reference: 'reports/perf/reference.json',
   baseline: 'reports/perf/baseline.json',
   site: 'site',
   dist: 'dist',
@@ -32,15 +37,30 @@ for (let i = 2; i < process.argv.length; i++) {
   opts[match[1]] = value
 }
 
-const MIB = 1024 * 1024
 const KIB = 1024
-// Provisional budgets (P6). Keep them as explicit constants so a change is a
-// deliberate review decision, not drift in a test threshold.
-const BUDGET_INITIAL_WIRE = 1.6 * MIB
-const BUDGET_REPEAT_WIRE = 15 * KIB
-const MIN_REDUCTION_INITIAL = 0.39
+// Absolute wire-byte ceilings. These are hard UX bounds, deliberately much
+// tighter than the old 1.60 MiB / 15 KiB provisional values.
+const CEILINGS = {
+  cold: 512 * KIB, // 524,288 B
+  warm: 4 * KIB, // 4,096 B
+  matchCold: 2_000_000, // 2.00 MB decimal
+  cumulative: 2_500_000, // 2.50 MB decimal
+  warmMatch: 4 * KIB, // 4,096 B
+}
+// Regression budgets relative to reports/perf/reference.json. Wire-byte
+// measurements are deterministic for a fixed build, so these are tight.
+const REGRESSION = {
+  cold: { add: 16 * KIB, mult: 1.03, label: 'reference + max(16 KiB, 3%)' },
+  warm: { add: 512, mult: 1.1, label: 'reference + max(512 B, 10%)' },
+  matchCold: { add: 32 * KIB, mult: 1.02, label: 'reference + max(32 KiB, 2%)' },
+  cumulative: { add: 32 * KIB, mult: 1.015, label: 'reference + max(32 KiB, 1.5%)' },
+  warmMatch: { add: 512, mult: 1.1, label: 'reference + max(512 B, 10%)' },
+}
+const MIN_REDUCTION_INITIAL = 0.81
 const MIN_REDUCTION_REPEAT = 0.99
 const MAX_SHELL_BYTES = 32 * KIB
+const regressionLimit = (referenceWire, rule) =>
+  Math.max(referenceWire + rule.add, Math.ceil(referenceWire * rule.mult))
 const IMMUTABLE = /max-age=31536000\b.*\bimmutable\b/i
 const REVALIDATE = /^public,\s*max-age=0,\s*must-revalidate$/i
 const MUTABLE_300 = /^public,\s*max-age=300,\s*must-revalidate$/i
@@ -71,44 +91,95 @@ const readJson = (file, label) => {
 }
 
 const baseline = readJson(opts.baseline, 'baseline')
+const reference = readJson(opts.reference, 'reference measurement')
 const current = readJson(opts.current, 'current measurement')
 const cold = current.phases?.cold
 const warm = current.phases?.warm
 const matchCold = current.phases?.matchCold
 const warmMatch = current.phases?.warmMatch
+const refCold = reference.phases?.cold
+const refWarm = reference.phases?.warm
+const refMatchCold = reference.phases?.matchCold
+const refWarmMatch = reference.phases?.warmMatch
 const baseCold = baseline.phases?.cold
 const baseWarm = baseline.phases?.warm
 
-if (!cold || !warm || !matchCold || !warmMatch || !baseCold || !baseWarm) {
-  console.error('budget: current/baseline JSON is missing a required phase (cold, warm, matchCold, warmMatch)')
+if (
+  !cold ||
+  !warm ||
+  !matchCold ||
+  !warmMatch ||
+  !refCold ||
+  !refWarm ||
+  !refMatchCold ||
+  !refWarmMatch ||
+  !baseCold ||
+  !baseWarm
+) {
+  console.error('budget: current/reference/baseline JSON is missing a required phase (cold, warm, matchCold, warmMatch)')
   process.exit(1)
+}
+const cumulative = {
+  wireBytes: cold.wireBytes + matchCold.wireBytes,
+  rawBytes: (cold.rawBytes ?? 0) + (matchCold.rawBytes ?? 0),
+  requestCount: (cold.requestCount ?? 0) + (matchCold.requestCount ?? 0),
+}
+const refCumulative = {
+  wireBytes: refCold.wireBytes + refMatchCold.wireBytes,
+  rawBytes: (refCold.rawBytes ?? 0) + (refMatchCold.rawBytes ?? 0),
+  requestCount: (refCold.requestCount ?? 0) + (refMatchCold.requestCount ?? 0),
 }
 
 // ---------------------------------------------------------------------------
-// Measured budgets
+// Measured budgets: absolute ceilings, regression budgets, legacy floors
 // ---------------------------------------------------------------------------
 const initialReduction = 1 - cold.wireBytes / baseCold.wireBytes
 const repeatReduction = 1 - warm.wireBytes / baseWarm.wireBytes
-
+const measured = { cold, warm, matchCold, cumulative, warmMatch }
+const referencePhases = { cold: refCold, warm: refWarm, matchCold: refMatchCold, cumulative: refCumulative, warmMatch: refWarmMatch }
+const labels = {
+  cold: 'cold menu',
+  warm: 'repeat menu',
+  matchCold: 'incremental match',
+  cumulative: 'cold-to-match cumulative',
+  warmMatch: 'warm match cycle',
+}
+for (const phase of ['cold', 'warm', 'matchCold', 'cumulative', 'warmMatch']) {
+  const ceiling = CEILINGS[phase]
+  check(
+    `absolute ceiling: ${labels[phase]} wire <= ${fmtBytes(ceiling)}`,
+    measured[phase].wireBytes <= ceiling,
+    `${fmtBytes(measured[phase].wireBytes)} (headroom ${fmtBytes(ceiling - measured[phase].wireBytes)})`,
+  )
+}
+for (const phase of ['cold', 'warm', 'matchCold', 'cumulative', 'warmMatch']) {
+  const rule = REGRESSION[phase]
+  const referenceWire = referencePhases[phase].wireBytes
+  const limit = regressionLimit(referenceWire, rule)
+  const delta = measured[phase].wireBytes - referenceWire
+  check(
+    `regression budget: ${labels[phase]} <= ${rule.label} (${fmtBytes(limit)})`,
+    measured[phase].wireBytes <= limit,
+    `${fmtBytes(measured[phase].wireBytes)} vs reference ${fmtBytes(referenceWire)} (${delta >= 0 ? '+' : ''}${delta.toLocaleString('en-US')} B), limit ${fmtBytes(limit)}`,
+  )
+}
 check(
-  'initial wire <= 1.60 MiB',
-  cold.wireBytes <= BUDGET_INITIAL_WIRE,
-  `${fmtBytes(cold.wireBytes)} vs budget ${fmtBytes(BUDGET_INITIAL_WIRE)}`,
-)
-check(
-  'repeat wire <= 15 KiB',
-  warm.wireBytes <= BUDGET_REPEAT_WIRE,
-  `${fmtBytes(warm.wireBytes)} vs budget ${fmtBytes(BUDGET_REPEAT_WIRE)}`,
-)
-check(
-  `initial reduction >= ${pct(MIN_REDUCTION_INITIAL)} vs baseline`,
+  `legacy baseline: cold menu reduction >= ${pct(MIN_REDUCTION_INITIAL)}`,
   initialReduction >= MIN_REDUCTION_INITIAL,
   `${pct(initialReduction)} (${fmtBytes(baseCold.wireBytes)} -> ${fmtBytes(cold.wireBytes)})`,
 )
 check(
-  `repeat reduction >= ${pct(MIN_REDUCTION_REPEAT)} vs baseline`,
+  `legacy baseline: repeat menu reduction >= ${pct(MIN_REDUCTION_REPEAT)}`,
   repeatReduction >= MIN_REDUCTION_REPEAT,
   `${pct(repeatReduction)} (${fmtBytes(baseWarm.wireBytes)} -> ${fmtBytes(warm.wireBytes)})`,
+)
+check(
+  'reported cumulative total matches its phases',
+  current.totals?.coldToMatch?.wireBytes === undefined ||
+    current.totals.coldToMatch.wireBytes === cumulative.wireBytes,
+  current.totals?.coldToMatch
+    ? `${current.totals.coldToMatch.wireBytes} B in report vs ${cumulative.wireBytes} B summed`
+    : 'derived from cold + matchCold',
 )
 
 // ---------------------------------------------------------------------------
@@ -144,6 +215,11 @@ check(
   'repeat visit makes no asset requests',
   warm.requests.every((r) => !isAssetPath(r.path)),
   warm.requests.map((r) => `${r.status} ${r.path}`).join(', '),
+)
+check(
+  'warm match cycle makes no asset requests',
+  warmMatch.requests.every((r) => !isAssetPath(r.path)),
+  warmMatch.requests.map((r) => `${r.status} ${r.path}`).join(', '),
 )
 const assetReqs = [...cold.requests, ...matchCold.requests].filter((r) => isAssetPath(r.path))
 const assetCacheOk = assetReqs.length > 0 && assetReqs.every((r) => IMMUTABLE.test(r.cacheControl))
@@ -387,6 +463,11 @@ if (!existsSync(standalonePath)) {
     !/<script[^>]+\bsrc=/.test(standalone) && !/<link[^>]+rel=["']stylesheet["']/.test(standalone),
     `${standalonePath} ${fmtBytes(statSync(standalonePath).size)}`,
   )
+  check(
+    'standalone build config disables pulse',
+    existsSync('.env.standalone') && /^VITE_PULSE=0$/m.test(readFileSync('.env.standalone', 'utf8')),
+    existsSync('.env.standalone') ? '.env.standalone VITE_PULSE=0' : 'missing .env.standalone',
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -399,8 +480,10 @@ for (const c of checks) {
 }
 console.log(
   `\nbudget: ${checks.length - failed}/${checks.length} checks passed; ` +
-    `initial ${fmtBytes(cold.wireBytes)} (-${pct(initialReduction)}), ` +
+    `cold ${fmtBytes(cold.wireBytes)} (-${pct(initialReduction)}), ` +
     `repeat ${fmtBytes(warm.wireBytes)} (-${pct(repeatReduction)}), ` +
-    `match +${fmtBytes(matchCold.wireBytes)}`,
+    `match +${fmtBytes(matchCold.wireBytes)}, ` +
+    `cumulative ${fmtBytes(cumulative.wireBytes)}, ` +
+    `warmMatch ${fmtBytes(warmMatch.wireBytes)}`,
 )
 if (failed) process.exit(1)

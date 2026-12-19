@@ -414,6 +414,13 @@ function summarize(report, out) {
         `${String(p.requestCount).padStart(3)} req  ${ready}${cache}`,
     )
   }
+  if (report.totals?.coldToMatch) {
+    console.log(
+      `cumulative cold->ready match ${mb(report.totals.coldToMatch.wireBytes)} wire  ` +
+        `${String(report.totals.coldToMatch.requestCount).padStart(3)} req  ` +
+        `(menu-only reduction is separate; matchCold is incremental after menu)`,
+    )
+  }
   const perf = report.heap.performance
   if (perf) {
     console.log(`heap       ${mb(perf.usedJSHeapSize)} used / ${mb(perf.totalJSHeapSize)} total (limit ${mb(perf.jsHeapSizeLimit)})`)
@@ -519,6 +526,11 @@ async function main() {
       return el ? { canvasW: el.width, canvasH: el.height, phase: el.dataset.phase ?? null } : null
     })
 
+    const coldToMatch = {
+      wireBytes: phases.cold.wireBytes + phases.matchCold.wireBytes,
+      rawBytes: phases.cold.rawBytes + phases.matchCold.rawBytes,
+      requestCount: phases.cold.requestCount + phases.matchCold.requestCount,
+    }
     const report = {
       label: opts.label,
       root: opts.root,
@@ -526,6 +538,14 @@ async function main() {
       chromium: browser.version(),
       measuredAt: new Date().toISOString(),
       phases,
+      totals: {
+        coldToMatch,
+        warmMatch: {
+          wireBytes: phases.warmMatch.wireBytes,
+          rawBytes: phases.warmMatch.rawBytes,
+          requestCount: phases.warmMatch.requestCount,
+        },
+      },
       heap: { cdp: cdpHeap, performance: perfHeap },
       canvas,
       errors,

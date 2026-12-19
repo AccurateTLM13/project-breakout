@@ -1,11 +1,13 @@
 name: Delivery checks
 
-# Measures the modular web build, enforces the delivery budgets, exercises
-# incomplete loads / deploy transitions / rollback, and smoke-tests the site.
-# Does not deploy anything (deploys are manual or on main promotion).
+# Reusable gate for deploy workflows plus PR/manual runs. Measures the modular
+# web build, enforces delivery/regression budgets, exercises recovery/deploy/
+# rollback scenarios, checks pulse semantics and mirror indexing, and validates
+# workflow wiring. Does not deploy anything itself.
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
