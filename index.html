@@ -210,6 +210,12 @@
 
         function showRecovery(message) {
           if (!root) return
+          // If application code has already started, in-place re-import cannot
+          // safely undo its module state. Offer only an explicit full reload.
+          var partial = Boolean(window.__PB_APP_BOOTED__)
+          if (partial) {
+            message = 'The game did not finish starting. Reload the page to continue.'
+          }
           root.innerHTML = ''
           root.dataset.boot = 'failed'
           var panel = doc.createElement('div')
@@ -227,11 +233,15 @@
           panel.appendChild(copy)
           var actions = doc.createElement('div')
           actions.className = 'boot-actions'
-          var retry = doc.createElement('button')
-          retry.type = 'button'
-          retry.id = 'pb-boot-retry'
-          retry.textContent = 'Retry'
-          retry.addEventListener('click', retryBoot)
+          var retry = null
+          if (!partial) {
+            retry = doc.createElement('button')
+            retry.type = 'button'
+            retry.id = 'pb-boot-retry'
+            retry.textContent = 'Retry'
+            retry.addEventListener('click', retryBoot)
+            actions.appendChild(retry)
+          }
           var reload = doc.createElement('button')
           reload.type = 'button'
           reload.id = 'pb-boot-reload'
@@ -239,11 +249,11 @@
           reload.addEventListener('click', function () {
             location.reload()
           })
-          actions.appendChild(retry)
           actions.appendChild(reload)
           panel.appendChild(actions)
           root.appendChild(panel)
-          retry.focus()
+          if (retry) retry.focus()
+          else reload.focus()
         }
 
         function fail(kind, script) {
@@ -272,6 +282,12 @@
 
         function retryBoot() {
           if (ready) return
+          // Never re-run entry initialization in place after application code
+          // has started; a full navigation is the only safe recovery.
+          if (window.__PB_APP_BOOTED__) {
+            location.reload()
+            return
+          }
           failed = false
           initDom()
           if (root && bootMarkup) root.innerHTML = bootMarkup

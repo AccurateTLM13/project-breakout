@@ -3,7 +3,8 @@
 // Uses real Vite builds for the next-deployment scenarios instead of renaming
 // hashes in text. Scenarios:
 //  1. Entry script failures: stale-HTML 404 (guarded reload), same-version 404
-//     and 503 (in-place Retry), timeout (in-place Retry), successful recovery.
+//     and 503 (in-place Retry), timeout (in-place Retry), partial initialization
+//     (explicit full-page Reload only), successful recovery.
 //  2. Transient Arena 503: in-place Retry, no reload, no loop; persistent
 //     failure keeps Retry in place.
 //  3. Actual successive build deploy A -> B: stale Arena chunk 404, one guarded
@@ -446,6 +447,47 @@ try {
     console.log('entry timeout: shell recovery and in-place Retry recover')
   }
 
+  // 1e. Partial initialization: entry code started but never reached BootReady.
+  // In-place Retry is unsafe; only an explicit full-page Reload is offered and
+  // must recover once with save preserved.
+  {
+    state.root = playDir
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await seedProgress(ctx)
+    const page = watchPage(await ctx.newPage())
+    await page.addInitScript(() => {
+      window.__PB_BOOT_TIMEOUT_MS__ = 300
+    })
+    const loads = navigationCount(page)
+    let partial = true
+    await page.route(/\/play\/assets\/index-.*\.js(\?.*)?$/, async (route) => {
+      if (!partial) return route.continue()
+      partial = false
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/javascript',
+        body: 'window.__PB_APP_BOOTED__ = true;',
+      })
+    })
+    await page.goto(origin + '/play/', { waitUntil: 'load' })
+    await page.locator('#pb-boot-reload').waitFor({ state: 'visible', timeout: 10000 })
+    assert.equal(await page.getByRole('button', { name: 'Retry', exact: true }).count(), 0, 'partial init must not offer in-place Retry')
+    assert.match(await page.locator('#root').innerText(), /did not finish starting.*reload/i)
+    assert.ok(saveMatchesProgress(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1'))))
+    const beforeReload = loads()
+    await page.locator('#pb-boot-reload').click()
+    await page.waitForSelector('.front', { timeout: 20000 })
+    assert.equal(loads(), beforeReload + 1, 'partial init recovery must perform exactly one full reload')
+    await page.waitForTimeout(1000)
+    assert.equal(loads(), beforeReload + 1, 'partial init reload must not loop')
+    assert.equal(await page.locator('.front').count(), 1)
+    assert.ok(saveMatchesProgress(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1'))))
+    await page.waitForFunction(() => document.getElementById('root')?.dataset.boot === 'ready')
+    await ctx.close()
+    console.log('partial initialization: explicit full-page Reload recovers once, save preserved')
+  }
+
   // 2. Transient Arena 503 -> Retry in place (no auto reload, no loop).
   {
     state.root = playDir
@@ -624,7 +666,7 @@ try {
   console.log(
     JSON.stringify({
       ok: true,
-      scenarios: 10,
+      scenarios: 11,
       versions: { a: readVersion(playDir).build, b: readVersion(buildB.root).build },
     }),
   )
