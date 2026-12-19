@@ -14,7 +14,7 @@
 - **Portable career file.** Export and import the save from Settings, so a browser change or a wiped profile does not erase the career.
 - **One honest limitation:** this is a desktop-input alpha. It needs a keyboard and mouse or a standard gamepad, and it is not online multiplayer. See [release boundaries](docs/LIMITATIONS.md) and the [multiplayer boundary](docs/MULTIPLAYER.md).
 
-Playtest reports are welcome through [GitHub Issues](https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml). The public game sends no ads or third-party analytics. It counts page visits and match starts/finishes through an aggregate, identifier-free beacon (disabled on the GitHub mirror and alpha); see the [delivery architecture](docs/ARCHITECTURE.md#delivery-builds-and-caching) and the [privacy notice](site/privacy.html).
+Playtest reports are welcome through [GitHub Issues](https://github.com/AccurateTLM13/project-breakout/issues/new?template=playtest.yml). The public game sends no ads or third-party analytics. It counts visits and competitive match starts/finishes (Quick Match, Daily Breakout and Tournament; Range, Practice and Watch excluded) through an aggregate, identifier-free beacon (disabled in the standalone build, on the GitHub mirror and on alpha). These are unauthenticated coarse traffic signals that automated requests can inflate; see the [delivery architecture](docs/ARCHITECTURE.md#delivery-builds-and-caching) and the [privacy notice](site/privacy.html).
 
 ## Launch
 
@@ -123,6 +123,6 @@ npm run test:pump
 npm run test:cobalt
 ```
 
-`verify` runs the typechecks (src + tests), both unit suites, the 108-match league and both builds. `test:delivery` rebuilds the standalone + `/play/` builds, measures wire bytes against the baseline, enforces the delivery budgets and runs the interrupted-load, deploy-transition, rollback and site checks (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#delivery-builds-and-caching)). The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.
+`verify` runs the typechecks (src + tests), both unit suites, the 108-match league and both builds. `test:delivery` rebuilds the standalone + `/play/` builds, measures cold/repeat/incremental/cumulative/warm-match wire bytes, enforces absolute ceilings, build-to-build regression budgets (with adversarial tamper tests) and cache/hash/standalone invariants, and runs actual successive-build entry/Arena/Replay recovery, deploy-transition, rollback, save-integrity, site, pulse-semantics, mirror and workflow-gate checks (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#delivery-builds-and-caching)). The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.
 
 For the offline browser, controller, desktop, visual and release checks, follow [the handoff](docs/DEVELOPMENT.md). `python3 tools/release.py all` packages the current build and source, fetching the pinned Windows runtime if needed. The source archive excludes dependency caches and release binaries.

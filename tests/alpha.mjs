@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
-import { readFileSync, existsSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import assert from 'node:assert/strict'
 
@@ -13,6 +13,16 @@ if (!existsSync(`${dir}/capture.html`)) {
 }
 if (!existsSync(file)) {
   console.error(`Missing ${file}. Run: npm run build:alpha`)
+  process.exit(1)
+}
+const alphaEntry = readdirSync(`${dir}/assets`).find((name) => /^index-.*\.js$/.test(name))
+const alphaShell = readFileSync(file, 'utf8')
+if (!alphaEntry || !readFileSync(`${dir}/assets/${alphaEntry}`, 'utf8').includes('alpha Discord')) {
+  console.error('Alpha build is missing alpha-surface recovery copy (or public bundle leaked it; see tests/delivery.mjs)')
+  process.exit(1)
+}
+if (!/<meta name="robots" content="noindex, nofollow" \/>/.test(alphaShell)) {
+  console.error('Alpha HTML must inject meta robots noindex, nofollow')
   process.exit(1)
 }
 const types = {

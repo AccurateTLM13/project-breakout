@@ -50,19 +50,24 @@ Run `npm run test:cobalt` on the offline build or `node tests/cobalt.mjs out/cob
 ## Build a release
 
 ```sh
-npm run build            # standalone dist/index.html (offline/Electron)
-npm run build:web        # modular dist-web/ (hashed assets + version.json)
-npm run build:site-play  # build:web + generate site/play/ for /play/
-npm run build:alpha      # modular dist-alpha/ + capture.html
-npm run build:mirror     # modular dist-web/ with pulse disabled for GH Pages
-npm run assets:webp      # re-encode src/art/*.jpg sources to .webp (needs Playwright)
-npm run measure          # local Pages-like wire/memory measurement → reports/perf/current.json
-npm run test:budget      # budget + static delivery invariants (needs dist/ and site/play/)
-npm run test:recovery    # interrupted load, deploy transition and rollback recovery
-npm run test:delivery    # build + measure + budget + recovery + site smoke
+npm run build                  # standalone dist/index.html (offline/Electron; pulse disabled via .env.standalone)
+npm run build:web              # modular dist-web/ (hashed assets, version.json, pb-build meta)
+npm run build:site-play        # build:web + generate site/play/ for /play/
+npm run build:alpha            # modular dist-alpha/ + capture.html + noindex meta
+npm run build:mirror           # modular dist-web/ with pulse disabled and noindex meta for GH Pages
+npm run assets:webp            # re-encode src/art/*.jpg sources to .webp (needs Playwright)
+npm run measure                # local Pages-like measurement -> reports/perf/current.json (+ totals)
+npm run test:budget            # absolute ceilings, regression budgets vs reference.json, static invariants
+npm run test:budget-regressions # intentionally tampered budgets/cache/meta must fail
+npm run test:recovery          # actual-build entry/Arena/Replay failures, deploy transition, rollback, save
+npm run test:site              # landing page + branded /play/ smoke
+npm run test:pulse             # returning semantics, competitive-only counters, DNT, standalone HTTP
+npm run test:mirror            # mirror noindex meta, subpath load, pulse disabled
+npm run test:workflows         # deploy workflows must depend on required gates
+npm run test:delivery          # all of the above build/measure/budget/recovery/site/pulse/mirror/workflow checks
 ```
 
-`standalone` (`npm run build`) remains the offline/Electron artifact; web surfaces use modular builds. `test:budget` checks `reports/perf/current.json` against `reports/perf/baseline.json` and the static shell/header/standalone invariants. `tests/delivery.mjs` serves `site/play/` with production-like cache headers and walks three scenarios: 503 on the arena chunk → Retry recovers, deploy swap with a removed lazy chunk → one reload into the new build, and rollback to the previous snapshot → match still starts. `npm run test:site` and `npm run test:alpha` exercise the modular outputs; the offline harnesses (`test:browser`, `test:controller`, `test:pump`, `test:cobalt`) still load `dist/index.html`.
+`standalone` (`npm run build`) remains the offline/Electron artifact; web surfaces use modular builds. `test:budget` reads `reports/perf/current.json`, compares it with the accepted `reports/perf/reference.json` (tight build-to-build regression budgets) and `reports/perf/baseline.json` (legacy single-file floors), and enforces explicit absolute ceilings plus the static shell/header/cache-hash/standalone invariants. `reports/perf/reference.json` is refreshed only as a reviewed decision when an intentional change is accepted; `tests/budget-regressions.mjs` proves that old permissive regressions (1.5 MB cold, 15 KiB repeat, 4 MB match, cumulative-only growth, unhashed immutable landing files, bad build meta) fail. `tests/delivery.mjs` builds real successive Vite variants (no synthetic hash renames) and covers entry 404/503/timeout with shell recovery and in-place Retry, transient Arena/Replay Retry, actual A→B deploy reload, Replay stale deploy, rollback, and save integrity. `tests/pulse.mjs` checks returning-bit delivery semantics, competitive-only match_start (Range/Practice/Watch excluded), DNT and standalone-over-HTTP silence. `tests/mirror.mjs` checks explicit mirror noindex and subpath loading, and `tests/workflows.mjs` enforces deploy-gate wiring. `npm run test:site` and `npm run test:alpha` exercise the modular outputs; the offline harnesses (`test:browser`, `test:controller`, `test:pump`, `test:cobalt`) still load `dist/index.html`.
 
 ```sh
 python3 tools/release.py stage

@@ -7,8 +7,10 @@ site, and the private alpha from crossing into each other.
 Verified against the live system on 2026-12-16 (`alpha/development` @ `7a674ed`,
 `main` @ `e89fbca` — the stable/experimental split in §6 was implemented that day).
 The modular delivery split (web vs standalone, lazy loading, cache headers, budgets, pulse) landed
-on `feat/arch-delivery` on 2026-12-18 and is **not yet deployed**; re-verify the live headers after
-the next authorized deploy and fix this doc if anything differs.
+on `feat/arch-delivery` on 2026-12-18 and was remediated on 2026-12-19 (entry recovery, cache
+policy, regression budgets, competitive pulse semantics, deploy gates) and is **not yet deployed**;
+re-verify live headers, cache/indexing behavior and D1 storage after the next authorized deploy and fix
+this doc if anything differs. Applying `alpha/schema.sql` is a production prerequisite for pulse storage.
 If reality and this doc disagree, trust `curl` and
 `wrangler pages project list` / `deployment list`, then fix this doc.
 
@@ -21,7 +23,7 @@ If reality and this doc disagree, trust `curl` and
 | `https://playprojectbreakout.com/` | Landing page, legal pages, apply form | `breakout-site` | `site/` (hand-written html/css/js) | none | Manual wrangler, or `alpha.yml` dispatch `target=site/both` |
 | `https://playprojectbreakout.com/play/` | **Public game** (branded) | `breakout-site` (same project, subpath) | `src/**` public mode, generated into `site/play/` (HTML shell + hashed `assets/` + `version.json`) | `npm run build:site-play` (web modular build) | Same site deploy as above |
 | `https://alpha.playprojectbreakout.com/` | **Private alpha game** (experimental, gated) | `breakout-alpha` | `src/**` alpha mode + `src/alpha/**` + `alpha/capture.html` | `npm run build:alpha` (modular) | Manual wrangler, or `alpha.yml` dispatch `target=alpha/both` |
-| `https://accuratetlm13.github.io/project-breakout/` | Public game mirror | GitHub Pages | `src/**` public mode (mirror flavour) | `npm run build:mirror` (CI uploads `dist-web/`) | **Auto on push to `main` only** (`pages.yml`) — i.e. on promotion merges |
+| `https://accuratetlm13.github.io/project-breakout/` | Public game mirror (meta `noindex, nofollow`; GitHub Pages ignores `_headers`) | GitHub Pages | `src/**` public mode (mirror flavour) | `npm run build:mirror` (CI uploads `dist-web/`) | **Auto on push to `main` only** (`pages.yml`) — i.e. on promotion merges |
 | `…/api/*` on either CF host | Functions API + D1 | both projects, same bundle | `functions/` | bundled at deploy | Deploys with either project (see §5) |
 
 `www.playprojectbreakout.com` has **no** Pages custom domain; a zone Redirect Rule 301s it to the
@@ -44,33 +46,34 @@ Electron and the offline test harnesses).
 
 | Path | Runs on | Notes |
 | --- | --- | --- |
-| `site/index.html`, `site/styles.css`, `site/app.js`, `site/privacy.html`, `site/terms.html`, `site/tester-agreement.html`, `site/assets/**` | Apex landing | Hand-written, no framework. Edit freely; deploy = site deploy. |
+| `site/index.html`, `site/styles.css`, `site/app.js`, `site/privacy.html`, `site/terms.html`, `site/tester-agreement.html`, `site/assets/**` | Apex landing | Hand-written, no framework. Edit normally; mutable landing files and `/assets/*` are cached for 5 minutes with revalidation (never immutable), so edits pick up within 5 minutes. |
 | `site/play/` (`index.html`, `assets/**`, `version.json`) | `/play/` | **GENERATED — never edit.** Produced by `tools/site-play.mjs` from `dist-web/` (web build) with branded canonical/OG + root favicon. Copies content-hashed assets and `version.json`, replaces the whole directory each run. Regenerate via `npm run build:site-play`. Gitignored. |
-| `site/_headers` | Apex (+`/play/`) | Security/cache headers. Matched on request path only: `/`, `/index.html`, `/play/`, `/play/index.html` revalidate with `max-age=0, must-revalidate`; `/assets/*` and `/play/assets/*` are `max-age=31536000, immutable`. Do not reintroduce `max-age=300` for HTML. |
+| `site/_headers` | Apex (+`/play/`) | Security/cache headers, matched on request path only. HTML/`version.json` revalidate with `max-age=0, must-revalidate`; only content-hashed `/play/assets/*` is `max-age=31536000, immutable`; mutable `/assets/*`, `/styles.css`, `/app.js`, `/mark.svg`, `/robots.txt`, `/sitemap.xml` use `public, max-age=300, must-revalidate`; `/og.jpg` uses one day. Never cache hand-named landing files immutable. |
 | `src/**` (except `src/alpha/`) | **All game surfaces** | Shared game code. Any change here affects public + alpha + GH mirror on their next builds. Treat as promotion-risky (see §6). |
 | `src/art/*.webp` | All game builds | Delivery encodes generated from the source `*.jpg` beside them (`npm run assets:webp`). Web builds emit hashed files under `assets/`; standalone inlines them. |
-| `src/arena/lazy.ts`, `src/pulse.ts` | Web (inert/off on standalone, alpha, mirror) | On-demand `Arena`/`Replay`/`KitPreview` loading, one-shot stale-chunk reload recovery; aggregate public visit/match pulse beacon. |
+| `index.html`, `src/arena/lazy.ts`, `src/pulse.ts` | Shell/App (pulse off on standalone, alpha, mirror, `file:` and DNT) | Inline shell entry watchdog (404/503/timeout, in-place Retry, `pb-build` vs `version.json` guarded reload); version-aware lazy `Arena`/`Replay`/`KitPreview` loading (transient failure Retry, confirmed deploy mismatch one guarded reload); aggregate competitive-only visit/match pulse beacon with delivery-confirmed returning bit. |
 | `src/alpha/**` (`telemetry.ts`, `AlphaBriefing.tsx`, `FeedbackPanel.tsx`) | Alpha only in effect | Compiled into both builds but inert unless `alphaEnabled()` (`VITE_ALPHA=1`): consent prompt, telemetry, feedback POST, footer feedback button, telemetry settings toggle. Alpha-only UI must go through this gate. |
-| `src/ui/ErrorBoundary.tsx` | Both | Harmless in public (shows recovery screen; telemetry call is a no-op without consent/alpha). |
+| `src/ui/ErrorBoundary.tsx` | Both | Surface-aware recovery screen; alpha Discord copy appears only in alpha builds, public copy stays local reconnection guidance. Telemetry call is a no-op without consent/alpha. |
 | `alpha/capture.html` | Alpha host root only | Spectate recording harness. Copied to `dist-alpha/capture.html` by `tools/alpha-capture.mjs` (`build:alpha`). **Must never ship in public builds** (`tests/site.mjs` fails if `site/play/capture.html` exists). |
 | `alpha/schema.sql`, `alpha/queries.sql` | D1 (not served) | Apply schema via wrangler (see §5). Not deployed as a page. |
-| `public/` (`mark.svg`, `og.jpg`, `_headers`) | Copied into every Vite build root | Root `_headers` carries the alpha host’s `X-Robots-Tag: noindex` + security headers, and the same HTML-revalidate / hashed-asset-immutable split for `/` and `/version.json`. Do not put capture or dev tools here. |
-| `functions/**` | Both CF projects | Same bundle everywhere; behaviour split by env vars (§5). `/api/health` (build redacted w/o JWT), `/api/apply` (public form), `/api/pulse` (public aggregate counters), `/api/events` + `/api/feedback` (alpha only), `/api/[[path]]` catch-all JSON 404. |
+| `public/` (`mark.svg`, `og.jpg`, `_headers`) | Copied into every Vite build root | `_headers` carries security + `X-Robots-Tag: noindex` + HTML revalidate / hashed `assets/*` immutable for Cloudflare alpha. **GitHub Pages ignores `_headers`**, so mirror/alpha HTML also injects `<meta name="robots" content="noindex, nofollow">` and public `/play/` stays indexable. Do not put capture or dev tools here. |
+| `functions/**` | Both CF projects | Same bundle everywhere; behaviour split by env vars (§5). `/api/health` (build redacted w/o JWT), `/api/apply` (public form), `/api/pulse` (public aggregate counters: exact JSON, validated kinds/keys/content type, competitive-only), `/api/events` + `/api/feedback` (alpha only), `/api/[[path]]` catch-all JSON 404. |
 | `wrangler.toml` | `breakout-alpha` project | **Alpha config. The default file.** Contains `ALPHA_ALLOW_EVENTS_FEEDBACK=1`. |
 | `wrangler.site.toml` | `breakout-site` project | Site config. Must **never** gain `ALPHA_ALLOW_EVENTS_FEEDBACK`. |
 | `.env.alpha` | Alpha build only | Build-time `VITE_*` (telemetry endpoints, version). No secrets — safe to commit. |
 | `.env.mirror` | Mirror build only | `VITE_PULSE=0`: GitHub Pages has no Functions API, so the mirror skips the public pulse beacon. |
-| `tools/site-play.mjs` | `/play` generation | Rewrites canonical/OG/favicon in the web build for the branded domain and copies `assets/` + `version.json`. Fails if the HTML shell exceeds 32 KiB or inlines raster art. |
+| `.env.standalone` | Standalone build only | `VITE_PULSE=0`: analytics are disabled at build time for the offline/Electron artifact regardless of `file://` or HTTP serving. |
+| `tools/site-play.mjs` | `/play` generation | Rewrites canonical/OG/favicon in the web build for the branded domain, copies `assets/` + `version.json`, and asserts shell ≤32 KiB, no inline raster, matching `pb-build` meta and no public noindex meta. |
 | `tools/alpha-capture.mjs` | Alpha build | Copies `alpha/capture.html` → `dist-alpha/`. Fails the build if sources are missing. |
-| `tools/measure.mjs`, `tools/budget.mjs` | Delivery checks | Local Pages-like server + Playwright wire-byte/recovery measurement; budget/static invariants gate. Evidence in `reports/perf/`. |
+| `tools/measure.mjs`, `tools/budget.mjs`, `tests/budget-regressions.mjs` | Delivery checks | Local Pages-like wire measurement with cumulative totals; absolute ceilings, tight build-to-build regression budgets vs `reference.json`, legacy floors, cache/hash/standalone invariants and adversarial tamper tests. Evidence in `reports/perf/`. |
 | `tools/assets-webp.mjs` | Art pipeline | Reproducible JPEG → WebP encoder (Chromium canvas, q82) writing beside sources; keeps JPEGs. |
-| `.github/workflows/pages.yml` | GH Pages mirror | Triggers on **push to `main`** only (promotion merges). Builds `dist-web/` with `build:mirror` and uploads it. Pushes to `alpha/development` deploy nothing public. |
-| `.github/workflows/delivery.yml` | Delivery checks | Pull request + manual. Runs typecheck, functions tests and `test:delivery` (builds, measure, budget, recovery, site smoke). No deploy. |
+| `.github/workflows/pages.yml` | GH Pages mirror | Triggers on **push to `main`** only (promotion merges). Requires reusable delivery workflow, builds `dist-web/` with `build:mirror`, runs `tests/mirror.mjs dist-web` before uploading. Pushes to `alpha/development` deploy nothing public. |
+| `.github/workflows/delivery.yml` | Delivery checks | Reusable (`workflow_call`) gate + pull request + manual. Runs typecheck, functions tests and full `test:delivery` (build, measure, absolute/regression budgets, adversarial budgets, actual-build recovery, site, pulse, mirror, workflow invariants). `pages.yml` and `alpha.yml` depend on it and run applicable artifact tests before Wrangler. No deploy itself. |
 
 Generated outputs — **never edit, never commit**: `dist/`, `dist-web/`, `dist-alpha/`, `site/play/`,
 `reports/site/`, `out/`. They are gitignored and regenerated by the commands in §4.
-`reports/perf/baseline.json` and `reports/perf/current.json` are tracked evidence for the budget
-gate; rerunning `npm run measure` refreshes `current.json`.
+`reports/perf/baseline.json`, `reports/perf/reference.json` and `reports/perf/current.json` are tracked evidence
+for the budget gate; `measure` refreshes `current.json`, while `reference.json` changes only for an intentional reviewed regression-budget refresh.
 
 ---
 
@@ -112,10 +115,8 @@ equivalents are in `.github/workflows/alpha.yml`. Do not deploy from a feature w
 
 ```powershell
 # 1. Edit site/… (never site/play/)
-# 2. Refresh the /play copy so this deploy does not regress it (web build + copy):
-npm run build:site-play
-npm run test:site
-npm run test:recovery
+# 2. Rebuild /play and run the full delivery gate (includes measure, budgets, recovery, site):
+npm run test:delivery
 # 3. Deploy the site project (config-swap trick, see warning below)
 Copy-Item wrangler.site.toml wrangler.toml -Force
 npx wrangler pages deploy site --project-name breakout-site --branch main
@@ -126,15 +127,20 @@ git checkout -- wrangler.toml
 
 ```powershell
 # Shared src/** changes also hit the GH mirror on push — intended when promoting.
-npm run test:delivery        # standalone+web builds, measure, budget, recovery, site smoke
+npm run test:delivery        # standalone+web builds, measure, budgets, recovery, site, pulse, mirror, workflows
 node tests/browser.mjs       # optional standalone smoke test (uses dist/index.html)
 # deploy site project (config-swap as in A)
 ```
 
-`npm run test:delivery` runs `npm run build` (standalone, for the budget’s single-file check),
-`npm run build:site-play`, `npm run measure` (refreshes `reports/perf/current.json`),
-`npm run test:budget`, `npm run test:recovery` and `npm run test:site`. After any change that
-affects the `/play/` shell or cache rules, confirm the headers in §7 before deploying.
+`npm run test:delivery` runs `npm run build` (standalone), `npm run build:site-play`, `npm run measure`
+(refreshes `reports/perf/current.json` and cumulative totals), `npm run test:budget` (absolute ceilings,
+regression budgets vs `reports/perf/reference.json`, legacy floors, cache/hash invariants),
+`npm run test:budget-regressions`, `npm run test:recovery` (actual-build entry/Arena/Replay recovery,
+deploy transition, rollback, save integrity), `npm run test:site`, `npm run test:pulse`,
+`npm run test:mirror` and `npm run test:workflows`. If an intentional change exceeds a regression
+budget, review the numbers and update `reports/perf/reference.json` in the same change; never weaken a
+limit merely to pass. After any change that affects the `/play/` shell or cache rules, confirm the live
+headers in §7 before deploying.
 
 ### C. Private alpha update (experimental, `alpha.` only)
 
@@ -184,11 +190,10 @@ Pages deployment (and its hashed assets) exists — that is why rollback keeps o
 
 ## 5. Runtime configuration (the split that makes one bundle safe)
 
-Build-time (`VITE_*`, baked in at build, `.env.alpha` only): `VITE_ALPHA` (surface switch),
-`VITE_ALPHA_ENDPOINT`, `VITE_ALPHA_FEEDBACK`, `VITE_APP_VERSION`, `VITE_BUILD_ID`.
-Public builds have none of these → telemetry/feedback code paths are inert.
-`.env.mirror` sets `VITE_PULSE=0` for the GitHub Pages mirror; the public pulse beacon is also
-off for alpha builds, `file:` and Do Not Track. Only the branded `/play/` deploy sends it.
+Build-time (`VITE_*`, baked in at build): `.env.alpha` sets `VITE_ALPHA=1` and alpha endpoints/version;
+`.env.mirror` and `.env.standalone` set `VITE_PULSE=0`. `.env.standalone` disables the beacon regardless
+of whether `dist/index.html` is opened via `file://` or served over HTTP. The pulse is also off for
+alpha builds, `file:` and Do Not Track. Only the branded `/play/` deploy sends it.
 
 Runtime (`ALPHA_*`, per CF project, in wrangler `[vars]` + dashboard secrets):
 
@@ -210,10 +215,16 @@ or it bypasses the gate. Verify with an unauthenticated `curl -I` → expect `30
 D1: one database `breakout-alpha`, bound as **`DB`** in both projects (production and preview
 deployment configs come from the wrangler files at deploy time). `/api/apply` writes
 `applications` (public site), `/api/pulse` upserts identifier-free daily counters into `pulse`
-(`day, kind, bucket, count`; `kind` ∈ `visit/match_start/match_end`, `bucket` 0 first visit /
+(`day, kind, bucket, count`; `kind` ∈ `visit/match_start/match_end`, `bucket` 0 first counted visit /
 1 returning / 2 bot-like), and `/api/events` + `/api/feedback` write on the alpha host only.
-The pulse endpoint is POST-only JSON, accepts no free text, and stores no IP, cookie or id;
-`alpha/queries.sql` contains the aggregate roll-ups.
+The pulse endpoint is POST-only `application/json`, accepts only exact keys `{kind, [returning]}`
+(returning optional boolean), validates kinds, rejects bodies >2048 B or extra fields, and stores no IP,
+cookie or id. `match_start` is sent only when a competitive match reaches live play (Quick Match, Daily,
+Tournament), never for Range/Practice/Watch; `match_end` is paired at final. Returning means a previous
+visit beacon was accepted (local marker set on 2xx), not a person identity. Counts are unauthenticated
+coarse signals: there is no rate limiting or per-visitor deduplication, so automated requests can inflate
+them. Apply `alpha/schema.sql` before relying on storage; `alpha/queries.sql` contains the aggregate
+roll-ups (`competitive_matches_started` / `competitive_matches_finished`).
 
 ---
 
@@ -249,26 +260,30 @@ Pages project. Do not attempt path-splitting with DNS — Pages projects are hos
 ```sh
 npm run typecheck
 npm test                  # unit (sim/career/daily/controls…)
-npm run test:functions    # health redaction, route gating, catch-all, pulse validation/upsert
-npm run test:delivery     # build (standalone+web), measure, budget, recovery/rollback, site
-npm run test:alpha        # consent gating + telemetry + feedback (needs build:alpha)
+npm run test:functions    # health; route gating; strict pulse payload/upsert (17 checks)
+npm run test:delivery     # build, measure, budgets/adversarial, recovery, site, pulse, mirror, workflows
+npm run build:alpha && npm run test:alpha   # consent gating + telemetry + feedback
+npx wrangler d1 execute breakout-alpha --remote --command="SELECT name FROM sqlite_master WHERE type='table' AND name='pulse';"
 ```
 
 Live probes (unauthenticated):
 
 | Probe | Expected |
 | --- | --- |
-| `GET https://playprojectbreakout.com/` | 200 landing |
-| `GET https://playprojectbreakout.com/play/` | 200 game shell; `cache-control: public, max-age=0, must-revalidate`; shell is a few KiB, not a multi-MB HTML |
-| `GET https://playprojectbreakout.com/play/assets/<hashed>.js` | 200 `cache-control: public, max-age=31536000, immutable` (edge `cf-cache-status: HIT` once cached; verify post-deploy) |
-| `GET https://playprojectbreakout.com/play/version.json` | 200 revalidating, `build` + `files` |
+| `GET https://playprojectbreakout.com/` | 200 landing; `cache-control: public, max-age=0, must-revalidate`; security headers present |
+| `GET https://playprojectbreakout.com/assets/home.jpg` and `/styles.css` | 200 `cache-control: public, max-age=300, must-revalidate` (mutable, not immutable); `/og.jpg` one day |
+| `GET https://playprojectbreakout.com/play/` | 200 ~11 KiB HTML shell (not multi-MB); `cache-control: public, max-age=0, must-revalidate`; inline `meta[name=pb-build]` matches `/play/version.json` |
+| `GET https://playprojectbreakout.com/play/assets/<hashed>.js` | 200 `cache-control: public, max-age=31536000, immutable`, Brotli when accepted; edge `cf-cache-status: HIT` once cached (verify post-deploy) |
+| `GET https://playprojectbreakout.com/play/version.json` | 200 revalidating; `build` (12 hex) matches shell meta; `files` 20 |
 | `GET https://playprojectbreakout.com/play/capture.html` | harness **absent** (landing fallback HTML, no `__captureResult`) |
 | `GET https://playprojectbreakout.com/api/health` | 200, `"build":"redacted"` |
 | `GET https://playprojectbreakout.com/api/doesnotexist` | 404 JSON |
 | `POST https://playprojectbreakout.com/api/events` | 403 `disabled` |
-| `POST https://playprojectbreakout.com/api/pulse` `{"kind":"visit"}` | 202 `{"ok":true,...}`; D1 `pulse` totals increase by 1 (stored:false until schema applied) |
+| `POST https://playprojectbreakout.com/api/pulse` `-H "content-type: application/json" -d '{"kind":"visit","returning":false}'` | 202 `{"ok":true,"stored":true}`; D1 `pulse` totals increase by 1 (schema must be applied first; `stored:false` means not stored) |
+| `POST /api/pulse` with `text/plain`, extra fields or `returning` non-boolean | 400 `invalid payload` |
+| Browser pulse smoke | Competitive Quick Match sends `match_start` at live and `match_end` at final; Range/Practice/Watch send no match counters; failed first visit stays `returning:false`; DNT/mirror/alpha/standalone send none |
 | `GET https://alpha.playprojectbreakout.com/` and `/capture.html` | 302 → Access login |
-| `GET https://accuratetlm13.github.io/project-breakout/` | 200 mirror (modular build; no `/api/pulse` request) |
+| `GET https://accuratetlm13.github.io/project-breakout/` | 200 mirror; HTML meta `robots=noindex, nofollow`; no `/api/pulse` request; remember GitHub Pages ignores `_headers` (no custom security/cache/X-Robots headers) |
 | `GET https://accuratetlm13.github.io/project-breakout/capture.html` | 404 |
 
 Authenticated alpha check (allow-listed browser only): game loads, consent briefing appears once,
@@ -280,8 +295,8 @@ feedback submits, capture harness records a spectate clip.
 
 - Never edit generated outputs (`dist/`, `dist-web/`, `dist-alpha/`, `site/play/`) — regenerate them. Never commit `dist/`, `dist-web/`, `dist-alpha/` or `site/play/`.
 - Never deploy without explicit authorization. Pushing to `main` triggers the GH Pages mirror; feature branches deploy nothing.
-- Never let `/play/index.html` or `/play/version.json` be cached `immutable` (or the old `max-age=300`); only hashed `/assets/*` and `/play/assets/*` are immutable. Never let `/play/` regress to a single multi-MB HTML shell.
-- Never send the pulse beacon from the mirror build or alpha host, and never add identifiers (IP, cookie, device/player id, free text) to `/api/pulse` or the `pulse` table.
+- Never let `/play/index.html` or `/play/version.json` be cached `immutable` (or max-age=300); only content-hashed `/play/assets/*` (and hashed Vite build `/assets/*` on alpha/mirror) may be immutable. Landing `/assets/*`, `/styles.css`, `/app.js`, `/mark.svg`, `/robots.txt`, `/sitemap.xml` stay explicit mutable 5-minute policies. Never let `/play/` regress to a single multi-MB HTML shell.
+- Never send the pulse beacon from the standalone, mirror build or alpha host, never count Range/Practice/Watch as competitive matches, and never add identifiers (IP, cookie, device/player id, free text) or extra payload fields to `/api/pulse` or the `pulse` table.
 - Never commit secrets (`.dev.vars`, `ALPHA_SALT`, tokens). `.env.alpha` contains no secrets by design.
 - Never set `ALPHA_ALLOW_EVENTS_FEEDBACK` on `breakout-site`; never unset `ALPHA_REQUIRE_ACCESS` on `breakout-alpha`.
 - Never deploy a preview (`--branch` ≠ production branch) or leave stale Pages deployments undeleted.
