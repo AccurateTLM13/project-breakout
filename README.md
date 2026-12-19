@@ -101,7 +101,7 @@ Click the field to retry pointer capture. Arrows and J are fallback look/shoot i
 | Reproduction, packaging and recovery | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 | Incomplete and unverified capabilities | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) |
 | Simulation and performance findings | [reports/VERIFICATION.md](reports/VERIFICATION.md) |
-| Delivery measurement baseline/current | `reports/perf/baseline.json`, `reports/perf/current.json` |
+| Delivery measurement baseline/reference/current | `reports/perf/baseline.json`, `reports/perf/reference.json`, `reports/perf/current.json` |
 | Raw evidence and screenshots | `reports/league.json`, `reports/regression.tap`, `reports/browser.json`, `reports/controller.json`, `reports/desktop.json`, `reports/screens/` |
 | Game source | `src/App.tsx`, `src/sim/`, `src/arena/`, `src/ui/`, `src/input.ts`, `src/sound.ts`, `src/art/` |
 | Deployment surfaces (landing vs `/play` vs private alpha), branches, deploy recipes | [DEPLOYMENT.md](DEPLOYMENT.md) — read before hosting/build-flag changes |
@@ -123,6 +123,6 @@ npm run test:pump
 npm run test:cobalt
 ```
 
-`verify` runs the typechecks (src + tests), both unit suites, the 108-match league and both builds. `test:delivery` rebuilds the standalone + `/play/` builds, measures cold/repeat/incremental/cumulative/warm-match wire bytes, enforces absolute ceilings, build-to-build regression budgets (with adversarial tamper tests) and cache/hash/standalone invariants, and runs actual successive-build entry/Arena/Replay recovery, deploy-transition, rollback, save-integrity, site, pulse-semantics, mirror and workflow-gate checks (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#delivery-builds-and-caching)). The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.
+`verify` runs the typechecks (src + tests), both unit suites, the 108-match league and both builds. `test:delivery` rebuilds the standalone + `/play/` builds, measures cold/repeat/incremental/cumulative/warm-match wire bytes, enforces absolute ceilings, build-to-build regression budgets (with adversarial tamper tests and trusted-base reference-integrity checks) and cache/hash/standalone invariants, and runs actual successive-build entry/Arena/Replay recovery (including partial-initialization full-reload recovery), deploy-transition, rollback, save-integrity, site, pulse-storage-semantics, mirror and workflow-gate checks (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#delivery-builds-and-caching)). The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.
 
 For the offline browser, controller, desktop, visual and release checks, follow [the handoff](docs/DEVELOPMENT.md). `python3 tools/release.py all` packages the current build and source, fetching the pinned Windows runtime if needed. The source archive excludes dependency caches and release binaries.

@@ -8,9 +8,11 @@ Verified against the live system on 2026-12-16 (`alpha/development` @ `7a674ed`,
 `main` @ `e89fbca` — the stable/experimental split in §6 was implemented that day).
 The modular delivery split (web vs standalone, lazy loading, cache headers, budgets, pulse) landed
 on `feat/arch-delivery` on 2026-12-18 and was remediated on 2026-12-19 (entry recovery, cache
-policy, regression budgets, competitive pulse semantics, deploy gates) and is **not yet deployed**;
-re-verify live headers, cache/indexing behavior and D1 storage after the next authorized deploy and fix
-this doc if anything differs. Applying `alpha/schema.sql` is a production prerequisite for pulse storage.
+policy, regression budgets, competitive pulse semantics, deploy gates) and again for N1–N3
+(protected reference integrity, partial-initialization full reload, stored-confirm returning semantics);
+it is **not yet deployed**. Re-verify live headers, cache/indexing behavior and D1 storage after the next
+authorized deploy and fix this doc if anything differs. Applying `alpha/schema.sql` is a production
+prerequisite for pulse storage.
 If reality and this doc disagree, trust `curl` and
 `wrangler pages project list` / `deployment list`, then fix this doc.
 
@@ -51,7 +53,7 @@ Electron and the offline test harnesses).
 | `site/_headers` | Apex (+`/play/`) | Security/cache headers, matched on request path only. HTML/`version.json` revalidate with `max-age=0, must-revalidate`; only content-hashed `/play/assets/*` is `max-age=31536000, immutable`; mutable `/assets/*`, `/styles.css`, `/app.js`, `/mark.svg`, `/robots.txt`, `/sitemap.xml` use `public, max-age=300, must-revalidate`; `/og.jpg` uses one day. Never cache hand-named landing files immutable. |
 | `src/**` (except `src/alpha/`) | **All game surfaces** | Shared game code. Any change here affects public + alpha + GH mirror on their next builds. Treat as promotion-risky (see §6). |
 | `src/art/*.webp` | All game builds | Delivery encodes generated from the source `*.jpg` beside them (`npm run assets:webp`). Web builds emit hashed files under `assets/`; standalone inlines them. |
-| `index.html`, `src/arena/lazy.ts`, `src/pulse.ts` | Shell/App (pulse off on standalone, alpha, mirror, `file:` and DNT) | Inline shell entry watchdog (404/503/timeout, in-place Retry, `pb-build` vs `version.json` guarded reload); version-aware lazy `Arena`/`Replay`/`KitPreview` loading (transient failure Retry, confirmed deploy mismatch one guarded reload); aggregate competitive-only visit/match pulse beacon with delivery-confirmed returning bit. |
+| `index.html`, `src/arena/lazy.ts`, `src/pulse.ts` | Shell/App (pulse off on standalone, alpha, mirror, `file:` and DNT) | Inline shell entry watchdog (404/503/timeout, in-place Retry; partial initialization offers only explicit Reload page; `pb-build` vs `version.json` guarded reload); version-aware lazy `Arena`/`Replay`/`KitPreview` loading; aggregate competitive-only pulse with returning marker set only after `{ok:true,stored:true}` visit confirmation. |
 | `src/alpha/**` (`telemetry.ts`, `AlphaBriefing.tsx`, `FeedbackPanel.tsx`) | Alpha only in effect | Compiled into both builds but inert unless `alphaEnabled()` (`VITE_ALPHA=1`): consent prompt, telemetry, feedback POST, footer feedback button, telemetry settings toggle. Alpha-only UI must go through this gate. |
 | `src/ui/ErrorBoundary.tsx` | Both | Surface-aware recovery screen; alpha Discord copy appears only in alpha builds, public copy stays local reconnection guidance. Telemetry call is a no-op without consent/alpha. |
 | `alpha/capture.html` | Alpha host root only | Spectate recording harness. Copied to `dist-alpha/capture.html` by `tools/alpha-capture.mjs` (`build:alpha`). **Must never ship in public builds** (`tests/site.mjs` fails if `site/play/capture.html` exists). |
@@ -68,12 +70,14 @@ Electron and the offline test harnesses).
 | `tools/measure.mjs`, `tools/budget.mjs`, `tests/budget-regressions.mjs` | Delivery checks | Local Pages-like wire measurement with cumulative totals; absolute ceilings, tight build-to-build regression budgets vs `reference.json`, legacy floors, cache/hash/standalone invariants and adversarial tamper tests. Evidence in `reports/perf/`. |
 | `tools/assets-webp.mjs` | Art pipeline | Reproducible JPEG → WebP encoder (Chromium canvas, q82) writing beside sources; keeps JPEGs. |
 | `.github/workflows/pages.yml` | GH Pages mirror | Triggers on **push to `main`** only (promotion merges). Requires reusable delivery workflow, builds `dist-web/` with `build:mirror`, runs `tests/mirror.mjs dist-web` before uploading. Pushes to `alpha/development` deploy nothing public. |
-| `.github/workflows/delivery.yml` | Delivery checks | Reusable (`workflow_call`) gate + pull request + manual. Runs typecheck, functions tests and full `test:delivery` (build, measure, absolute/regression budgets, adversarial budgets, actual-build recovery, site, pulse, mirror, workflow invariants). `pages.yml` and `alpha.yml` depend on it and run applicable artifact tests before Wrangler. No deploy itself. |
+| `.github/workflows/delivery.yml` | Delivery checks | Reusable (`workflow_call`) gate + pull request + manual. Runs typecheck, functions tests and full `test:delivery` (build, measure, budgets, adversarial budgets, recovery, site, pulse, mirror, workflow invariants, reference-integrity tests). `pages.yml` and `alpha.yml` depend on it and run applicable artifact tests before Wrangler. No deploy itself. |
+| `tools/check-reference-integrity.mjs`, `.github/reference-approvers.json`, `.github/workflows/reference-integrity.yml`, `.github/CODEOWNERS` | Protected-reference integrity gate | Trusted-base checker/workflow: compares PR head against base revision, never executes PR code, requires `perf-reference-update` label (applied by an authorized approver from the base config) plus an APPROVED review on the current head by an authorized approver other than the PR author for changes to baseline/reference/measurement/budget/enforcement files. See §5. |
 
 Generated outputs — **never edit, never commit**: `dist/`, `dist-web/`, `dist-alpha/`, `site/play/`,
 `reports/site/`, `out/`. They are gitignored and regenerated by the commands in §4.
 `reports/perf/baseline.json`, `reports/perf/reference.json` and `reports/perf/current.json` are tracked evidence
-for the budget gate; `measure` refreshes `current.json`, while `reference.json` changes only for an intentional reviewed regression-budget refresh.
+for the budget gate. `measure` refreshes `current.json`; baseline/reference and the enforcement mechanism are
+protected by the trusted-base reference-integrity gate (§5) and require authorized approval to change.
 
 ---
 
@@ -221,10 +225,28 @@ The pulse endpoint is POST-only `application/json`, accepts only exact keys `{ki
 (returning optional boolean), validates kinds, rejects bodies >2048 B or extra fields, and stores no IP,
 cookie or id. `match_start` is sent only when a competitive match reaches live play (Quick Match, Daily,
 Tournament), never for Range/Practice/Watch; `match_end` is paired at final. Returning means a previous
-visit beacon was accepted (local marker set on 2xx), not a person identity. Counts are unauthenticated
+visit beacon was **confirmed stored** (`ok:true`, `stored:true`), not a person identity; HTTP 202 with
+`stored:false`, rejected requests, network failures and browser marker-storage failures do not set the
+returning marker. Counts are unauthenticated
 coarse signals: there is no rate limiting or per-visitor deduplication, so automated requests can inflate
 them. Apply `alpha/schema.sql` before relying on storage; `alpha/queries.sql` contains the aggregate
 roll-ups (`competitive_matches_started` / `competitive_matches_finished`).
+
+### Protected performance references (N1)
+
+The repository-level enforcement consists of:
+
+- **Protected files:** `reports/perf/baseline.json`, `reports/perf/reference.json`, `tools/measure.mjs`, `tools/budget.mjs`, `tools/check-reference-integrity.mjs`, `tests/budget-regressions.mjs`, `tests/reference-integrity.mjs`, `package.json`, `.github/reference-approvers.json`, `.github/workflows/reference-integrity.yml`, `.github/workflows/delivery.yml`, `.github/CODEOWNERS`.
+- **Trusted-base checker and workflow:** `.github/workflows/reference-integrity.yml` triggers on `pull_request_target` and `pull_request_review`, checks out only `github.event.pull_request.base.sha` with read-only token permissions, fetches `refs/pull/<n>/head` for `git diff` only, and runs the base revision checker. PR code is never executed. Modifying the checker, workflow, approver config, budget/measurement tooling or package scripts in a PR is itself detected as a protected change because the trusted base copy runs the comparison.
+- **Approval rule:** if any protected file differs between the base tree and PR head, `tools/check-reference-integrity.mjs` loads `.github/reference-approvers.json` from the **base** revision and requires (a) the configured label (`perf-reference-update`) present on the PR and applied by an authorized approver, and (b) an `APPROVED` review on the current PR head commit from an authorized approver other than the PR author. Later `CHANGES_REQUESTED`/`DISMISSED` states override earlier approval; a new push requires fresh approval. Missing credentials, API errors, head/base races and removed labels fail closed.
+- **Legitimate budget/reference revision process:** open a PR changing the reference and/or enforcement files; an authorized maintainer other than the PR author adds the `perf-reference-update` label and submits an approving review on the latest commit; the required `reference-integrity` check must pass. Ordinary code changes that keep references unchanged need no approval (measurement refreshes `current.json` freely and must stay within the budgets against `reference.json`).
+
+**Repository-owner configuration required in GitHub settings (outside repository code):**
+
+1. Create the label `perf-reference-update` (exact name from `.github/reference-approvers.json`). Label creation is required; protected changes fail closed without it.
+2. Protect the default branch with a ruleset/branch protection: require pull requests, require review from Code Owners (`.github/CODEOWNERS`), dismiss stale approvals on new commits, block direct pushes/admin bypass as appropriate, and make the `reference-integrity` check from the **Reference integrity** workflow a required status check. The initial approver list is `["AccurateTLM13"]`; add at least one additional trusted maintainer via an approved PR because GitHub and the checker disallow self-approval when the owner authors a reference change.
+3. Merge this remediation as a bootstrap PR with explicit owner review: the new workflow/check cannot run from the base branch until it exists on the default branch. After that merge, configure the required check/label/CODEOWNERS settings and verify a test PR changing `reports/perf/reference.json` fails without approval and passes with authorized label + approval.
+4. Ensure Actions can run `pull_request_target` and `pull_request_review` workflows with the declared read-only permissions (`contents: read`, `pull-requests: read`, `issues: read`). If the repository uses organization rules, apply the same required check/approval policy there.
 
 ---
 
@@ -261,7 +283,7 @@ Pages project. Do not attempt path-splitting with DNS — Pages projects are hos
 npm run typecheck
 npm test                  # unit (sim/career/daily/controls…)
 npm run test:functions    # health; route gating; strict pulse payload/upsert (17 checks)
-npm run test:delivery     # build, measure, budgets/adversarial, recovery, site, pulse, mirror, workflows
+npm run test:delivery     # build, measure, budgets/adversarial, recovery, site, pulse, mirror, workflows, reference integrity
 npm run build:alpha && npm run test:alpha   # consent gating + telemetry + feedback
 npx wrangler d1 execute breakout-alpha --remote --command="SELECT name FROM sqlite_master WHERE type='table' AND name='pulse';"
 ```
@@ -272,16 +294,17 @@ Live probes (unauthenticated):
 | --- | --- |
 | `GET https://playprojectbreakout.com/` | 200 landing; `cache-control: public, max-age=0, must-revalidate`; security headers present |
 | `GET https://playprojectbreakout.com/assets/home.jpg` and `/styles.css` | 200 `cache-control: public, max-age=300, must-revalidate` (mutable, not immutable); `/og.jpg` one day |
-| `GET https://playprojectbreakout.com/play/` | 200 ~11 KiB HTML shell (not multi-MB); `cache-control: public, max-age=0, must-revalidate`; inline `meta[name=pb-build]` matches `/play/version.json` |
+| `GET https://playprojectbreakout.com/play/` | 200 ~12 KiB HTML shell (not multi-MB); `cache-control: public, max-age=0, must-revalidate`; inline `meta[name=pb-build]` matches `/play/version.json` |
 | `GET https://playprojectbreakout.com/play/assets/<hashed>.js` | 200 `cache-control: public, max-age=31536000, immutable`, Brotli when accepted; edge `cf-cache-status: HIT` once cached (verify post-deploy) |
 | `GET https://playprojectbreakout.com/play/version.json` | 200 revalidating; `build` (12 hex) matches shell meta; `files` 20 |
 | `GET https://playprojectbreakout.com/play/capture.html` | harness **absent** (landing fallback HTML, no `__captureResult`) |
 | `GET https://playprojectbreakout.com/api/health` | 200, `"build":"redacted"` |
 | `GET https://playprojectbreakout.com/api/doesnotexist` | 404 JSON |
 | `POST https://playprojectbreakout.com/api/events` | 403 `disabled` |
-| `POST https://playprojectbreakout.com/api/pulse` `-H "content-type: application/json" -d '{"kind":"visit","returning":false}'` | 202 `{"ok":true,"stored":true}`; D1 `pulse` totals increase by 1 (schema must be applied first; `stored:false` means not stored) |
+| `POST https://playprojectbreakout.com/api/pulse` `-H "content-type: application/json" -d '{"kind":"visit","returning":false}'` | 202 `{"ok":true,"stored":true}`; D1 `pulse` totals increase by 1 (schema must be applied first; `stored:false` means not stored and does not mark the client returning) |
 | `POST /api/pulse` with `text/plain`, extra fields or `returning` non-boolean | 400 `invalid payload` |
-| Browser pulse smoke | Competitive Quick Match sends `match_start` at live and `match_end` at final; Range/Practice/Watch send no match counters; failed first visit stays `returning:false`; DNT/mirror/alpha/standalone send none |
+| Browser pulse smoke | Competitive Quick Match sends `match_start` at live and `match_end` at final; Range/Practice/Watch send no match counters; failed, rejected or HTTP 202 `stored:false` visits stay `returning:false`; only confirmed `stored:true` marks the next load returning; DNT/mirror/alpha/standalone send none |
+| PR changing `reports/perf/reference.json` without approval | `reference-integrity` check fails; with label applied by an authorized approver and APPROVED review on current head it passes |
 | `GET https://alpha.playprojectbreakout.com/` and `/capture.html` | 302 → Access login |
 | `GET https://accuratetlm13.github.io/project-breakout/` | 200 mirror; HTML meta `robots=noindex, nofollow`; no `/api/pulse` request; remember GitHub Pages ignores `_headers` (no custom security/cache/X-Robots headers) |
 | `GET https://accuratetlm13.github.io/project-breakout/capture.html` | 404 |
@@ -296,7 +319,8 @@ feedback submits, capture harness records a spectate clip.
 - Never edit generated outputs (`dist/`, `dist-web/`, `dist-alpha/`, `site/play/`) — regenerate them. Never commit `dist/`, `dist-web/`, `dist-alpha/` or `site/play/`.
 - Never deploy without explicit authorization. Pushing to `main` triggers the GH Pages mirror; feature branches deploy nothing.
 - Never let `/play/index.html` or `/play/version.json` be cached `immutable` (or max-age=300); only content-hashed `/play/assets/*` (and hashed Vite build `/assets/*` on alpha/mirror) may be immutable. Landing `/assets/*`, `/styles.css`, `/app.js`, `/mark.svg`, `/robots.txt`, `/sitemap.xml` stay explicit mutable 5-minute policies. Never let `/play/` regress to a single multi-MB HTML shell.
-- Never send the pulse beacon from the standalone, mirror build or alpha host, never count Range/Practice/Watch as competitive matches, and never add identifiers (IP, cookie, device/player id, free text) or extra payload fields to `/api/pulse` or the `pulse` table.
+- Never mark the pulse returning bit from a failed, rejected or `stored:false` visit; never send the pulse beacon from the standalone, mirror build or alpha host, never count Range/Practice/Watch as competitive matches, and never add identifiers (IP, cookie, device/player id, free text) or extra payload fields to `/api/pulse` or the `pulse` table.
+- Never modify protected performance reference/enforcement files (`reports/perf/baseline.json`, `reports/perf/reference.json`, measurement/budget tooling, `package.json`, approval config, reference/delivery workflows, `CODEOWNERS`) without the authorized `perf-reference-update` label and approving review on the current head; never weaken a budget to hide a regression.
 - Never commit secrets (`.dev.vars`, `ALPHA_SALT`, tokens). `.env.alpha` contains no secrets by design.
 - Never set `ALPHA_ALLOW_EVENTS_FEEDBACK` on `breakout-site`; never unset `ALPHA_REQUIRE_ACCESS` on `breakout-alpha`.
 - Never deploy a preview (`--branch` ≠ production branch) or leave stale Pages deployments undeleted.

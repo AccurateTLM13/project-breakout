@@ -3,18 +3,18 @@
   "root": "site",
   "url": "/play/",
   "chromium": "160.0.8195.19",
-  "measuredAt": "2026-12-19T06:01:05.407Z",
+  "measuredAt": "2026-12-19T06:57:37.610Z",
   "phases": {
     "cold": {
       "phase": "cold",
-      "menuReadyMs": 2055,
+      "menuReadyMs": 3452,
       "requestCount": 11,
-      "wireBytes": 495526,
-      "rawBytes": 770033,
+      "wireBytes": 495768,
+      "rawBytes": 770821,
       "revalidations304": 0,
       "byType": {
-        "html": 3065,
-        "js": 107822,
+        "html": 3289,
+        "js": 107840,
         "css": 11450,
         "api": 11,
         "webp": 235590,
@@ -24,12 +24,12 @@
         {
           "path": "/play/",
           "status": 200,
-          "wireBytes": 3065
+          "wireBytes": 3289
         },
         {
-          "path": "/play/assets/index-D_3aPTel.js",
+          "path": "/play/assets/index-Ddmf7aO3.js",
           "status": 200,
-          "wireBytes": 107822
+          "wireBytes": 107840
         },
         {
           "path": "/play/assets/index-aEtOpymM.css",
@@ -82,17 +82,17 @@
           "path": "/play/",
           "status": 200,
           "encoding": "br",
-          "wireBytes": 3065,
-          "rawBytes": 11470,
+          "wireBytes": 3289,
+          "rawBytes": 12194,
           "cacheControl": "public, max-age=0, must-revalidate",
           "type": "html"
         },
         {
-          "path": "/play/assets/index-D_3aPTel.js",
+          "path": "/play/assets/index-Ddmf7aO3.js",
           "status": 200,
           "encoding": "br",
-          "wireBytes": 107822,
-          "rawBytes": 340111,
+          "wireBytes": 107840,
+          "rawBytes": 340175,
           "cacheControl": "public, max-age=31536000, immutable",
           "type": "js"
         },
@@ -181,20 +181,20 @@
     },
     "warm": {
       "phase": "warm",
-      "menuReadyMs": 117,
+      "menuReadyMs": 197,
       "requestCount": 2,
-      "wireBytes": 3076,
-      "rawBytes": 11481,
+      "wireBytes": 3300,
+      "rawBytes": 12205,
       "revalidations304": 0,
       "byType": {
-        "html": 3065,
+        "html": 3289,
         "api": 11
       },
       "paths": [
         {
           "path": "/play/",
           "status": 200,
-          "wireBytes": 3065
+          "wireBytes": 3289
         },
         {
           "path": "/api/pulse",
@@ -207,8 +207,8 @@
           "path": "/play/",
           "status": 200,
           "encoding": "br",
-          "wireBytes": 3065,
-          "rawBytes": 11470,
+          "wireBytes": 3289,
+          "rawBytes": 12194,
           "cacheControl": "public, max-age=0, must-revalidate",
           "type": "html"
         },
@@ -225,21 +225,21 @@
     },
     "matchCold": {
       "phase": "matchCold",
-      "matchReadyMs": 4570,
+      "matchReadyMs": 7777,
       "requestCount": 8,
-      "wireBytes": 1909666,
+      "wireBytes": 1909668,
       "rawBytes": 2381421,
       "revalidations304": 0,
       "byType": {
-        "js": 166784,
+        "js": 166786,
         "webp": 1720574,
         "woff2": 22308
       },
       "paths": [
         {
-          "path": "/play/assets/Arena-Du9pueLo.js",
+          "path": "/play/assets/Arena-BY4pvHyJ.js",
           "status": 200,
-          "wireBytes": 19111
+          "wireBytes": 19112
         },
         {
           "path": "/play/assets/three.module-Domz4ine.js",
@@ -247,9 +247,9 @@
           "wireBytes": 126434
         },
         {
-          "path": "/play/assets/Marker-CqibI8Hi.js",
+          "path": "/play/assets/Marker-C-QQJrtX.js",
           "status": 200,
-          "wireBytes": 21239
+          "wireBytes": 21240
         },
         {
           "path": "/play/assets/horizon-C4uINvgw.webp",
@@ -279,10 +279,10 @@
       ],
       "requests": [
         {
-          "path": "/play/assets/Arena-Du9pueLo.js",
+          "path": "/play/assets/Arena-BY4pvHyJ.js",
           "status": 200,
           "encoding": "br",
-          "wireBytes": 19111,
+          "wireBytes": 19112,
           "rawBytes": 47792,
           "cacheControl": "public, max-age=31536000, immutable",
           "type": "js"
@@ -297,10 +297,10 @@
           "type": "js"
         },
         {
-          "path": "/play/assets/Marker-CqibI8Hi.js",
+          "path": "/play/assets/Marker-C-QQJrtX.js",
           "status": 200,
           "encoding": "br",
-          "wireBytes": 21239,
+          "wireBytes": 21240,
           "rawBytes": 51289,
           "cacheControl": "public, max-age=31536000, immutable",
           "type": "js"
@@ -354,20 +354,20 @@
     },
     "warmMatch": {
       "phase": "warmMatch",
-      "matchReadyMs": 3668,
+      "matchReadyMs": 4783,
       "requestCount": 2,
-      "wireBytes": 3076,
-      "rawBytes": 11481,
+      "wireBytes": 3300,
+      "rawBytes": 12205,
       "revalidations304": 0,
       "byType": {
-        "html": 3065,
+        "html": 3289,
         "api": 11
       },
       "paths": [
         {
           "path": "/play/",
           "status": 200,
-          "wireBytes": 3065
+          "wireBytes": 3289
         },
         {
           "path": "/api/pulse",
@@ -380,8 +380,8 @@
           "path": "/play/",
           "status": 200,
           "encoding": "br",
-          "wireBytes": 3065,
-          "rawBytes": 11470,
+          "wireBytes": 3289,
+          "rawBytes": 12194,
           "cacheControl": "public, max-age=0, must-revalidate",
           "type": "html"
         },
@@ -399,26 +399,26 @@
   },
   "totals": {
     "coldToMatch": {
-      "wireBytes": 2405192,
-      "rawBytes": 3151454,
+      "wireBytes": 2405436,
+      "rawBytes": 3152242,
       "requestCount": 19
     },
     "warmMatch": {
-      "wireBytes": 3076,
-      "rawBytes": 11481,
+      "wireBytes": 3300,
+      "rawBytes": 12205,
       "requestCount": 2
     }
   },
   "heap": {
     "cdp": {
-      "usedSize": 34433280,
-      "totalSize": 45006848,
-      "embedderHeapUsedSize": 17889464,
-      "backingStorageSize": 79379508
+      "usedSize": 35281248,
+      "totalSize": 45268992,
+      "embedderHeapUsedSize": 17796448,
+      "backingStorageSize": 79562912
     },
     "performance": {
-      "usedJSHeapSize": 114087376,
-      "totalJSHeapSize": 124648500,
+      "usedJSHeapSize": 115810092,
+      "totalJSHeapSize": 125618336,
       "jsHeapSizeLimit": 4395630592
     }
   },
