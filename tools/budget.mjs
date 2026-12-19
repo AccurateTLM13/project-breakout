@@ -43,6 +43,19 @@ const MIN_REDUCTION_REPEAT = 0.99
 const MAX_SHELL_BYTES = 32 * KIB
 const IMMUTABLE = /max-age=31536000\b.*\bimmutable\b/i
 const REVALIDATE = /^public,\s*max-age=0,\s*must-revalidate$/i
+const MUTABLE_300 = /^public,\s*max-age=300,\s*must-revalidate$/i
+const HASHED_FILE = /-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/
+const matchesRule = (pattern, path) =>
+  pattern.endsWith('*') ? path.startsWith(pattern.slice(0, -1)) : path === pattern
+function walkFiles(dir, base = dir, out = []) {
+  if (!existsSync(dir)) return out
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) walkFiles(full, base, out)
+    else out.push('/' + full.slice(base.length + 1).replace(/\\/g, '/'))
+  }
+  return out
+}
 
 const checks = []
 const check = (name, pass, detail) => checks.push({ name, pass: Boolean(pass), detail })
@@ -219,6 +232,11 @@ check(
   Boolean(version && /^[a-f0-9]{12}$/.test(version.build) && Number.isInteger(version.files) && version.files > 0),
   version ? `build ${version.build}, ${version.files} files` : 'missing',
 )
+check(
+  'HTML shell embeds the matching pb-build id',
+  Boolean(version && shell.includes(`<meta name="pb-build" content="${version.build}" />`)),
+  version ? `pb-build ${version.build}` : 'missing version',
+)
 if (existsSync(join('dist-web', 'version.json')) && version) {
   const webVersion = JSON.parse(readFileSync(join('dist-web', 'version.json'), 'utf8'))
   check(
@@ -259,11 +277,57 @@ if (!existsSync(headersPath)) {
       exact(pattern)['cache-control'] ?? 'missing',
     )
   }
-  for (const pattern of ['/assets/*', '/play/assets/*']) {
+  for (const pattern of ['/play/assets/*']) {
     check(
       `_headers ${pattern} is immutable 1 year`,
       IMMUTABLE.test(exact(pattern)['cache-control'] ?? ''),
       exact(pattern)['cache-control'] ?? 'missing',
+    )
+  }
+  for (const pattern of ['/assets/*', '/styles.css', '/app.js', '/mark.svg', '/robots.txt', '/sitemap.xml']) {
+    const value = exact(pattern)['cache-control'] ?? ''
+    check(
+      `_headers ${pattern} has an explicit mutable policy`,
+      MUTABLE_300.test(value) && !/immutable/i.test(value),
+      value || 'missing',
+    )
+  }
+  {
+    const og = exact('/og.jpg')['cache-control'] ?? ''
+    check(
+      '_headers /og.jpg is explicit and not immutable',
+      /^public,\s*max-age=\d+$/i.test(og) && !/immutable/i.test(og),
+      og || 'missing',
+    )
+  }
+  const immutableRules = rules.filter((r) => /immutable/i.test(r.headers['cache-control'] ?? ''))
+  const immutableViolations = []
+  for (const file of walkFiles(opts.site).filter((p) => !p.startsWith('/play/assets/'))) {
+    for (const rule of immutableRules) {
+      if (matchesRule(rule.pattern, file) && !HASHED_FILE.test(file.slice(file.lastIndexOf('/') + 1))) {
+        immutableViolations.push(`${rule.pattern} -> ${file}`)
+      }
+    }
+  }
+  check(
+    'immutable caching only matches content-versioned files',
+    immutableViolations.length === 0,
+    immutableViolations.join(', ') || 'no unhashed landing file matched by immutable rules',
+  )
+  {
+    const publicHeaders = join('public', '_headers')
+    const publicRules = existsSync(publicHeaders) ? parseHeadersFile(publicHeaders) : []
+    const publicImmutable = publicRules.filter((r) => /immutable/i.test(r.headers['cache-control'] ?? ''))
+    const badPatterns = publicImmutable.filter((r) => r.pattern !== '/assets/*').map((r) => r.pattern)
+    const badFiles = walkFiles(join('dist-web', 'assets'), join('dist-web', 'assets'))
+      .filter((name) => !HASHED_FILE.test(name.slice(1)))
+      .map((name) => name.slice(1))
+    check(
+      'public/_headers immutable rule is limited to hashed build assets',
+      badPatterns.length === 0 && badFiles.length === 0,
+      badPatterns.length || badFiles.length
+        ? `bad patterns: ${badPatterns.join(', ') || 'none'}; unhashed dist-web assets: ${badFiles.join(', ') || 'none'}`
+        : 'patterns /assets/*, all dist-web assets hashed',
     )
   }
   const wildcard = exact('/*')
@@ -276,11 +340,24 @@ if (!existsSync(headersPath)) {
       Boolean(wildcard['cross-origin-opener-policy']),
     JSON.stringify(wildcard),
   )
+  const htmlPatterns = new Set([
+    '/',
+    '/index.html',
+    '/play/',
+    '/play/index.html',
+    '/play/version.json',
+    '/404.html',
+    '/privacy.html',
+    '/terms.html',
+    '/tester-agreement.html',
+  ])
   check(
-    '_headers no longer has the stale max-age=300 HTML rule',
-    !rules.some((r) => /max-age=300\b/.test(r.headers['cache-control'] ?? '')),
+    '_headers HTML rules do not regress to max-age=300',
     rules
-      .filter((r) => /max-age=300\b/.test(r.headers['cache-control'] ?? ''))
+      .filter((r) => htmlPatterns.has(r.pattern))
+      .every((r) => !/max-age=300\b/.test(r.headers['cache-control'] ?? '')),
+    rules
+      .filter((r) => htmlPatterns.has(r.pattern) && /max-age=300\b/.test(r.headers['cache-control'] ?? ''))
       .map((r) => r.pattern)
       .join(', ') || 'none',
   )

@@ -122,12 +122,16 @@ try {
       const icon = document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? ''
       const scripts = [...document.querySelectorAll('script[src]')].map((s) => s.getAttribute('src') ?? '')
       const styles = [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href') ?? '')
+      const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') ?? ''
+      const buildMeta = document.querySelector('meta[name="pb-build"]')?.getAttribute('content') ?? ''
       const html = await (await fetch(location.href)).text()
       // Reaching the menu must not have fetched the 3D engine chunk.
       const three = performance.getEntriesByType('resource').filter((r) => /three\.module/.test(r.name))
       return {
         canon,
         icon,
+        robots,
+        buildMeta,
         scripts,
         styles,
         inlineRaster: /data:image\/(jpeg|webp|png)/.test(html),
@@ -137,6 +141,8 @@ try {
     })
     assert.equal(boot.canon, 'https://playprojectbreakout.com/play')
     assert.equal(boot.icon, '/mark.svg')
+    assert.equal(boot.robots, '', 'public /play shell must remain indexable')
+    assert.match(boot.buildMeta, /^[a-f0-9]{12}$/, 'public /play shell needs pb-build metadata')
     assert.ok(boot.scripts.length >= 1 && boot.scripts.every((s) => /^\.?\/?assets\/index-[^/]+\.js$/.test(s)), `play scripts: ${boot.scripts}`)
     assert.ok(boot.styles.every((s) => /^\.?\/?assets\/index-[^/]+\.css$/.test(s)), `play styles: ${boot.styles}`)
     assert.equal(boot.inlineRaster, false, 'web build must not inline raster art in HTML')

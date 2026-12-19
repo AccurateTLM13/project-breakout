@@ -32,6 +32,15 @@ if (html.includes('accuratetlm13.github.io')) {
   console.error('site-play: github.io URL still present after rewrite')
   process.exit(1)
 }
+if (/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html)) {
+  console.error('site-play: public /play shell must not carry a noindex robots meta')
+  process.exit(1)
+}
+const webVersion = JSON.parse(readFileSync(join(srcDir, 'version.json'), 'utf8'))
+if (!html.includes(`<meta name="pb-build" content="${webVersion.build}" />`)) {
+  console.error('site-play: public shell is missing the matching pb-build meta')
+  process.exit(1)
+}
 if (/data:image\/(jpeg|webp|png)/.test(html)) {
   console.error('site-play: web build must not inline raster art into the HTML shell')
   process.exit(1)

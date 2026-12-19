@@ -24,6 +24,7 @@
     "test:alpha": "node tests/alpha.mjs",
     "test:site": "node tests/site.mjs",
     "test:functions": "node --import tsx tests/functions.mjs",
+    "test:mirror": "node tests/mirror.mjs",
     "test:controller": "node tests/controller.mjs",
     "test:pump": "node tests/pump.mjs",
     "test:cobalt": "node tests/cobalt.mjs",

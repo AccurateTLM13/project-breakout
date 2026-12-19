@@ -20,7 +20,7 @@ const __dirname = path.dirname(__filename)
  * - `standalone` (default) → one self-contained index.html for offline use,
  *   Electron and the file:// test harnesses.
  */
-function versionFile(): Plugin {
+function versionFile(mode: string): Plugin {
   return {
     name: 'breakout-version-file',
     apply: 'build',
@@ -40,8 +40,13 @@ function versionFile(): Plugin {
       const htmlPath = path.join(dir, 'index.html')
       if (existsSync(htmlPath)) {
         let html = readFileSync(htmlPath, 'utf8') as string
-        const meta = `<meta name="pb-build" content="${build}" />`
-        html = html.replace('</head>', `    ${meta}\n  </head>`)
+        const metas = [`<meta name="pb-build" content="${build}" />`]
+        // GitHub Pages ignores `_headers`, so mirror and alpha shells carry an
+        // explicit robots meta tag. The branded public /play shell stays indexable.
+        if (mode === 'mirror' || mode === 'alpha') {
+          metas.push('<meta name="robots" content="noindex, nofollow" />')
+        }
+        html = html.replace('</head>', `    ${metas.join('\n    ')}\n  </head>`)
         writeFileSync(htmlPath, html)
       }
       writeFileSync(
@@ -60,7 +65,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      ...(standalone ? [viteSingleFile()] : [versionFile()]),
+      ...(standalone ? [viteSingleFile()] : [versionFile(mode)]),
     ],
     resolve: {
       alias: {
