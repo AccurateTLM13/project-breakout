@@ -6,6 +6,10 @@ import { baseGear, COLORS, LOADERS, MARKERS, COBALT } from '../../src/sim/conten
 // Run against real browser canvases. A warm image cache must not bypass this.
 export function checkMarkers() {
   const shapes = new Set<string>()
+  const inks = new Set<T.Texture>()
+  const sample = document.createElement('canvas')
+  sample.width = sample.height = 128
+  const context = sample.getContext('2d', { willReadFrequently: true })!
   let count = 0
   for (const [index, profile] of MARKERS.entries()) {
     const require = (ok: unknown, problem: string) => {
@@ -35,6 +39,22 @@ export function checkMarkers() {
         const print = layers.find(m => m.name === 'livery')
         require(metal?.material.normalMap && rubber?.material.normalMap && smoke, 'missing finish')
         require(print?.material.map && print.material.alphaTest > 0, 'missing cutout graphics')
+        const map = print!.material.map!
+        if (!inks.has(map)) {
+          // An empty placeholder canvas passes a texture presence check.
+          context.clearRect(0, 0, 128, 128)
+          context.drawImage(map.image, 0, 0, 128, 128)
+          const pixels = context.getImageData(0, 0, 128, 128).data
+          let coverage = 0
+          for (let i = 3; i < pixels.length; i += 4)
+            if (pixels[i] >= print!.material.alphaTest * 255) coverage++
+          require(coverage > 0 && coverage < pixels.length / 4, 'empty or solid print')
+          inks.add(map)
+        }
+        // A scaled collar by itself must not pass as a full-size hopper.
+        const reservoir = new T.Box3().setFromObject(smoke!, true)
+        const extent = reservoir.getSize(new T.Vector3())
+        require(extent.z > .2 && extent.y > .1, 'incomplete hopper')
         require(layers.length === kit.children.length && layers.length <= 4 + Number(!!profile.pump), 'draw budget')
         require(!!kit.getObjectByName('stroke') === !!profile.pump, 'pump mismatch')
         if (profile.pump) {
@@ -64,7 +84,7 @@ export function checkMarkers() {
           palettes.add(colorHash)
         }
         if (!color) {
-          heights.push(new T.Box3().setFromObject(smoke!, true).max.y)
+          heights.push(reservoir.max.y)
           if (!hopper) {
             // Identical geometry with renamed nodes, colors or labels is still a duplicate.
             const xyz = body.attributes.position.array

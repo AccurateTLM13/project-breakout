@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder, canvasMap, share } from './model'
 import { feedback, reloadPose, shotPulse } from '../markerFeedback'
 import { distantMarker } from './competitionMarker'
-import { marker } from './Marker'
+import { marker, triggerPose } from './Marker'
 import { equipment } from './surfaces'
 import type { Player } from '../sim/player'
 
@@ -276,7 +276,7 @@ function armRig(trim: string, p: Player, detail: boolean) {
   kit.position.copy(anchor)
   kit.scale.setScalar(scale)
   arms.add(proxy, kit)
-  return { arms, proxy, kit, action: kit.getObjectByName('stroke'), label: kit.getObjectByName('livery') }
+  return { arms, proxy, kit, trigger: triggerPose(kit), action: kit.getObjectByName('stroke'), label: kit.getObjectByName('livery') }
 }
 
 const back = share(new T.PlaneGeometry(.275, .268, 6, 4))
@@ -387,6 +387,7 @@ export class Runner {
     const carry = reloadPose(1 - p.reload / p.loader.seconds)
     const response = feedback[p.gear.marker]
     const shot = p.alive ? shotPulse(response, time - p.fired) : 0
+    this.equipment.trigger?.(shot)
     this.root.position.set(x, 0, z)
     this.root.rotation.y = -yaw
     const forward = .1 + running * .235 + flex * .34 + dive * .8 - slide * .51

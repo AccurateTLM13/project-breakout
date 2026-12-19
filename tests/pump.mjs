@@ -78,6 +78,10 @@ try {
   }
   await click('My Team')
   await click('Loadout')
+  for (const name of ['Mantis S1', 'Angel']) {
+    await click('Previous Marker')
+    await page.locator('.kit-preview b').filter({ hasText: name }).waitFor()
+  }
   await click('Previous Marker') // Cobalt ’05
   await click('Previous Marker')
   await click('Ice')

@@ -113,6 +113,17 @@ export function marker(gear: Gear, withGloves: boolean) {
   return model
 }
 
+// Bind once per clone. Only rigs with a named morph need per-frame updates.
+export function triggerPose(model: T.Group) {
+  for (const child of model.children) {
+    if (!(child instanceof T.Mesh)) continue
+    const i = child.morphTargetDictionary?.trigger
+    const weights = child.morphTargetInfluences
+    if (i !== undefined && weights)
+      return (pulse: number) => { weights[i] = Math.max(0, pulse) }
+  }
+}
+
 export function KitPreview({ gear }: { gear: Gear }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const selected = useRef(gear)

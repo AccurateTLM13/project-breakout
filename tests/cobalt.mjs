@@ -60,6 +60,10 @@ try {
   }
   await click('My Team')
   await click('Loadout')
+  for (const name of ['Mantis S1', 'Angel']) {
+    await click('Previous Marker')
+    await page.locator('.kit-preview b').filter({ hasText: name }).waitFor()
+  }
   await click('Previous Marker')
   await page.locator('.kit-preview b').filter({ hasText: 'Cobalt ’05' }).waitFor()
   await capture('loadout')
@@ -100,10 +104,14 @@ try {
   await hud('Meridian P')
   await key(']')
   await hud('Cobalt ’05')
-  await key(']')
-  await hud('Vector 10')
-  await key('[')
-  await hud('Cobalt ’05')
+  for (const name of ['Angel', 'Mantis S1', 'Vector 10']) {
+    await key(']')
+    await hud(name)
+  }
+  for (const name of ['Mantis S1', 'Angel', 'Cobalt ’05']) {
+    await key('[')
+    await hud(name)
+  }
   await capture('restored')
   await key('p')
   await click('Leave range')

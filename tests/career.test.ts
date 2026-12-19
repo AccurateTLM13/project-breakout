@@ -93,14 +93,16 @@ test('readSave rejects corrupt progression and preference types', () => {
   assert.deepEqual(readSave(JSON.stringify({ ...good, results: [{ a: 0, b: 1, score: [2, -1] }] })), good)
 })
 
-test('marker catalog: saves accept every marker, reject past the catalog, bots rotate through all', () => {
+test('marker catalog: round-trip every slot, reject past the catalog and preserve bot roles', () => {
   const top = MARKERS.length - 1
-  const withTop = { ...rookie(), gear: { ...rookie().gear, marker: top } }
-  assert.deepEqual(readSave(JSON.stringify(withTop)), withTop)
+  for (const marker of MARKERS.keys()) {
+    const saved = { ...rookie(), gear: { ...rookie().gear, marker } }
+    assert.deepEqual(readSave(JSON.stringify(saved)), saved)
+  }
   const past = { ...rookie(), gear: { ...rookie().gear, marker: top + 1 } }
   assert.deepEqual(readSave(JSON.stringify(past)), rookie())
-  const seen = [...new Set(Array.from({ length: 10 }, (_, id) => botGear(id).marker))].sort((a, b) => a - b)
-  assert.deepEqual(seen, MARKERS.map((_, i) => i))
+  // Keep the original ten role assignments stable in seeded matches and replay.
+  assert.deepEqual(Array.from({ length: 10 }, (_, id) => botGear(id).marker), [0,1,2,6,4,5,8,1,7,3])
   for (const team of [0, 5]) {
     const roles = Array.from({ length: 5 }, (_, slot) => MARKERS[botGear(team + slot).marker])
     assert.equal(roles.filter(m => m.pump).length, 1)
