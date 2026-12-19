@@ -27,7 +27,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
 }
-let failPulse = false
+let pulseMode = 'stored'
 const pulses = []
 
 const server = createServer((req, res) => {
@@ -42,13 +42,18 @@ const server = createServer((req, res) => {
         /* recorded as null */
       }
       pulses.push(body)
-      if (failPulse) {
+      if (pulseMode === 'unavailable') {
         res.writeHead(503, { 'content-type': 'text/plain' })
         res.end('unavailable')
         return
       }
+      if (pulseMode === 'rejected') {
+        res.writeHead(400, { 'content-type': 'application/json' })
+        res.end('{"error":"invalid payload"}')
+        return
+      }
       res.writeHead(202, { 'content-type': 'application/json' })
-      res.end('{"ok":true,"stored":true}')
+      res.end(pulseMode === 'not-stored' ? '{"ok":true,"stored":false}' : '{"ok":true,"stored":true}')
     })
     return
   }
@@ -110,14 +115,14 @@ try {
   // visit is still returning:false; the one after is returning:true.
   {
     pulses.length = 0
-    failPulse = true
+    pulseMode = 'unavailable'
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
     const page = await ctx.newPage()
     await openMenu(page)
     await page.waitForTimeout(500)
     assert.ok(pulses.some((p) => p?.kind === 'visit'), 'failed visit beacon was not attempted')
     assert.equal(await page.evaluate(() => localStorage.getItem('breakout.seen.v1')), null)
-    failPulse = false
+    pulseMode = 'stored'
     pulses.length = 0
     await page.reload()
     await page.waitForSelector('.front', { timeout: 30000 })
@@ -132,15 +137,83 @@ try {
     await page.waitForTimeout(250)
     const third = pulses.find((p) => p?.kind === 'visit')
     assert.ok(third, 'third load did not send a visit beacon')
-    assert.equal(third.returning, true, 'accepted prior visit should mark the next load returning')
+    assert.equal(third.returning, true, 'stored prior visit should mark the next load returning')
     await ctx.close()
-    console.log('returning semantics: failed first visit stays first; accepted visit marks returning')
+    console.log('returning semantics: unavailable visit stays first; stored visit marks returning')
   }
 
-  // 2. Do Not Track sends nothing.
+  // 2. HTTP 202 stored:false, rejected 400 and unavailable 503 visits never mark
+  // returning; a later stored:true visit does, and subsequent visits carry true.
+  {
+    pulseMode = 'not-stored'
+    pulses.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+    const page = await ctx.newPage()
+    await openMenu(page)
+    await page.waitForTimeout(450)
+    assert.equal(pulses.find((p) => p?.kind === 'visit')?.returning, false)
+    assert.equal(await page.evaluate(() => localStorage.getItem('breakout.seen.v1')), null, 'stored:false must not mark returning')
+
+    for (const mode of ['rejected', 'unavailable', 'not-stored']) {
+      pulseMode = mode
+      pulses.length = 0
+      await page.reload()
+      await page.waitForSelector('.front', { timeout: 30000 })
+      await page.waitForTimeout(400)
+      const visit = pulses.find((p) => p?.kind === 'visit')
+      assert.ok(visit, `${mode}: visit not sent`)
+      assert.equal(visit.returning, false, `${mode}: must remain first visit`)
+      assert.equal(await page.evaluate(() => localStorage.getItem('breakout.seen.v1')), null, `${mode}: must not mark seen`)
+    }
+
+    pulseMode = 'stored'
+    pulses.length = 0
+    await page.reload()
+    await page.waitForSelector('.front', { timeout: 30000 })
+    await page.waitForFunction(() => localStorage.getItem('breakout.seen.v1') === '1')
+    const storedVisit = pulses.find((p) => p?.kind === 'visit')
+    assert.equal(storedVisit?.returning, false, 'first stored visit is still returning:false')
+    pulses.length = 0
+    await page.reload()
+    await page.waitForSelector('.front', { timeout: 30000 })
+    await page.waitForTimeout(300)
+    assert.equal(pulses.find((p) => p?.kind === 'visit')?.returning, true, 'subsequent visit after stored visit is returning:true')
+    await ctx.close()
+    console.log('stored:false / rejected / unavailable: no marker; stored:true marks next visit returning')
+  }
+
+  // 3. If browser marker storage is unavailable, the marker cannot be set; the
+  // next load remains returning:false without breaking the app.
+  {
+    pulseMode = 'stored'
+    pulses.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+    const page = await ctx.newPage()
+    await page.addInitScript(() => {
+      const original = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'breakout.seen.v1') throw new DOMException('blocked', 'QuotaExceededError')
+        return original.call(this, key, value)
+      }
+    })
+    await openMenu(page)
+    await page.waitForTimeout(500)
+    assert.ok(pulses.some((p) => p?.kind === 'visit'))
+    assert.equal(await page.evaluate(() => localStorage.getItem('breakout.seen.v1')), null)
+    pulses.length = 0
+    await page.reload()
+    await page.waitForSelector('.front', { timeout: 30000 })
+    await page.waitForTimeout(350)
+    assert.equal(pulses.find((p) => p?.kind === 'visit')?.returning, false)
+    assert.equal(await page.evaluate(() => localStorage.getItem('breakout.seen.v1')), null)
+    await ctx.close()
+    console.log('browser marker storage unavailable: no returning marker, app remains functional')
+  }
+
+  // 4. Do Not Track sends nothing.
   {
     pulses.length = 0
-    failPulse = false
+    pulseMode = 'stored'
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
     const page = await ctx.newPage()
     await page.addInitScript(() => {
@@ -154,9 +227,9 @@ try {
     console.log('DNT: zero pulse requests')
   }
 
-  // 3. Range, Practice and Watch never emit competitive match_start.
+  // 5. Range, Practice and Watch never emit competitive match_start.
   {
-    failPulse = false
+    pulseMode = 'stored'
     // Shooting Range
     {
       pulses.length = 0
@@ -200,10 +273,10 @@ try {
     console.log('Range, Practice and Watch: no competitive match_start')
   }
 
-  // 4. Competitive start is counted only when the match reaches live, not on
+  // 6. Competitive start is counted only when the match reaches live, not on
   // Play mount / countdown.
   {
-    failPulse = false
+    pulseMode = 'stored'
     pulses.length = 0
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
     const page = await ctx.newPage()
@@ -221,11 +294,11 @@ try {
     console.log('competitive start: one match_start at live, none during countdown')
   }
 
-  // 5. Standalone served over HTTP still disables the pulse (build flag, not
+  // 7. Standalone served over HTTP still disables the pulse (build flag, not
   // only the file:// protocol check).
   {
     pulses.length = 0
-    failPulse = false
+    pulseMode = 'stored'
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
     const page = await ctx.newPage()
     await page.goto(origin + '/standalone.html')
@@ -237,7 +310,7 @@ try {
     console.log('standalone over HTTP: zero pulse requests')
   }
 
-  console.log(JSON.stringify({ ok: true, checks: 5 }))
+  console.log(JSON.stringify({ ok: true, checks: 7 }))
 } finally {
   await browser.close()
   await new Promise((done) => server.close(done))

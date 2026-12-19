@@ -156,7 +156,7 @@ GROUP BY day
 ORDER BY day;
 
 -- 16. Public traffic pulse (no identifiers, no cookies)
--- Visits are accepted beacons, not unique visitors; compare first vs returning,
+-- Visits are stored beacons (stored:true), not unique visitors; compare first vs returning,
 -- exclude bucket 2 (bots) from player counts. Match counters include
 -- competitive matches only (Quick Match, Daily, Cup); Range, Practice and Watch
 -- are excluded. These are unauthenticated aggregate signals without rate

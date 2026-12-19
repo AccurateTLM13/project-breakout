@@ -33,7 +33,7 @@ const server = createServer(async (req, res) => {
       if (req.url === '/api/apply') applications.push(JSON.parse(raw))
       if (req.url === '/api/pulse') pulses.push(JSON.parse(raw))
       res.writeHead(req.url === '/api/apply' ? 201 : 202, { 'content-type': 'application/json' })
-      res.end('{"ok":true}')
+      res.end(req.url === '/api/pulse' ? '{"ok":true,"stored":true}' : '{"ok":true}')
     })
     return
   }
