@@ -7,6 +7,8 @@ const read = (p) => readFileSync(p, 'utf8')
 const delivery = read('.github/workflows/delivery.yml')
 const pages = read('.github/workflows/pages.yml')
 const alpha = read('.github/workflows/alpha.yml')
+const referenceWorkflow = read('.github/workflows/reference-integrity.yml')
+const referenceChecker = read('tools/check-reference-integrity.mjs')
 const pkg = JSON.parse(read('package.json'))
 const scripts = pkg.scripts ?? {}
 
@@ -57,6 +59,7 @@ for (const script of [
   'test:pulse',
   'test:mirror',
   'test:workflows',
+  'test:reference-integrity',
 ]) {
   assert.ok(scripts[script], `package.json missing script ${script}`)
 }
@@ -68,8 +71,53 @@ for (const step of [
   'test:pulse',
   'test:mirror',
   'test:workflows',
+  'test:reference-integrity',
 ]) {
   assert.ok(scripts['test:delivery'].includes(`npm run ${step}`), `test:delivery must run ${step}`)
 }
 
-console.log(JSON.stringify({ ok: true, checks: 4, deployGates: ['pages', 'alpha'] }))
+// 5. Trusted-base reference-integrity workflow: runs on base context, checks
+// out base only, fetches PR head for git diff without executing PR code, has
+// read-only permissions, and protects references + the enforcement mechanism.
+assert.match(referenceWorkflow, /pull_request_target:/, 'reference workflow must use trusted base context')
+assert.match(referenceWorkflow, /pull_request_review:/, 'reference workflow must rerun on review submitted/dismissed')
+assert.ok(!/write\b/.test(referenceWorkflow.replace(/#.*$/gm, '')), 'reference workflow must be read-only')
+for (const permission of ['contents: read', 'pull-requests: read', 'issues: read']) {
+  assert.ok(referenceWorkflow.includes(permission), `reference workflow missing ${permission}`)
+}
+assert.ok(
+  referenceWorkflow.includes('ref: ${{ github.event.pull_request.base.sha }}'),
+  'reference workflow must check out the trusted base revision',
+)
+assert.ok(
+  referenceWorkflow.includes('refs/pull/${PR_NUMBER}/head') &&
+    referenceWorkflow.includes('node tools/check-reference-integrity.mjs'),
+  'reference workflow must fetch PR head for diff only and run the trusted-base checker',
+)
+assert.ok(!/npm ci|npm run build|npx /.test(referenceWorkflow), 'reference workflow must not execute PR code')
+for (const path of [
+  'reports/perf/baseline.json',
+  'reports/perf/reference.json',
+  'tools/measure.mjs',
+  'tools/budget.mjs',
+  'tools/check-reference-integrity.mjs',
+  'tests/budget-regressions.mjs',
+  'tests/reference-integrity.mjs',
+  '.github/reference-approvers.json',
+  '.github/workflows/reference-integrity.yml',
+  '.github/workflows/delivery.yml',
+  '.github/CODEOWNERS',
+  'package.json',
+]) {
+  assert.ok(referenceChecker.includes(`'${path}'`), `reference checker must protect ${path}`)
+}
+assert.ok(
+  referenceChecker.includes("git(['diff', '--name-only', '--no-renames', base, head])"),
+  'checker must diff the PR head directly against the trusted base revision',
+)
+assert.ok(
+  referenceChecker.includes("git(['show', `${base}:.github/reference-approvers.json`])"),
+  'checker must load approval configuration from the base revision',
+)
+
+console.log(JSON.stringify({ ok: true, checks: 5, deployGates: ['pages', 'alpha'], referenceGate: 'base-trusted' }))
