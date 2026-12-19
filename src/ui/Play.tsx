@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RefreshCcw } from 'lucide-react'
 import type { Arena } from '../arena/Arena'
-import { loadArena } from '../arena/lazy'
+import { loadArena, loadReplay } from '../arena/lazy'
 import { pulse } from '../pulse'
 import { recordRendererFailure, rendererFailure } from '../arena/glprobe'
 import { alphaEnabled, copyDiagnostics, track, trackError, trackPerf } from '../alpha/telemetry'
@@ -31,8 +31,75 @@ import { PointTape } from '../sim/replay'
 import './play.css'
 
 // Replay drags in Three for its camera maths and is only used after a point, so
-// it loads on demand instead of sitting in the menu's startup budget.
-const Replay = lazy(() => import('./Replay').then((m) => ({ default: m.Replay })))
+// it loads on demand instead of sitting in the menu's startup budget. Keep the
+// retry local so a transient replay-chunk failure never replaces the match UI.
+function ReplayView({
+  tape,
+  arena,
+  settings,
+  close,
+  point,
+}: {
+  tape: PointTape
+  arena: Arena
+  settings: Save['settings']
+  close: () => void
+  point: number
+}) {
+  const [state, setState] = useState<{
+    Comp: Awaited<ReturnType<typeof loadReplay>> | null
+    error: string | null
+    attempt: number
+  }>({ Comp: null, error: null, attempt: 0 })
+  useEffect(() => {
+    let cancelled = false
+    setState((current) => ({ ...current, error: null }))
+    loadReplay().then(
+      (Comp) => {
+        if (!cancelled) setState((current) => ({ ...current, Comp, error: null }))
+      },
+      (error) => {
+        if (!cancelled) {
+          setState((current) => ({
+            ...current,
+            error: error instanceof Error ? error.message : String(error),
+          }))
+        }
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [state.attempt])
+  if (state.Comp) {
+    const Replay = state.Comp
+    return <Replay tape={tape} arena={arena} settings={settings} close={close} point={point} />
+  }
+  if (state.error) {
+    return (
+      <div className="loading" role="alert" style={{ flexDirection: 'column', padding: 24, textAlign: 'center' }}>
+        <span>Could not load the replay: {state.error}</span>
+        <button
+          className="action"
+          data-nav
+          autoFocus
+          onClick={() => setState((current) => ({ ...current, error: null, attempt: current.attempt + 1 }))}
+        >
+          Retry
+        </button>
+        <button className="text-button" data-nav onClick={close}>
+          Back
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="loading">
+      <RefreshCcw />
+      Loading replay
+    </div>
+  )
+}
 
 type Layer = '' | 'pause' | 'quit' | 'settings' | 'guide' | 'point' | 'final' | 'error' | 'replay' | 'feedback'
 interface Props {
@@ -593,8 +660,8 @@ export function Play({ save, update, spec, exit }: Props) {
       }
     }
     // Load the 3D engine on demand (modular web build): the match screen shows
-    // "Entering …" until the chunk resolves. A failed fetch shows Retry, and a
-    // deploy that replaced the chunk auto-reloads once via chunk recovery.
+    // "Entering …" until the chunk resolves. A transient failure keeps Retry in
+    // place; a confirmed deploy mismatch reloads once into the new HTML shell.
     let ArenaClass: typeof Arena | null = null
     setLoadError(null)
     loadArena()
@@ -689,16 +756,13 @@ export function Play({ save, update, spec, exit }: Props) {
         />
       )}
       {layer === 'replay' && tape && arena.current ? (
-        <Suspense
-          fallback={
-            <div className="loading">
-              <RefreshCcw />
-              Loading replay
-            </div>
-          }
-        >
-          <Replay tape={tape} arena={arena.current} settings={save.settings} close={back} point={game.number} />
-        </Suspense>
+        <ReplayView
+          tape={tape}
+          arena={arena.current}
+          settings={save.settings}
+          close={back}
+          point={game.number}
+        />
       ) : layer === 'point' || layer === 'final' ? (
         result && <Result snap={result} leave={exit} next={next} plan={plan} setPlan={setPlan}
           replay={tape ? () => show('replay') : undefined} />

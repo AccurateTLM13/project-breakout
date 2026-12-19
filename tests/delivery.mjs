@@ -1,14 +1,16 @@
-// Delivery recovery checks for the modular web build (run: npm run test:delivery).
+// Delivery recovery checks for the modular web build (run: npm run test:recovery).
 //
-// Scenarios against the real site/play output:
-//  1. Interrupted chunk fetch: the match screen shows Retry and recovers once
-//     the network is back (no reload loop).
-//  2. Version transition: a deploy replaces the entry + lazy chunks while a
-//     page is open. Navigating to a match requests the removed chunk, receives
-//     404, and the one-shot vite:preloadError handler reloads into the new HTML
-//     and new chunks. No stale chunk URL is retried forever.
-//  3. Rollback: the previous snapshot (old HTML + its old hashed chunks) still
-//     loads and starts a match cleanly after the newer build was active.
+// Uses real Vite builds for the next-deployment scenarios instead of renaming
+// hashes in text. Scenarios:
+//  1. Entry script failures: stale-HTML 404 (guarded reload), same-version 404
+//     and 503 (in-place Retry), timeout (in-place Retry), successful recovery.
+//  2. Transient Arena 503: in-place Retry, no reload, no loop; persistent
+//     failure keeps Retry in place.
+//  3. Actual successive build deploy A -> B: stale Arena chunk 404, one guarded
+//     reload into B, save preserved, B match ready.
+//  4. Replay transient failure: local Retry, no whole-app error, save preserved.
+//  5. Replay deploy transition: stale Replay 404 -> guarded reload, save kept.
+//  6. Rollback to snapshot A and mid-match reload save integrity.
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import {
@@ -17,18 +19,21 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
-  renameSync,
   rmSync,
+  statSync,
+  symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { extname, join, normalize, sep } from 'node:path'
+import { extname, join, normalize, resolve, sep } from 'node:path'
 import assert from 'node:assert/strict'
 
 const site = 'site'
 const playDir = join(site, 'play')
 if (!existsSync(join(playDir, 'index.html'))) {
-  console.error('Missing site/play/index.html — run: npm run build:site-play')
+  console.error('Missing site/play/index.html - run: npm run build:site-play')
   process.exit(1)
 }
 
@@ -43,58 +48,106 @@ const types = {
   '.jpg': 'image/jpeg',
 }
 
-// Build a synthetic next deployment by renaming the entry and lane chunk
-// hashes (what a real rebuild does) and updating every reference.
-const temp = mkdtempSync(join(tmpdir(), 'breakout-delivery-'))
-const buildB = join(temp, 'play')
-cpSync(playDir, buildB, { recursive: true })
-const bAssets = join(buildB, 'assets')
-const assetNames = readdirSync(bAssets)
-const oldIndexFile = assetNames.find((n) => /^index-[A-Za-z0-9_-]+\.js$/.test(n))
-const oldArenaFile = assetNames.find((n) => /^Arena-[A-Za-z0-9_-]+\.js$/.test(n))
-const oldThreeFile = assetNames.find((n) => /^three\.module-[A-Za-z0-9_-]+\.js$/.test(n))
-const oldMarkerFile = assetNames.find((n) => /^Marker-[A-Za-z0-9_-]+\.js$/.test(n))
-assert.ok(oldIndexFile && oldArenaFile && oldThreeFile && oldMarkerFile, 'lazy chunk names not found in build')
-const newIndexFile = 'index-NewBuild01.js'
-const newArenaFile = 'Arena-NewBuild01.js'
-const renames = [
-  [oldArenaFile, newArenaFile],
-  [oldIndexFile, newIndexFile],
-]
-const swapText = (text) => {
-  let out = text
-  for (const [from, to] of renames) out = out.split(from).join(to)
-  return out
+const repo = process.cwd()
+const viteBin = join(repo, 'node_modules', 'vite', 'bin', 'vite.js')
+assert.ok(existsSync(viteBin), `Vite CLI not found at ${viteBin}`)
+
+function makeTempBuild(pointSeconds, name) {
+  const temp = mkdtempSync(join(tmpdir(), `breakout-${name}-`))
+  for (const entry of [
+    'index.html',
+    'vite.config.ts',
+    'tsconfig.json',
+    'tsconfig.test.json',
+    'package.json',
+    'src',
+    'public',
+    '.env.alpha',
+    '.env.mirror',
+    '.env.standalone',
+  ]) {
+    const from = join(repo, entry)
+    if (existsSync(from)) cpSync(from, join(temp, entry), { recursive: true })
+  }
+  symlinkSync(join(repo, 'node_modules'), join(temp, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
+  const content = join(temp, 'src', 'sim', 'content.ts')
+  const before = readFileSync(content, 'utf8')
+  const after = before.replace('export const POINT_SECONDS = 75', `export const POINT_SECONDS = ${pointSeconds}`)
+  assert.notEqual(after, before, 'POINT_SECONDS pattern missing in temp source')
+  writeFileSync(content, after)
+  const built = spawnSync(
+    process.execPath,
+    [viteBin, 'build', '--mode', 'web', '--outDir', 'dist-web'],
+    { cwd: temp, encoding: 'utf8' },
+  )
+  if (built.status !== 0) {
+    throw new Error(`temp build failed (${pointSeconds}s):\n${built.stdout}\n${built.stderr}`)
+  }
+  return {
+    root: join(temp, 'dist-web'),
+    dispose() {
+      try {
+        unlinkSync(join(temp, 'node_modules'))
+      } catch {
+        /* junction may already be gone */
+      }
+      rmSync(temp, { recursive: true, force: true })
+    },
+  }
 }
-for (const pattern of [join(buildB, 'index.html'), join(buildB, 'version.json')]) {
-  writeFileSync(pattern, swapText(readFileSync(pattern, 'utf8')))
+
+function readVersion(root) {
+  return JSON.parse(readFileSync(join(root, 'version.json'), 'utf8'))
 }
-for (const name of readdirSync(bAssets)) {
-  if (!/\.(js|css)$/.test(name)) continue
-  const p = join(bAssets, name)
-  const before = readFileSync(p, 'utf8')
-  const after = swapText(before)
-  if (after !== before) writeFileSync(p, after)
+
+function assertBuildMeta(root, label) {
+  const html = readFileSync(join(root, 'index.html'), 'utf8')
+  const version = readVersion(root)
+  assert.match(version.build, /^[a-f0-9]{12}$/, `${label}: invalid build id`)
+  assert.ok(html.includes(`<meta name="pb-build" content="${version.build}" />`), `${label}: shell missing matching pb-build meta`)
 }
-renameSync(join(bAssets, oldArenaFile), join(bAssets, newArenaFile))
-renameSync(join(bAssets, oldIndexFile), join(bAssets, newIndexFile))
-writeFileSync(
-  join(buildB, 'version.json'),
-  JSON.stringify({ build: 'newbuild0001', files: assetNames.length }) + '\n',
-)
+
+const buildB = makeTempBuild(70, 'next')
+const buildFast = makeTempBuild(1, 'fast')
+assertBuildMeta(playDir, 'build A')
+assertBuildMeta(buildB.root, 'build B')
+assertBuildMeta(buildFast.root, 'fast build')
+assert.notEqual(readVersion(playDir).build, readVersion(buildB.root).build, 'successive builds must differ')
+const entryA = readdirSync(join(playDir, 'assets')).find((n) => /^index-.*\.js$/.test(n))
+const entryB = readdirSync(join(buildB.root, 'assets')).find((n) => /^index-.*\.js$/.test(n))
+const arenaA = readdirSync(join(playDir, 'assets')).find((n) => /^Arena-.*\.js$/.test(n))
+const arenaB = readdirSync(join(buildB.root, 'assets')).find((n) => /^Arena-.*\.js$/.test(n))
+const replayA = readdirSync(join(buildFast.root, 'assets')).find((n) => /^Replay-.*\.js$/.test(n))
+const replayB = readdirSync(join(buildB.root, 'assets')).find((n) => /^Replay-.*\.js$/.test(n))
+assert.ok(entryA && entryB && entryA !== entryB, 'actual builds must change the entry hash')
+assert.ok(arenaA && arenaB && arenaA !== arenaB, 'actual builds must change the Arena hash')
+assert.ok(replayA && replayB && replayA !== replayB, 'actual builds must change the Replay hash')
 
 const state = {
   root: playDir,
   failArena: false,
+  failReplay: false,
+  failEntry504: false,
+  staleEntryHtml: false,
+  staleHtmlDir: playDir,
   log: [],
+  pulses: [],
 }
 const log = (status, path) => state.log.push({ status, path })
 
 const server = createServer((req, res) => {
   if (req.method === 'POST' && (req.url || '').split('?')[0] === '/api/pulse') {
-    req.resume()
-    res.writeHead(202, { 'content-type': 'application/json' })
-    res.end('{"ok":true}')
+    let raw = ''
+    req.on('data', (chunk) => (raw += chunk))
+    req.on('end', () => {
+      try {
+        state.pulses.push(JSON.parse(raw))
+      } catch {
+        state.pulses.push(null)
+      }
+      res.writeHead(202, { 'content-type': 'application/json' })
+      res.end('{"ok":true,"stored":true}')
+    })
     return
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -103,18 +156,37 @@ const server = createServer((req, res) => {
     return
   }
   const pathname = decodeURIComponent((req.url || '/').split('?')[0])
+  if (state.failEntry504 && /\/play\/assets\/index-.*\.js$/.test(pathname)) {
+    log(503, pathname)
+    res.writeHead(503, { 'cache-control': 'no-store', 'content-type': 'text/plain' })
+    res.end('simulated entry outage')
+    return
+  }
   if (state.failArena && /\/play\/assets\/(?:Arena|three\.module|Marker)-/.test(pathname)) {
     log(503, pathname)
     res.writeHead(503, { 'cache-control': 'no-store', 'content-type': 'text/plain' })
     res.end('simulated outage')
     return
   }
+  if (state.failReplay && /\/play\/assets\/Replay-/.test(pathname)) {
+    log(503, pathname)
+    res.writeHead(503, { 'cache-control': 'no-store', 'content-type': 'text/plain' })
+    res.end('simulated replay outage')
+    return
+  }
   let file
   let base
   if (pathname.startsWith('/play/')) {
-    base = state.root
+    let root = state.root
+    if (pathname === '/play/' && state.staleEntryHtml) {
+      root = state.staleHtmlDir
+      // Simulate a real deploy: the first stale HTML request is followed by the
+      // new deployment on reload.
+      state.staleEntryHtml = false
+    }
+    base = root
     const rel = pathname.slice('/play/'.length)
-    file = normalize(join(state.root, rel === '' || rel.endsWith('/') ? rel + 'index.html' : rel))
+    file = normalize(join(root, rel === '' || rel.endsWith('/') ? rel + 'index.html' : rel))
   } else {
     base = site
     file = normalize(join(site, pathname.replace(/^\/+/, '') || 'index.html'))
@@ -124,29 +196,33 @@ const server = createServer((req, res) => {
     res.end()
     return
   }
-  if (!existsSync(file)) {
+  if (!existsSync(file) || !statSync(file).isFile()) {
     log(404, pathname)
     res.writeHead(404, { 'content-type': 'text/plain' })
     res.end('not found')
     return
   }
   const body = readFileSync(file)
-  const html = extname(file) === '.html'
+  const ext = extname(file)
+  const html = ext === '.html'
+  const json = ext === '.json'
   log(200, pathname)
   res.writeHead(200, {
-    'content-type': types[extname(file)] || 'application/octet-stream',
-    // Same split production relies on: HTML revalidates, hashed assets cache.
-    'cache-control': html ? 'public, max-age=0, must-revalidate' : 'public, max-age=31536000, immutable',
+    'content-type': types[ext] || 'application/octet-stream',
+    'cache-control':
+      html || json || pathname.endsWith('/version.json')
+        ? 'public, max-age=0, must-revalidate'
+        : 'public, max-age=31536000, immutable',
   })
   res.end(req.method === 'HEAD' ? undefined : body)
 })
+
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const origin = `http://127.0.0.1:${server.address().port}`
-
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 
-async function openMenu(page) {
-  await page.goto(origin + '/play/')
+async function openMenu(page, url = origin + '/play/') {
+  await page.goto(url)
   await page.waitForSelector('.front', { timeout: 30000 })
   const look = page.getByRole('button', { name: 'Look around', exact: true })
   if ((await look.count()) > 0) {
@@ -163,124 +239,386 @@ async function enterMatch(page) {
   await page.waitForSelector('canvas[data-phase=ready]', { timeout: 40000 })
 }
 
+async function playFastToFinal(page) {
+  await openMenu(page)
+  await page.getByRole('button', { name: 'Quick Match', exact: true }).click()
+  await page.getByRole('button', { name: 'Start match', exact: true }).waitFor({ state: 'visible', timeout: 30000 })
+  await page.getByRole('button', { name: 'Start match', exact: true }).click()
+  await page.waitForSelector('canvas[data-phase=live]', { timeout: 30000 })
+  const deadline = Date.now() + 45000
+  while (Date.now() < deadline) {
+    if (await page.getByRole('button', { name: 'Play again', exact: true }).count()) {
+      const waitUntil = Date.now() + 5000
+      while (Date.now() < waitUntil) {
+        const raw = await page.evaluate(() => localStorage.getItem('breakout.circuit.v1'))
+        try {
+          const save = JSON.parse(raw || '')
+          if (save.name === 'Deploy Test' && save.games === 8) return raw
+        } catch {
+          /* save not written yet */
+        }
+        await page.waitForTimeout(100)
+      }
+      throw new Error('final result did not persist the completed match save')
+    }
+    const next = page.getByRole('button', { name: 'Next point', exact: true })
+    if (await next.count()) {
+      try {
+        await next.click({ timeout: 1500 })
+      } catch {
+        /* overlay changed between count and click */
+      }
+    }
+    await page.waitForTimeout(250)
+  }
+  throw new Error('fast build did not reach final result screen')
+}
+
 const pageErrors = []
-const newPage = async (context) => {
-  const page = await context.newPage()
-  page.setDefaultTimeout(30000)
+function watchPage(page) {
   page.on('pageerror', (error) => pageErrors.push(String(error)))
   return page
 }
 
-try {
-  // -------------------------------------------------------------------------
-  // 1. Interrupted connection -> Retry -> recovered
-  // -------------------------------------------------------------------------
-  state.root = playDir
-  state.failArena = true
-  state.log.length = 0
-  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } })
-  const page1 = await newPage(ctx1)
-  // Prevent the automatic one-shot reload so the manual Retry path is tested.
-  await page1.addInitScript(() => {
-    try {
-      if (!sessionStorage.getItem('test.retry-seeded')) {
-        sessionStorage.setItem('test.retry-seeded', '1')
-        sessionStorage.setItem('breakout.chunk-reload.v1', String(Date.now()))
-      }
-    } catch {
-      /* storage unavailable in this context */
-    }
-  })
-  await openMenu(page1)
-  await page1.getByRole('button', { name: 'Quick Match', exact: true }).click()
-  const start1 = page1.getByRole('button', { name: 'Start match', exact: true })
-  await start1.waitFor({ state: 'visible' })
-  await start1.click()
-  const retry = page1.getByRole('button', { name: 'Retry', exact: true })
-  await retry.waitFor({ state: 'visible', timeout: 20000 })
-  const loadingText = await page1.locator('.loading').innerText()
-  assert.match(loadingText, /Could not load the field/i)
-  assert.match(loadingText, /Arena-/i, 'error names the chunk that failed')
-  assert.equal(await page1.locator('canvas[data-phase=ready]').count(), 0)
-  assert.ok(
-    state.log.some((r) => r.status === 503 && /\/play\/assets\/Arena-/.test(r.path)),
-    'the interrupted Arena chunk should have failed',
-  )
-  state.failArena = false
-  await retry.click()
-  await page1.waitForSelector('canvas[data-phase=ready]', { timeout: 40000 })
-  console.log('interrupted connection: Retry shown, recovered into ready match')
-  await ctx1.close()
+function navigationCount(page) {
+  let count = 0
+  page.on('load', () => count++)
+  return () => count
+}
 
-  // -------------------------------------------------------------------------
-  // 2. Deploy replaces entry + lazy chunks while the page is open
-  // -------------------------------------------------------------------------
-  state.root = playDir
-  state.failArena = false
-  state.log.length = 0
-  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } })
-  const page2 = await newPage(ctx2)
-  await openMenu(page2)
-  const oldEntry = await page2.evaluate(
-    () => [...document.scripts].map((s) => s.src).find((u) => /index-[^/]+\.js$/.test(u)) ?? '',
-  )
-  assert.ok(oldEntry.includes(oldIndexFile), `unexpected initial entry script: ${oldEntry}`)
-  const loadsBefore = state.log.filter((r) => r.path === '/play/' && r.status === 200).length
-  state.root = buildB
-  const reloaded = page2.waitForEvent('load', { timeout: 20000 })
-  await page2.getByRole('button', { name: 'Quick Match', exact: true }).click()
-  await reloaded
-  await page2.waitForSelector('.front', { timeout: 30000 })
-  const look2 = page2.getByRole('button', { name: 'Look around', exact: true })
-  if ((await look2.count()) > 0) {
-    await look2.first().click()
-    await page2.waitForTimeout(100)
+let progressedSave = ''
+function saveMatchesProgress(raw) {
+  try {
+    const save = JSON.parse(raw || '')
+    return save.name === 'Deploy Test' && save.xp?.[0] === 123 && save.games === 7 && save.wins === 5
+  } catch {
+    return false
   }
-  const newEntry = await page2.evaluate(
-    () => [...document.scripts].map((s) => s.src).find((u) => /index-[^/]+\.js$/.test(u)) ?? '',
-  )
-  assert.ok(newEntry.includes(newIndexFile), `expected new entry script after reload, got: ${newEntry}`)
-  assert.notEqual(newEntry, oldEntry)
-  const loadsAfter = state.log.filter((r) => r.path === '/play/' && r.status === 200).length
-  assert.ok(loadsAfter > loadsBefore, 'the stale chunk error should reload the HTML shell once')
-  assert.ok(
-    state.log.some((r) => r.status === 404 && r.path.includes(oldArenaFile)),
-    'old lazy chunk request should 404 after deploy',
-  )
-  assert.ok(
-    state.log.every((r) => !(r.status === 503)),
-    'transition must not need an outage response',
-  )
-  await enterMatch(page2)
-  assert.ok(
-    state.log.some((r) => r.status === 200 && r.path.includes(newArenaFile)),
-    'new lazy chunk should load after reload',
-  )
-  const guard = await page2.evaluate(() => Number(sessionStorage.getItem('breakout.chunk-reload.v1')))
-  assert.ok(Number.isFinite(guard) && guard > 0, 'one-shot reload guard timestamp must be stored')
-  console.log('version transition: stale chunk 404 -> one reload -> new build match ready')
-  await ctx2.close()
+}
 
-  // -------------------------------------------------------------------------
-  // 3. Rollback to the previous snapshot
-  // -------------------------------------------------------------------------
-  state.root = playDir
-  state.log.length = 0
-  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 800 } })
-  const page3 = await newPage(ctx3)
-  await openMenu(page3)
-  await enterMatch(page3)
-  assert.ok(
-    state.log.some((r) => r.status === 200 && r.path.includes(oldArenaFile)),
-    'rollback snapshot must serve its own hashed lazy chunk',
-  )
-  console.log('rollback: previous snapshot loads and starts a match')
-  await ctx3.close()
+async function seedProgress(context) {
+  await context.addInitScript((raw) => {
+    try {
+      if (!localStorage.getItem('breakout.circuit.v1')) localStorage.setItem('breakout.circuit.v1', raw)
+    } catch {
+      /* storage blocked */
+    }
+  }, progressedSave)
+}
+
+try {
+  // Capture a real save shape, then modify only fields accepted by readSave.
+  {
+    const ctx = await browser.newContext()
+    const page = watchPage(await ctx.newPage())
+    await openMenu(page)
+    await page.waitForFunction(() => Boolean(localStorage.getItem('breakout.circuit.v1')))
+    const raw = await page.evaluate(() => JSON.parse(localStorage.getItem('breakout.circuit.v1')))
+    raw.name = 'Deploy Test'
+    raw.xp[0] = 123
+    raw.games = 7
+    raw.wins = 5
+    progressedSave = JSON.stringify(raw)
+    await ctx.close()
+  }
+
+  // 1a. Entry 503 -> shell recovery UI; Retry in place; persistent failure does
+  // not reload-loop.
+  {
+    state.root = playDir
+    state.failEntry504 = true
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const page = watchPage(await ctx.newPage())
+    const loads = navigationCount(page)
+    await page.goto(origin + '/play/', { waitUntil: 'load' })
+    const retry = page.getByRole('button', { name: 'Retry', exact: true })
+    await retry.waitFor({ state: 'visible', timeout: 10000 })
+    assert.match(await page.locator('#root').innerText(), /could not load/i)
+    assert.equal(await page.locator('.front').count(), 0)
+    assert.equal(loads(), 1, '503 must not auto-reload an unchanged build')
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('breakout.chunk-reload.v1')), null)
+    await retry.click()
+    await page.waitForTimeout(400)
+    await retry.waitFor({ state: 'visible', timeout: 10000 })
+    assert.equal(loads(), 1, 'persistent 503 must stay in place and offer Retry')
+    state.failEntry504 = false
+    await retry.click()
+    await page.waitForSelector('.front', { timeout: 20000 })
+    assert.equal(loads(), 1, 'in-place entry Retry must recover without a reload')
+    await ctx.close()
+    console.log('entry 503: shell recovery, persistent failure stays local, in-place Retry recovers')
+  }
+
+  // 1b. Entry 404 with same version -> shell recovery; Retry recovers.
+  {
+    state.root = playDir
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const page = watchPage(await ctx.newPage())
+    const loads = navigationCount(page)
+    let fail = true
+    await page.route(/\/play\/assets\/index-.*\.js$/, (route) =>
+      fail ? route.fulfill({ status: 404, body: 'missing' }) : route.continue(),
+    )
+    await page.goto(origin + '/play/', { waitUntil: 'load' })
+    await page.getByRole('button', { name: 'Retry', exact: true }).waitFor({ state: 'visible', timeout: 10000 })
+    assert.equal(loads(), 1)
+    fail = false
+    await page.unroute(/\/play\/assets\/index-.*\.js$/)
+    await page.getByRole('button', { name: 'Retry', exact: true }).click()
+    await page.waitForSelector('.front', { timeout: 20000 })
+    assert.equal(loads(), 1, 'same-version 404 retry recovers in place')
+    await ctx.close()
+    console.log('entry 404: shell recovery, in-place Retry recovers')
+  }
+
+  // 1c. Stale HTML entry 404 during an actual deploy A -> B -> guarded reload.
+  {
+    state.root = buildB.root
+    state.staleHtmlDir = playDir
+    state.staleEntryHtml = true
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const page = watchPage(await ctx.newPage())
+    const loads = navigationCount(page)
+    await page.goto(origin + '/play/', { waitUntil: 'load' })
+    await page.waitForFunction(
+      (entry) =>
+        [...document.scripts].some((s) => s.src.includes(entry)) && Boolean(document.querySelector('.front')),
+      entryB,
+      { timeout: 30000 },
+    )
+    assert.equal(loads(), 2, 'stale entry HTML should reload exactly once into B')
+    assert.ok(state.log.some((r) => r.status === 404 && r.path === `/play/assets/${entryA}`))
+    assert.ok(state.log.some((r) => r.status === 200 && r.path === `/play/assets/${entryB}`))
+    const guard = await page.evaluate(() => Number(sessionStorage.getItem('breakout.chunk-reload.v1')))
+    assert.ok(Number.isFinite(guard) && guard > 0)
+    await page.waitForTimeout(1500)
+    assert.equal(loads(), 2, 'entry deploy reload must not loop')
+    await ctx.close()
+    console.log('entry 404 stale deploy: one guarded reload into new build')
+  }
+
+  // 1d. Entry timeout -> shell recovery via timeout override; in-place Retry.
+  {
+    state.root = playDir
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const page = watchPage(await ctx.newPage())
+    await page.addInitScript(() => {
+      window.__PB_BOOT_TIMEOUT_MS__ = 300
+    })
+    const navigations = []
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) navigations.push(frame.url())
+    })
+    let hold = true
+    await page.route(/\/play\/assets\/index-.*\.js$/, async (route) => {
+      if (!hold) return route.continue()
+      await new Promise((resolve) => setTimeout(resolve, 800))
+      try {
+        await route.abort()
+      } catch {
+        /* request was already superseded */
+      }
+    })
+    await page.goto(origin + '/play/', { waitUntil: 'commit' })
+    const retry = page.getByRole('button', { name: 'Retry', exact: true })
+    await retry.waitFor({ state: 'visible', timeout: 10000 })
+    assert.match(await page.locator('#root').innerText(), /taking too long/i)
+    hold = false
+    await page.unroute(/\/play\/assets\/index-.*\.js$/)
+    const before = navigations.length
+    await retry.click()
+    await page.waitForSelector('.front', { timeout: 20000 })
+    assert.equal(navigations.length, before, 'timeout Retry must recover without page navigation')
+    await page.waitForFunction(() => document.getElementById('root')?.dataset.boot === 'ready')
+    await ctx.close()
+    console.log('entry timeout: shell recovery and in-place Retry recover')
+  }
+
+  // 2. Transient Arena 503 -> Retry in place (no auto reload, no loop).
+  {
+    state.root = playDir
+    state.failArena = true
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const page = watchPage(await ctx.newPage())
+    const loads = navigationCount(page)
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Quick Match', exact: true }).click()
+    const start = page.getByRole('button', { name: 'Start match', exact: true })
+    await start.waitFor({ state: 'visible' })
+    await start.click()
+    const retry = page.getByRole('button', { name: 'Retry', exact: true })
+    await retry.waitFor({ state: 'visible', timeout: 20000 })
+    assert.match(await page.locator('.loading').innerText(), /Could not load the field/i)
+    assert.equal(loads(), 1, 'transient chunk 503 must not reload the page')
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('breakout.chunk-reload.v1')), null)
+    assert.ok(state.log.some((r) => r.status === 503 && /\/play\/assets\/Arena-/.test(r.path)))
+    // Persistent failure keeps Retry in place.
+    await retry.click()
+    await retry.waitFor({ state: 'visible', timeout: 20000 })
+    assert.equal(loads(), 1)
+    state.failArena = false
+    await retry.click()
+    await page.waitForSelector('canvas[data-phase=ready]', { timeout: 40000 })
+    assert.equal(loads(), 1, 'arena Retry must recover in place')
+    await ctx.close()
+    console.log('transient Arena 503: in-place Retry, persistent failure local, recovery passes')
+  }
+
+  // 3. Actual successive build deploy: A open tab -> B removes old Arena chunk.
+  {
+    state.root = playDir
+    state.failArena = false
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await seedProgress(ctx)
+    const page = watchPage(await ctx.newPage())
+    const loads = navigationCount(page)
+    await openMenu(page)
+    const oldEntry = await page.evaluate(
+      () => [...document.scripts].map((s) => s.src).find((u) => /index-[^/]+\.js$/.test(u)) ?? '',
+    )
+    assert.ok(oldEntry.includes(entryA), `unexpected initial entry: ${oldEntry}`)
+    state.root = buildB.root
+    const reloaded = page.waitForEvent('load', { timeout: 20000 })
+    await page.getByRole('button', { name: 'Quick Match', exact: true }).click()
+    await reloaded
+    await page.waitForSelector('.front', { timeout: 30000 })
+    const look = page.getByRole('button', { name: 'Look around', exact: true })
+    if (await look.count()) {
+      await look.first().click()
+      await page.waitForTimeout(100)
+    }
+    const newEntry = await page.evaluate(
+      () => [...document.scripts].map((s) => s.src).find((u) => /index-[^/]+\.js$/.test(u)) ?? '',
+    )
+    assert.ok(newEntry.includes(entryB), `expected entry B, got ${newEntry}`)
+    assert.equal(loads(), 2, 'A -> B transition should reload exactly once')
+    assert.ok(state.log.some((r) => r.status === 404 && r.path === `/play/assets/${arenaA}`))
+    assert.ok(state.log.every((r) => r.status !== 503), 'version transition must not need an outage')
+    const guard = await page.evaluate(() => Number(sessionStorage.getItem('breakout.chunk-reload.v1')))
+    assert.ok(Number.isFinite(guard) && guard > 0)
+    assert.ok(saveMatchesProgress(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1'))))
+    await page.waitForTimeout(1500)
+    assert.equal(loads(), 2, 'A -> B reload must not loop')
+    await enterMatch(page)
+    assert.ok(state.log.some((r) => r.status === 200 && r.path === `/play/assets/${arenaB}`))
+    assert.ok(saveMatchesProgress(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1'))))
+    await ctx.close()
+    console.log('actual A -> B deploy: stale Arena 404 -> one reload -> B match ready, save preserved')
+  }
+
+  // 4. Replay transient failure on a real fast build: local Retry, no reload,
+  // save preserved.
+  {
+    state.root = buildFast.root
+    state.failReplay = true
+    state.log.length = 0
+    state.pulses.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await seedProgress(ctx)
+    const page = watchPage(await ctx.newPage())
+    const loads = navigationCount(page)
+    const completedSave = await playFastToFinal(page)
+    assert.equal(loads(), 1)
+    await page.getByRole('button', { name: 'Replay point', exact: true }).click()
+    const retry = page.getByRole('button', { name: 'Retry', exact: true })
+    await retry.waitFor({ state: 'visible', timeout: 20000 })
+    assert.match(await page.locator('.loading').innerText(), /Could not load the replay/i)
+    assert.equal(loads(), 1, 'transient Replay 503 must not reload')
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('breakout.chunk-reload.v1')), null)
+    state.failReplay = false
+    await retry.click()
+    await page.waitForSelector('.replay-console', { timeout: 20000 })
+    assert.equal(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1')), completedSave)
+    assert.equal(loads(), 1)
+    await page.getByRole('button', { name: 'Close replay', exact: true }).click()
+    await page.getByRole('button', { name: 'Play again', exact: true }).waitFor({ state: 'visible' })
+    await ctx.close()
+    console.log('transient Replay 503: local Retry recovers, no reload, save preserved')
+  }
+
+  // 5. Replay stale deploy: fast build A at result screen -> switch to build B;
+  // old Replay chunk 404 -> guarded reload, completed save preserved.
+  {
+    state.root = buildFast.root
+    state.failReplay = false
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await seedProgress(ctx)
+    const page = watchPage(await ctx.newPage())
+    const loads = navigationCount(page)
+    const completedSave = await playFastToFinal(page)
+    state.root = buildB.root
+    const reloaded = page.waitForEvent('load', { timeout: 20000 })
+    await page.getByRole('button', { name: 'Replay point', exact: true }).click()
+    await reloaded
+    await page.waitForSelector('.front', { timeout: 30000 })
+    assert.equal(loads(), 2, 'Replay stale deploy should reload exactly once')
+    assert.ok(state.log.some((r) => r.status === 404 && r.path === `/play/assets/${replayA}`))
+    assert.equal(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1')), completedSave)
+    const guard = await page.evaluate(() => Number(sessionStorage.getItem('breakout.chunk-reload.v1')))
+    assert.ok(Number.isFinite(guard) && guard > 0)
+    await page.waitForTimeout(1200)
+    assert.equal(loads(), 2)
+    await ctx.close()
+    console.log('Replay stale deploy: one guarded reload into B, completed save preserved')
+  }
+
+  // 6a. Rollback B -> A serves old HTML + assets and starts a match with save.
+  {
+    state.root = playDir
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await seedProgress(ctx)
+    const page = watchPage(await ctx.newPage())
+    await openMenu(page)
+    await enterMatch(page)
+    assert.ok(state.log.some((r) => r.status === 200 && r.path === `/play/assets/${arenaA}`))
+    assert.ok(saveMatchesProgress(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1'))))
+    await ctx.close()
+    console.log('rollback: snapshot A loads and starts a match, save preserved')
+  }
+
+  // 6b. Mid-match reload: save unchanged, unfinished match discarded, menu returns.
+  {
+    state.root = playDir
+    state.log.length = 0
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await seedProgress(ctx)
+    const page = watchPage(await ctx.newPage())
+    await openMenu(page)
+    const before = await page.evaluate(() => localStorage.getItem('breakout.circuit.v1'))
+    await enterMatch(page)
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('.front', { timeout: 30000 })
+    assert.equal(await page.evaluate(() => localStorage.getItem('breakout.circuit.v1')), before)
+    await ctx.close()
+    console.log('mid-match reload: save unchanged, menu returns')
+  }
+
+  // 7. L5 backstop: the public entry bundle must not contain alpha-only copy.
+  {
+    const entry = readFileSync(join(playDir, 'assets', entryA), 'utf8')
+    assert.ok(!entry.includes('alpha Discord'), 'public bundle must not expose alpha Discord recovery copy')
+    console.log('surface copy: public entry bundle has no alpha Discord string')
+  }
 
   assert.deepEqual(pageErrors, [], `uncaught page errors: ${pageErrors.join('\n')}`)
-  console.log(JSON.stringify({ ok: true, scenarios: 3, version: JSON.parse(readFileSync(join(playDir, 'version.json'), 'utf8')).build }))
+  console.log(
+    JSON.stringify({
+      ok: true,
+      scenarios: 10,
+      versions: { a: readVersion(playDir).build, b: readVersion(buildB.root).build },
+    }),
+  )
 } finally {
   await browser.close()
   await new Promise((resolve) => server.close(resolve))
-  rmSync(temp, { recursive: true, force: true })
+  buildB.dispose()
+  buildFast.dispose()
 }

@@ -59,7 +59,272 @@
         color: #8d998a;
         font-size: 11px;
       }
+      .boot-error {
+        max-width: 520px;
+        padding: 32px 24px;
+        letter-spacing: normal;
+        text-transform: none;
+      }
+      .boot-error b {
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .boot-message {
+        margin: 0;
+        max-width: 36ch;
+        color: #c8d1c1;
+        font: 500 15px/1.55 "Segoe UI", system-ui, sans-serif;
+        letter-spacing: normal;
+      }
+      .boot-actions {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 6px;
+      }
+      .boot-actions button {
+        padding: 12px 18px;
+        border: 1px solid #cef928;
+        border-radius: 999px;
+        background: #cef928;
+        color: #090a09;
+        cursor: pointer;
+        font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .boot-actions button + button {
+        border-color: rgba(232, 238, 226, 0.35);
+        background: transparent;
+        color: #e8eee2;
+      }
+      .boot-actions button:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+      }
     </style>
+    <script>
+      (function () {
+        var doc = document
+        var RELOAD_KEY = 'breakout.chunk-reload.v1'
+        var RELOAD_COOLDOWN = 10000
+        var timeout = Number(window.__PB_BOOT_TIMEOUT_MS__)
+        if (!(timeout > 0)) timeout = 20000
+        var ready = false
+        var failed = false
+        var timer = 0
+        var bootMarkup = ''
+        var root = null
+        var entrySrc = ''
+        var activeScript = null
+        var observer = null
+
+        function clearTimer() {
+          if (timer) {
+            clearTimeout(timer)
+            timer = 0
+          }
+        }
+
+        function buildId() {
+          var meta = doc.querySelector('meta[name="pb-build"]')
+          return (meta && meta.getAttribute('content')) || ''
+        }
+
+        function findEntrySrc() {
+          if (entrySrc) return entrySrc
+          var scripts = doc.querySelectorAll('script[type="module"][src]')
+          for (var i = 0; i < scripts.length; i++) {
+            var value = scripts[i].getAttribute('src') || ''
+            if (value && value.indexOf('retry=') < 0) {
+              entrySrc = scripts[i].src || value
+              break
+            }
+          }
+          return entrySrc
+        }
+
+        function guardAllowed() {
+          try {
+            var now = Date.now()
+            var last = Number(sessionStorage.getItem(RELOAD_KEY) || '0')
+            if (Number.isFinite(last) && now - last < RELOAD_COOLDOWN) return false
+            sessionStorage.setItem(RELOAD_KEY, String(now))
+            return true
+          } catch (error) {
+            return false
+          }
+        }
+
+        function versionChanged(callback) {
+          if (typeof fetch !== 'function') {
+            callback(false)
+            return
+          }
+          var embedded = buildId()
+          var controller = typeof AbortController === 'function' ? new AbortController() : null
+          var abort = controller ? setTimeout(function () { controller.abort() }, 3000) : 0
+          fetch(new URL('version.json', location.href).href, {
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined,
+          })
+            .then(function (response) {
+              if (!response.ok) throw new Error('version')
+              return response.json()
+            })
+            .then(function (data) {
+              var live = data && typeof data.build === 'string' ? data.build : ''
+              callback(Boolean(live) && (!embedded || live !== embedded))
+            })
+            .catch(function () {
+              callback(false)
+            })
+            .finally(function () {
+              if (abort) clearTimeout(abort)
+            })
+        }
+
+        function initDom() {
+          if (root) return true
+          root = doc.getElementById('root')
+          if (root && !bootMarkup) bootMarkup = root.innerHTML
+          return Boolean(root)
+        }
+
+        function whenDom(fn) {
+          if (initDom()) {
+            fn()
+            return
+          }
+          if (observer) return
+          observer = new MutationObserver(function () {
+            if (initDom()) {
+              observer.disconnect()
+              observer = null
+              fn()
+            }
+          })
+          observer.observe(doc.documentElement, { childList: true, subtree: true })
+        }
+
+        function showRecovery(message) {
+          if (!root) return
+          root.innerHTML = ''
+          root.dataset.boot = 'failed'
+          var panel = doc.createElement('div')
+          panel.className = 'boot boot-error'
+          panel.setAttribute('role', 'alert')
+          var brand = doc.createElement('b')
+          brand.appendChild(doc.createTextNode('PROJECT '))
+          var accent = doc.createElement('i')
+          accent.textContent = 'BREAKOUT'
+          brand.appendChild(accent)
+          panel.appendChild(brand)
+          var copy = doc.createElement('p')
+          copy.className = 'boot-message'
+          copy.textContent = message
+          panel.appendChild(copy)
+          var actions = doc.createElement('div')
+          actions.className = 'boot-actions'
+          var retry = doc.createElement('button')
+          retry.type = 'button'
+          retry.id = 'pb-boot-retry'
+          retry.textContent = 'Retry'
+          retry.addEventListener('click', retryBoot)
+          var reload = doc.createElement('button')
+          reload.type = 'button'
+          reload.id = 'pb-boot-reload'
+          reload.textContent = 'Reload page'
+          reload.addEventListener('click', function () {
+            location.reload()
+          })
+          actions.appendChild(retry)
+          actions.appendChild(reload)
+          panel.appendChild(actions)
+          root.appendChild(panel)
+          retry.focus()
+        }
+
+        function fail(kind, script) {
+          if (ready || failed) return
+          if (script && activeScript && script !== activeScript) return
+          if (script) activeScript = script
+          failed = true
+          clearTimer()
+          versionChanged(function (changed) {
+            if (ready) return
+            if (changed && guardAllowed()) {
+              location.reload()
+              return
+            }
+            var message =
+              kind === 'timeout'
+                ? 'The game is taking too long to load. Check your connection and try again.'
+                : changed
+                  ? 'A new version of the game is available. Reload the page to continue.'
+                  : 'The game files could not load. Check your connection and try again.'
+            whenDom(function () {
+              if (!ready) showRecovery(message)
+            })
+          })
+        }
+
+        function retryBoot() {
+          if (ready) return
+          failed = false
+          initDom()
+          if (root && bootMarkup) root.innerHTML = bootMarkup
+          if (root) delete root.dataset.boot
+          armTimer()
+          var src = findEntrySrc()
+          if (!src) {
+            location.reload()
+            return
+          }
+          var script = doc.createElement('script')
+          script.type = 'module'
+          script.crossOrigin = 'anonymous'
+          script.src = src + (src.indexOf('?') < 0 ? '?' : '&') + 'retry=' + Date.now()
+          script.addEventListener('error', function () {
+            fail('network', script)
+          })
+          activeScript = script
+          doc.head.appendChild(script)
+        }
+
+        function armTimer() {
+          clearTimer()
+          timer = setTimeout(function () {
+            fail('timeout')
+          }, timeout)
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (ready) return
+            var target = event.target
+            if (target && target.tagName === 'SCRIPT') fail('network', target)
+          },
+          true,
+        )
+
+        window.__PB_BOOT_READY__ = function () {
+          if (ready) return
+          ready = true
+          clearTimer()
+          if (observer) {
+            observer.disconnect()
+            observer = null
+          }
+          initDom()
+          if (root) root.dataset.boot = 'ready'
+        }
+
+        armTimer()
+      })()
+    </script>
   </head>
   <body>
     <div id="root">

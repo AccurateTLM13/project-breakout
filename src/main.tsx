@@ -1,20 +1,30 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { initAlphaTelemetry } from './alpha/telemetry'
-import { installChunkRecovery } from './arena/lazy'
 import { installPulse } from './pulse'
 import App from './App'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 
-initAlphaTelemetry()
-installChunkRecovery()
-installPulse()
+function BootReady() {
+  useEffect(() => {
+    window.__PB_BOOT_READY__?.()
+  }, [])
+  return null
+}
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-)
+// A shell-level Retry can re-request the entry module after a timeout. Only
+// boot once even if the original request finishes late.
+if (!window.__PB_APP_BOOTED__) {
+  window.__PB_APP_BOOTED__ = true
+  initAlphaTelemetry()
+  installPulse()
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BootReady />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>,
+  )
+}

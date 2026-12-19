@@ -12,3 +12,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+interface Window {
+  __PB_BOOT_READY__?: () => void
+  __PB_APP_BOOTED__?: boolean
+  __PB_BOOT_TIMEOUT_MS__?: number
+}

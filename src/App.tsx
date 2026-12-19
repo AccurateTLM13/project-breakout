@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { preloadArena } from './arena/lazy'
+import { useEffect, useState } from 'react'
+import { loadKitPreview, preloadArena } from './arena/lazy'
 import cover from './art/breakout.webp'
 import { readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
 import { dailyBadge } from './sim/daily'
@@ -19,9 +19,44 @@ import { Play } from './ui/Play'
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
 // The kit preview spins up its own WebGL renderer and pulls in Three, so the
 // loadout screen loads it on demand rather than the home menu paying for it.
-const KitPreview = lazy(() =>
-  import('./arena/Marker').then((m) => ({ default: m.KitPreview })),
-)
+function KitPreview({ gear }: { gear: Save['gear'] }) {
+  const [Comp, setComp] = useState<Awaited<ReturnType<typeof loadKitPreview>> | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    setError(null)
+    loadKitPreview().then(
+      (Loaded) => {
+        if (!cancelled) setComp(() => Loaded)
+      },
+      (reason) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason))
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
+  if (Comp) {
+    const Preview = Comp
+    return <Preview gear={gear} />
+  }
+  if (error) {
+    return (
+      <div
+        role="alert"
+        style={{ width: '100%', height: '100%', display: 'grid', placeContent: 'center', gap: 12, textAlign: 'center' }}
+      >
+        <span>Could not load the kit preview: {error}</span>
+        <button className="action" data-nav onClick={() => setAttempt((n) => n + 1)}>
+          Retry
+        </button>
+      </div>
+    )
+  }
+  return <div style={{ width: '100%', height: '100%' }} aria-label="Loading kit preview" />
+}
 const ALPHA_SEEN = 'breakout.alpha.v1'
 function seenAlpha() {
   try {
@@ -170,11 +205,7 @@ export default function App() {
               <Cup save={save} update={update} play={() => enter('cup')} />
             ) : page === 'kit' ? (
               <Loadout save={save} update={update} done={back} range={openRange}>
-                <Suspense
-                  fallback={<div style={{ width: '100%', height: '100%' }} aria-label="Loading kit preview" />}
-                >
-                  <KitPreview gear={save.gear} />
-                </Suspense>
+                <KitPreview gear={save.gear} />
               </Loadout>
             ) : (
               <Team

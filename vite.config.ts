@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
@@ -36,9 +36,17 @@ function versionFile(): Plugin {
         hash.update(name)
         hash.update(item.type === 'chunk' ? item.code : item.source)
       }
+      const build = hash.digest('hex').slice(0, 12)
+      const htmlPath = path.join(dir, 'index.html')
+      if (existsSync(htmlPath)) {
+        let html = readFileSync(htmlPath, 'utf8') as string
+        const meta = `<meta name="pb-build" content="${build}" />`
+        html = html.replace('</head>', `    ${meta}\n  </head>`)
+        writeFileSync(htmlPath, html)
+      }
       writeFileSync(
         path.join(dir, 'version.json'),
-        JSON.stringify({ build: hash.digest('hex').slice(0, 12), files: names.length }) + '\n',
+        JSON.stringify({ build, files: names.length }) + '\n',
       )
     },
   }
