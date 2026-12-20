@@ -1,28 +1,28 @@
 {
-  "evidence": "Astra 6.3 marker family, commits bac417d and d483469",
-  "measured": "2026-12-15",
-  "verdict": "The expensive pass is not extra detail. It is an authored silhouette plus a repeatable finish/identity grammar.",
+  "evidence": "Current markerDesigns.ts elevations and their competitionMarker.ts and Mantis.ts recipes",
+  "measured": "2026-12-19",
+  "verdict": "Each design supplies a silhouette, relief and a loader profile to the shared finish and print pipeline.",
   "totals": {
-    "designs": 8,
-    "uniqueShells": 8,
-    "uniqueSpans": 7,
-    "uniqueLoaders": 8,
-    "uniqueFinishes": 8,
+    "designs": 10,
+    "uniqueShells": 10,
+    "uniqueSpans": 9,
+    "uniqueLoaders": 10,
+    "uniqueFinishes": 10,
     "stationsPerDesign": [
       8,
       10
     ],
     "reliefPathsPerDesign": [
       5,
-      10
+      11
     ],
-    "profileStations": 73,
-    "plateCalls": 13,
-    "cordCalls": 8,
-    "turnedCalls": 13,
-    "studCalls": 7,
+    "profileStations": 93,
+    "plateCalls": 38,
+    "cordCalls": 9,
+    "turnedCalls": 18,
+    "studCalls": 13,
     "gridCalls": 2,
-    "loftCalls": 3
+    "loftCalls": 4
   },
   "designs": [
     {
@@ -40,7 +40,7 @@
       "shoulderTurns": 3,
       "reliefPaths": 7,
       "reliefPoints": 7,
-      "longestRelief": 1,
+      "longestReliefPoints": 1,
       "loader": {
         "mount": 151,
         "rise": 48,
@@ -66,7 +66,7 @@
       "shoulderTurns": 3,
       "reliefPaths": 5,
       "reliefPoints": 9,
-      "longestRelief": 2,
+      "longestReliefPoints": 2,
       "loader": {
         "mount": 143,
         "rise": 47,
@@ -92,7 +92,7 @@
       "shoulderTurns": 3,
       "reliefPaths": 10,
       "reliefPoints": 10,
-      "longestRelief": 1,
+      "longestReliefPoints": 1,
       "loader": {
         "mount": 156,
         "rise": 48,
@@ -118,7 +118,7 @@
       "shoulderTurns": 1,
       "reliefPaths": 5,
       "reliefPoints": 9,
-      "longestRelief": 2,
+      "longestReliefPoints": 2,
       "loader": {
         "mount": 154,
         "rise": 43,
@@ -144,7 +144,7 @@
       "shoulderTurns": 3,
       "reliefPaths": 8,
       "reliefPoints": 8,
-      "longestRelief": 1,
+      "longestReliefPoints": 1,
       "loader": {
         "mount": 147,
         "rise": 51,
@@ -170,7 +170,7 @@
       "shoulderTurns": 3,
       "reliefPaths": 8,
       "reliefPoints": 10,
-      "longestRelief": 2,
+      "longestReliefPoints": 2,
       "loader": {
         "mount": 181,
         "rise": 68,
@@ -196,7 +196,7 @@
       "shoulderTurns": 1,
       "reliefPaths": 7,
       "reliefPoints": 7,
-      "longestRelief": 1,
+      "longestReliefPoints": 1,
       "loader": {
         "mount": 119,
         "rise": 44,
@@ -222,7 +222,7 @@
       "shoulderTurns": 3,
       "reliefPaths": 8,
       "reliefPoints": 8,
-      "longestRelief": 1,
+      "longestReliefPoints": 1,
       "loader": {
         "mount": 129,
         "rise": 52,
@@ -232,6 +232,58 @@
       },
       "finish": "#b6bcc4",
       "signature": "5bc16dc1"
+    },
+    {
+      "name": "Angel",
+      "stations": 10,
+      "span": 223,
+      "tip": 526,
+      "tipToSpan": 2.36,
+      "topRange": 8,
+      "heightRange": 51,
+      "widthRange": [
+        11,
+        16
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 9,
+      "reliefPoints": 9,
+      "longestReliefPoints": 1,
+      "loader": {
+        "mount": 130,
+        "rise": 49,
+        "length": 0.98,
+        "height": 0.93,
+        "nose": 10
+      },
+      "finish": "#c47e60",
+      "signature": "0debcb52"
+    },
+    {
+      "name": "Mantis S1",
+      "stations": 10,
+      "span": 232,
+      "tip": 540,
+      "tipToSpan": 2.33,
+      "topRange": 9,
+      "heightRange": 43,
+      "widthRange": [
+        7.5,
+        12.8
+      ],
+      "shoulderTurns": 3,
+      "reliefPaths": 11,
+      "reliefPoints": 11,
+      "longestReliefPoints": 1,
+      "loader": {
+        "mount": 208,
+        "rise": 38,
+        "length": 1.04,
+        "height": 0.84,
+        "nose": -7
+      },
+      "finish": "#b6bbc1",
+      "signature": "f2a1063c"
     }
   ],
   "transfer": {

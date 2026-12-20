@@ -46,6 +46,14 @@ const responses: Record<string, Response> = {
     sound: [248, 2500, .135, .053, .34],
   },
   'Cobalt ’05': balanced,
+  Angel: {
+    weight: 1, travel: .031, lift: .023, recovery: .08, bounce: .13,
+    sound: [316, 3050, .096, .018, .29],
+  },
+  'Mantis S1': {
+    weight: .95, travel: .028, lift: .02, recovery: .09, bounce: .11,
+    sound: [352, 3450, .09, .02, .27],
+  },
 }
 
 export const feedback = MARKERS.map(({ name }) => {

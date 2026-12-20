@@ -6,6 +6,8 @@ import type { Profile } from './sculpt'
 // Normalized 100-square monograms. The same artwork repeats on the reservoir,
 // the heel insert and the smaller badge, so identity survives a palette change.
 const icons = {
+  angel: 'M2 19L43 30L50 54L57 30L98 19L85 40L66 44L62 54L81 49L69 66L58 68L50 92L42 68L31 66L19 49L38 54L34 44L15 40Z M41 12H59L50 32Z',
+  mantis: 'M0 9L37 30L50 51L63 30L100 9L79 53L68 45L50 91L32 45L21 53Z M17 50L29 66L2 92Z M83 50L71 66L98 92Z',
   vector: 'M0 9H24L50 62L76 9H100L58 92H42Z M35 9H65L50 40Z',
   arc: 'M2 88Q13 18 89 7L67 88H44L59 35Q35 47 24 88Z M73 88L91 26L96 88Z',
   flux: 'M4 90L28 10H100L93 31H45L27 90Z M42 63L49 42H83L76 63Z',
@@ -95,13 +97,16 @@ export function reservoirWidth(profile: Profile[], x: number, y: number) {
   return mix(3) * Math.max(0, 1 - Math.abs((2 * y - lo - hi) / (hi - lo)) ** 2.5) ** .4
 }
 
-export function graphics(profile: Profile[], size: number, mount: number, rise: number, length: number, height: number, tankScale: number) {
+export function graphics(profile: Profile[], size: number, mount: number, rise: number, length: number, height: number, tankScale: number, id: Identity) {
   const { patch, bake } = printSheet()
   patch(0, 0, 1024, 390, (u, v) => {
     const x = 57 + u * 114, y = 58 + 40 * v - 6 * u
     return [mount + (x - 119) * length * size, rise + y * height * size, (reservoirWidth(profile, x, y) + .72) * size]
   }, 20, 8)
-  patch(0, 400, 400, 410, (u, v) => [57 + u * 30, -132 + v * 30, 15.1])
+  if (id === 'mantis') {
+    patch(0, 400, 400, 410, (u, v) => [54 + 11*u + 1.6*v, -112 + 13*v, 16.6])
+    patch(0, 0, 1024, 390, (u, v) => [61 + u*55, -21 + v*16, 13.65])
+  } else patch(0, 400, 400, 410, (u, v) => [57 + u * 30, -132 + v * 30, 15.1])
   patch(413, 401, 600, 350, (u, v) => {
     const t = (u - .5) * 1.7
     return [-18 - (93 + (v - .5) * 37) * tankScale, -169 + 56.75 * Math.sin(t), 56.75 * Math.cos(t)]

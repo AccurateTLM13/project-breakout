@@ -3,7 +3,7 @@ import { designs, type Design } from '../../src/arena/markerDesigns'
 
 // Reads the shipped marker family as evidence rather than trusting prose.
 // Every number below is derived from the authored elevations and recipe source.
-const source = readFileSync('src/arena/competitionMarker.ts', 'utf8')
+const source = ['competitionMarker', 'Mantis'].map(name => readFileSync('src/arena/' + name + '.ts', 'utf8')).join('\n')
 const count = (pattern: RegExp) => (source.match(pattern) ?? []).length
 
 const hash = (value: string) => {
@@ -53,9 +53,9 @@ const rows = Object.entries(designs).map(([name, design]) => silhouette(name, de
 const unique = (values: unknown[]) => new Set(values.map((value) => JSON.stringify(value))).size
 
 const report = {
-  evidence: 'Astra 6.3 marker family, commits bac417d and d483469',
+  evidence: 'Current markerDesigns.ts elevations and their competitionMarker.ts and Mantis.ts recipes',
   measured: new Date().toISOString().slice(0, 10),
-  verdict: 'The expensive pass is not extra detail. It is an authored silhouette plus a repeatable finish/identity grammar.',
+  verdict: 'Each design supplies a silhouette, relief and a loader profile to the shared finish and print pipeline.',
   totals: {
     designs: rows.length,
     uniqueShells: unique(rows.map((row) => row.signature)),
@@ -83,6 +83,6 @@ const report = {
 
 mkdirSync('reports/art', { recursive: true })
 writeFileSync('reports/art/marker-method.json', JSON.stringify(report, null, 2) + '\n')
-console.log(`${rows.length} designs Â· ${report.totals.uniqueShells} unique shells Â· ${report.totals.uniqueLoaders} unique loaders`)
+console.log(`${rows.length} designs, ${report.totals.uniqueShells} unique shells, ${report.totals.uniqueLoaders} unique loaders`)
 console.log('reports/art/marker-method.json')
 

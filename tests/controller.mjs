@@ -52,8 +52,10 @@ try {
   await press(0)
   await expected('START DRILL')
   await press(12) // Marker
-  await press(14)
-  await expected('COBALT ’05')
+  for (const name of ['MANTIS S1', 'ANGEL', 'COBALT ’05']) {
+    await press(14)
+    await expected(name)
+  }
   await press(13)
   await press(0)
   await wait('canvas[data-phase=live]')

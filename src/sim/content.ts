@@ -37,8 +37,12 @@ export const MARKERS: MarkerProfile[] = [
   { name: 'Relay P', feel: 'Pump • fast cycle, light on the move', interval: 25, scatter: 0.0036, agility: 1.06, pump: true },
   { name: 'Meridian P', feel: 'Pump • slow cycle, tightest grouping', interval: 38, scatter: 0.0017, agility: 0.99, pump: true },
   { name: "Cobalt ’05", feel: 'Cobalt blue, balanced response', ...balanced },
+  { name: 'Angel', feel: 'Smooth spool valve, light on the trigger', interval: 5, scatter: 0.004, agility: 1 },
+  { name: 'Mantis S1', feel: 'Light spool, quick handling', interval: 6, scatter: 0.004, agility: 1.04 },
 ]
 export const COBALT = 8
+export const ANGEL = 9
+export const MANTIS = 10
 export const PUMPS = MARKERS.flatMap((m, i) => m.pump ? [i] : [])
 export const VARIANTS = [
   { name: 'Open', pump: false, paint: 0 },
