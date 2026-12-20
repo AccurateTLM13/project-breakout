@@ -91,6 +91,33 @@ export class Match {
       mode: this.spec.mode,
     }
   }
+  /**
+   * FNV-1a over quantized authoritative state. Lockstep peers exchange this
+   * each tick; a mismatch means the sims diverged and a snapshot must repair.
+   * Quantization absorbs last-bit float noise between engines.
+   */
+  checksum(): number {
+    let hash = 2166136261
+    const mix = (n: number) => { hash = Math.imul(hash ^ (n | 0), 16777619) }
+    const mixq = (v: number) => mix(Math.round(v * 10000))
+    mix(this.ticks)
+    mix(this.phase === 'ready' ? 1 : this.phase === 'live' ? 2 : this.phase === 'point' ? 3 : 4)
+    mixq(this.countdown)
+    mix(this.score[0]); mix(this.score[1]); mix(this.live[0]); mix(this.live[1])
+    mix(this.seed)
+    for (const p of this.players) {
+      mixq(p.x); mixq(p.z); mixq(p.yaw); mixq(p.pitch); mixq(p.vx); mixq(p.vz)
+      mix(p.alive ? 1 : 0); mix(p.balls); mix(p.pods); mix(p.hand)
+      mixq(p.cooldown); mixq(p.reload); mixq(p.stamina); mixq(p.lean)
+      mix(['Stand', 'Sprint', 'Slide', 'Dive', 'Crouch'].indexOf(p.pose))
+      mix(this.stats[p.id].shots); mix(this.stats[p.id].tags); mix(this.stats[p.id].outs)
+    }
+    mix(this.balls.length)
+    for (const b of this.balls) {
+      mix(b.by); mixq(b.x); mixq(b.y); mixq(b.z); mixq(b.vx); mixq(b.vy); mixq(b.vz)
+    }
+    return hash >>> 0
+  }
   random() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
     return this.seed / 4294967296
@@ -347,15 +374,24 @@ export class Match {
     if (mate && !this.practice)
       this.speak(mate, out.side ? `${this.live[1]} left!` : `${out.athlete.name} is out!`)
   }
-  step(input: Controls = {}) {
+  /**
+   * Advance one tick. `input` drives the control slot; `driven` supplies
+   * externally ordered Controls for other slots (lockstep remote humans).
+   * Slots without an entry stay bot-driven, so offline play is unchanged.
+   */
+  step(input: Controls = {}, driven: Readonly<Record<number, Controls>> = {}) {
     this.effects.length = 0
     if (this.phase === 'point' || this.phase === 'final') return
     if (this.phase === 'ready') {
-      const me = this.players[this.control]
       if (!this.spec.watch) {
-        me.yaw += input.turn || 0
-        me.pitch = Math.max(-1.32, Math.min(1.32, me.pitch + (input.look || 0)))
-        if (input.swap) me.hand *= -1
+        // Every driven human may look around during the countdown; bots hold.
+        for (const p of this.players) {
+          const command = p.id === this.control ? input : driven[p.id]
+          if (!command) continue
+          p.yaw += command.turn || 0
+          p.pitch = Math.max(-1.32, Math.min(1.32, p.pitch + (command.look || 0)))
+          if (command.swap) p.hand *= -1
+        }
       }
       this.countdown = Math.max(0, this.countdown - DT)
       if (this.countdown < 1e-6) {
@@ -374,8 +410,12 @@ export class Match {
     // Snapshot intentions before moving any body. All perceptions see the same world time.
     const actor = this.players[this.control]
     if (!this.spec.watch && actor.alive && input.call) this.issue(actor, input.call)
+    if (!this.spec.watch) for (const key of Object.keys(driven)) {
+      const p = this.players[Number(key)], command = driven[Number(key)]
+      if (p && p.id !== this.control && p.alive && command.call) this.issue(p, command.call)
+    }
     for (const p of this.players) {
-      if (p.alive) this.commands[p.id] = !this.spec.watch && p.id === this.control ? input : drive(this, p)
+      if (p.alive) this.commands[p.id] = !this.spec.watch && p.id === this.control ? input : driven[p.id] ?? drive(this, p)
     }
     for (const p of this.players) {
       if (!p.alive) {
