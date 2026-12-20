@@ -118,6 +118,7 @@ npm ci
 npm run verify
 npm run test:delivery
 npm run test:browser
+node tests/browser.mjs dist-web
 npm run test:controller
 npm run test:pump
 npm run test:cobalt
