@@ -24,6 +24,10 @@
     "test": "node --import tsx --test tests/simulation.test.ts tests/career.test.ts tests/daily.test.ts tests/feedback.test.ts tests/glprobe.test.ts",
     "league": "tsx tests/league.ts 108 8200",
     "test:browser": "node tests/browser.mjs",
+    "test:browser:web": "node tests/browser.mjs dist-web",
+    "test:tabs": "node tests/tabs.mjs",
+    "test:import": "node tests/import.mjs",
+    "test:dailyseed": "node tests/dailyseed.mjs",
     "test:alpha": "node tests/alpha.mjs",
     "test:site": "node tests/site.mjs",
     "test:functions": "node --import tsx tests/functions.mjs",
@@ -41,7 +45,7 @@
     "verify": "npm run typecheck && npm test && npm run league && npm run build && npm run build:web",
     "verify:delivery": "npm run typecheck && npm test && npm run test:functions && npm run test:delivery",
     "verify:alpha": "npm run typecheck && npm test && npm run build:alpha && npm run build:site-play && npm run test:alpha && npm run test:site",
-    "verify:full": "npm run verify && npm run test:marker-art && npm run test:field-art && npm run test:animation && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt && npm run test:markers"
+    "verify:full": "npm run verify && npm run test:marker-art && npm run test:field-art && npm run test:animation && npm run test:browser && npm run test:controller && npm run test:pump && npm run test:cobalt && npm run test:markers && npm run test:browser:web && npm run test:tabs && npm run test:import && npm run test:dailyseed"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
