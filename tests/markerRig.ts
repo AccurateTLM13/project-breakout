@@ -1,3 +1,4 @@
+import { prepareVanguard } from '../src/arena/markerAssets'
 import * as T from 'three'
 import { Arena } from '../src/arena/Arena'
 import { Runner } from '../src/arena/Runner'
@@ -8,7 +9,8 @@ import { Match } from '../src/sim/match'
 
 // Measure rendered poses at specific simulation ticks. Wall-clock screenshots
 // alone cannot guarantee a frame lands inside a short pulse on a slow device.
-export function sampleMarkers() {
+export async function sampleMarkers() {
+  await prepareVanguard()
   const game = new Match({ ...exhibition(8119), mode: 'range' })
   const canvas = document.createElement('canvas')
   canvas.style.cssText = 'position:absolute;left:-1000px;width:480px;height:270px'

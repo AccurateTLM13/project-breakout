@@ -54,6 +54,10 @@ const responses: Record<string, Response> = {
     weight: .95, travel: .028, lift: .02, recovery: .09, bounce: .11,
     sound: [352, 3450, .09, .02, .27],
   },
+  'Vanguard S1': {
+    weight: .96, travel: .026, lift: .018, recovery: .08, bounce: .09,
+    sound: [338, 3600, .088, .016, .28],
+  },
 }
 
 export const feedback = MARKERS.map(({ name }) => {

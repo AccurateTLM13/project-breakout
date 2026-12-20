@@ -27,11 +27,11 @@ The public alpha also exposes **Settings** for save export/import and a playtest
 
 ### Marker catalog
 
-[Compare the original nine kits](reports/markers/after.webp), [see Angel and Mantis S1](reports/markers/angel-mantis.webp), or read the [marker production and playtest guide](docs/MARKER-STANDARD.md). The loadout, first-person view and nearby athletes on accelerated High share the detailed models. Lower settings and distant athletes use silhouettes derived from the same profiles.
+[Compare the original nine kits](reports/markers/after.webp), [see Angel and Mantis S1](reports/markers/angel-mantis.webp), [inspect Vanguard S1](docs/IMPORTED-ASSETS.md), or read the [marker production and playtest guide](docs/MARKER-STANDARD.md). The loadout, first-person view and nearby athletes on accelerated High share the detailed models. Lower settings and distant athletes use silhouettes derived from the same profiles.
 
 ### Cobalt ’05
 
-Choose **My Team → Loadout → Marker → Cobalt ’05 → Equip**. From Vector 10, go left past Mantis S1 and Angel to select Cobalt. Drag the preview to see the reverse side or choose **Test at range**. The blue finish stays fixed while the color chips change your gloves. All three hopper sizes work. Cobalt uses Vector 10 handling and audio.
+Choose **My Team → Loadout → Marker → Cobalt ’05 → Equip**. Drag the preview to see the reverse side or choose **Test at range**. The blue finish stays fixed while the color chips change your gloves. All three hopper sizes work. Cobalt uses Vector 10 handling and audio.
 
 The [model preview](reports/cobalt/hero.png), [Windows match capture](reports/cobalt/windows-high/match.jpg) and [Blender-compatible GLB](reports/cobalt/Cobalt-05.glb) show the default hopper. The game builds the mesh from [Cobalt.ts](src/arena/Cobalt.ts). The GLB is an export for editing and review.
 
@@ -43,10 +43,10 @@ For this local build, open **[dist/index.html](dist/index.html) → Quick Match 
 
 | Game | Markers | Paint per player per point |
 | --- | --- | --- |
-| Open | All nine | Hopper plus three pods |
+| Open | All markers | Hopper plus three pods |
 | Pump only | Both pump models | Hopper plus three pods |
 | Pump 10 | Both pump models | 10 balls, no refills |
-| Limited 30 | All nine | 30 balls, no refills |
+| Limited 30 | All markers | 30 balls, no refills |
 
 Pump markers require a new press for each shot. After firing, release and tap **V**, **middle mouse**, or **D-pad right**. Wait for the cycle meter to finish. A wide reticle indicates greater spread. Stop and focus to steady it. When paint runs out, you can still call a lane or win at the buzzer.
 
@@ -121,6 +121,7 @@ npm run test:browser
 npm run test:controller
 npm run test:pump
 npm run test:cobalt
+node tests/imported-marker.mjs
 node tests/tabs.mjs
 node tests/import.mjs
 node tests/dailyseed.mjs

@@ -5,7 +5,8 @@ import { Builder, disposeScene, share } from './model'
 import { equipment } from './surfaces'
 import { film, lightProbe, rigLighting } from './daylight'
 import { recordRendererFailure } from './glprobe'
-import { COBALT, COLORS, type Gear } from '../sim/content'
+import { vanguard } from './markerAssets'
+import { COBALT, VANGUARD, COLORS, type Gear } from '../sim/content'
 import { hopperScale } from './markerStudio'
 import { cobalt } from './Cobalt'
 
@@ -19,6 +20,7 @@ const markerCache = new Map<string, T.Group>()
 function buildMarker(gear: Gear) {
   const size = hopperScale(gear.hopper)
   if (gear.marker === COBALT) return cobalt(size)
+  if (gear.marker === VANGUARD) return vanguard().importedMarker(gear)
   return competitionMarker(gear, size)
 }
 

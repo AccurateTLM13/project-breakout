@@ -1,10 +1,12 @@
+import { prepareVanguard } from '../../src/arena/markerAssets'
 import * as T from 'three'
 import { distantMarker } from '../../src/arena/competitionMarker'
 import { marker } from '../../src/arena/Marker'
 import { baseGear, COLORS, LOADERS, MARKERS, COBALT } from '../../src/sim/content'
 
 // Run against real browser canvases. A warm image cache must not bypass this.
-export function checkMarkers() {
+export async function checkMarkers() {
+  await prepareVanguard()
   const shapes = new Set<string>()
   const inks = new Set<T.Texture>()
   const sample = document.createElement('canvas')

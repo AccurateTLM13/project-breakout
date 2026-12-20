@@ -56,6 +56,10 @@
     {
       "name": "Mantis S1",
       "travel": 0.028
+    },
+    {
+      "name": "Vanguard S1",
+      "travel": 0.026
     }
   ]
 }
