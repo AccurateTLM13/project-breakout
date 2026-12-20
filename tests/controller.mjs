@@ -52,7 +52,7 @@ try {
   await press(0)
   await expected('START DRILL')
   await press(12) // Marker
-  for (const name of ['MANTIS S1', 'ANGEL', 'COBALT ’05']) {
+  for (const name of ['WNG SPEED5', 'VANGUARD S1', 'MANTIS S1', 'ANGEL', 'COBALT ’05']) {
     await press(14)
     await expected(name)
   }
