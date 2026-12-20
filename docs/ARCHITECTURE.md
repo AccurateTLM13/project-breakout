@@ -54,6 +54,8 @@ When a teammate changes cover, a nearby settled bot can support the move for up 
 
 ## Delivery builds and caching
 
+Import game art from `virtual:media`. Vite selects `src/art/media.standalone.ts` for the offline build and `src/art/media.web.ts` for web, mirror and alpha. The art renderer uses the web module. Keep the same five named exports in both modules.
+
 One source tree produces two delivery shapes from `vite.config.ts`; gameplay, saves and the simulation are identical in both.
 
 - **Modular web build** (`web` mode, plus `alpha` and `mirror`): a small HTML shell plus content-hashed files under `assets/` (JS chunks, CSS, WebP plates, WOFF2 fonts), a `version.json` (`build` content id, `files` count), and an embedded `<meta name="pb-build">` matching that id. `/play/` is generated from `dist-web/` by `tools/site-play.mjs` into `site/play/`; the alpha and GitHub Pages mirror use the same modular shape. The shell is 11.9 KiB raw / 3.2 KiB Brotli including the inline boot-recovery watchdog, capped at 32 KiB and forbidden from inlining raster art. Mirror and alpha shells inject `<meta name="robots" content="noindex, nofollow">`; the branded public `/play/` shell stays indexable, and `site-play.mjs` asserts both the no-noindex and matching-build-id invariants.

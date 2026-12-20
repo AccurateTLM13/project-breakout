@@ -412,6 +412,7 @@ export function Play({ save, update, spec, exit }: Props) {
   useEffect(() => {
     const surface = canvas.current!,
       controller = new Input(surface)
+    surface.dataset.seed = String(game.spec.seed)
     input.current = controller
     let cancelled = false,
       frame = 0,

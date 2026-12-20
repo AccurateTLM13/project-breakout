@@ -70,6 +70,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, 'src'),
+        'virtual:media': path.resolve(__dirname, standalone ? 'src/art/media.standalone.ts' : 'src/art/media.web.ts'),
       },
     },
     build: standalone

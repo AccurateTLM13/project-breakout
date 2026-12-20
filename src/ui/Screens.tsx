@@ -26,8 +26,7 @@ import { loadDaily } from './dailyStore'
 import { makeLayout, navigation, SELECTABLE_HOME, spawnOf, stance } from '../sim/field'
 import { Action, Cycle, Title } from './Menu'
 import { Crest, level } from './Brand'
-import venues from '../art/venues.webp'
-import horizon from '../art/horizon.webp'
+import { venues, horizon } from 'virtual:media'
 
 type Store = { save: Save; update: (s: Save) => void }
 function FieldBoard({

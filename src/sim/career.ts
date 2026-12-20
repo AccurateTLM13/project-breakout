@@ -69,7 +69,7 @@ export function rookie(): Save {
   }
 }
 export const SAVE_KEY = 'breakout.circuit.v1'
-export function readSave(raw: string | null): Save {
+export function parseSave(raw: string | null): Save | null {
   try {
     const s = JSON.parse(raw || 'null')
     if (
@@ -80,7 +80,7 @@ export function readSave(raw: string | null): Save {
       typeof s.name !== 'string' ||
       ![s.xp, s.tags].every((a) => Array.isArray(a) && a.length === 5 && a.every(Number.isFinite))
     )
-      return rookie()
+      return null
     const bounds = [s.skill, s.field, s.plan, s.race, s.gear.hopper, s.gear.marker, s.gear.color]
     if (
       bounds.some((v, i) => !Number.isInteger(v) || v < 0 || v > [2, FIELD.length - 1, 3, 3, 2, MARKERS.length - 1, 3][i]) ||
@@ -95,7 +95,7 @@ export function readSave(raw: string | null): Save {
           r.score.every(Number.isFinite),
       )
     )
-      return rookie()
+      return null
     if (
       ![s.xp, s.tags].every((a: number[]) => a.every((n) => Number.isSafeInteger(n) && n >= 0)) ||
       ['muted', 'motion', 'music', 'invert'].some(
@@ -103,31 +103,34 @@ export function readSave(raw: string | null): Save {
       ) ||
       !s.results.every((r: Fixture) => r.score.every((n: number) => Number.isSafeInteger(n) && n >= 0))
     )
-      return rookie()
+      return null
     const binds = defaultBinds()
     if (s.settings?.binds !== undefined) {
-      if (!s.settings.binds || typeof s.settings.binds !== 'object') return rookie()
+      if (!s.settings.binds || typeof s.settings.binds !== 'object') return null
       for (const k of ACTION_KEYS) {
         const v = s.settings.binds[k]
         if (v !== undefined) {
-          if (typeof v !== 'string' || !v || v.length > 24) return rookie()
+          if (typeof v !== 'string' || !v || v.length > 24) return null
           binds[k] = v
         }
       }
     }
     const prefs: Settings = { ...defaultSettings(), ...s.settings, binds, preset: matchPreset(binds) }
     for (const k of ['skill', 'field', 'plan', 'race', 'season', 'games', 'wins', 'trophies']) {
-      if (!Number.isSafeInteger(s[k]) || s[k] < 0) return rookie()
+      if (!Number.isSafeInteger(s[k]) || s[k] < 0) return null
     }
     for (const k of ['volume', 'sensitivity', 'stick'] as const)
-      if (!Number.isFinite(prefs[k]) || prefs[k] < 0 || prefs[k] > 100) return rookie()
+      if (!Number.isFinite(prefs[k]) || prefs[k] < 0 || prefs[k] > 100) return null
     if (![0, 1, 2].includes(prefs.quality) || !Number.isFinite(prefs.fov) || prefs.fov < 58 || prefs.fov > 90)
-      return rookie()
+      return null
     const gear = { ...baseGear(), ...s.gear }
     return { ...rookie(), ...s, gear, name: s.name.slice(0, 11), flip: s.flip === true, settings: prefs }
   } catch {
-    return rookie()
+    return null
   }
+}
+export function readSave(raw: string | null): Save {
+  return parseSave(raw) ?? rookie()
 }
 export function standings(history: Fixture[]) {
   const rows = [0, 1, 2, 3].map((id) => ({ id, won: 0, lost: 0, diff: 0, points: 0 }))

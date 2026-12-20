@@ -1,9 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import horizon from '../art/horizon.webp'
-import turf from '../art/turf.webp'
-import stand from '../art/stand.webp'
+import { horizon, turf, stand } from 'virtual:media'
 
 // Parts that move as one piece share one vertex-colored draw call.
 export class Builder {

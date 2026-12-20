@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadKitPreview, preloadArena } from './arena/lazy'
-import cover from './art/breakout.webp'
-import { readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
+import { cover } from 'virtual:media'
+import { parseSave, readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
 import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
 import { sound } from './sound'
@@ -106,12 +106,25 @@ export default function App() {
   }, [gate])
   useEffect(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(save))
+      const next = JSON.stringify(save)
+      if (localStorage.getItem(SAVE_KEY) !== next) localStorage.setItem(SAVE_KEY, next)
     } catch {
       persist(false)
     }
     sound.apply(save.settings)
   }, [save])
+  useEffect(() => {
+    // An active match owns its snapshot. Ignore stale events queued before a newer edit.
+    if (page === 'match') return
+    function sync(event: StorageEvent) {
+      if (event.key !== SAVE_KEY || !event.newValue) return
+      if (event.storageArea !== localStorage || localStorage.getItem(SAVE_KEY) !== event.newValue) return
+      const incoming = parseSave(event.newValue)
+      if (incoming) update(incoming)
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [page])
   function enter(mode: MatchSpec['mode']) {
     track('setup_view', { mode })
     if (mode === 'cup') track('cup_start', { round: Math.floor(save.results.length / 2) })
@@ -169,7 +182,7 @@ export default function App() {
         race: spec.race,
         plan: spec.plan,
       })
-    setSpec({ ...spec, squad: squad(0, save.xp, save.name), watch, seed: seed() })
+    setSpec({ ...spec, squad: squad(0, save.xp, save.name), watch, seed: spec.mode === 'daily' ? spec.seed : seed() })
     navigate('match')
   }
   return (

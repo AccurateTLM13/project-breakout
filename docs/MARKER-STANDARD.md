@@ -4,6 +4,12 @@
 
 The first three sheets show the original nine markers in saved order. The first two studio sheets use the same lighting, default hopper, Acid trim and orthographic camera. The baseline is main at `31d7fa0`. The art tool fits each subject independently, so use the game to compare apparent size. The third sheet captures right-hand focus under the field lights. Check lettering at the brightest point of the reflection as well as in shade.
 
+## Saved order and model ownership
+
+Career files store the marker index. Keep slots 0–8 unchanged, Angel at 9 and Mantis S1 at 10. Append Vanguard S1 at 11 before adding WNG Speed5 at 12. Only shipped catalog entries are valid in a save. The order and round trips are checked in `tests/career.test.ts`.
+
+Use the shared `competitionMarker.ts` builder with `markerDesigns.ts` for Angel and Mantis. The Mantis body comes from `Mantis.ts`. The older standalone drafts in checkpoint `379f5db` lack complete loadout assemblies. When importing Vanguard, keep the shared pipeline for both existing kits.
+
 ## What makes Cobalt work
 
 Cobalt's identity survives at three distances. The silhouette has distinct heights and negative spaces. At loadout distance the bevels and recessed curves move highlights across the surface as it turns. At arm's length the asymmetric smoke shell, layered lid, recessed pad, fasteners and lettering are still readable. Metal, rubber, smoked plastic and cutout ink have different responses to light. The mirrored graphics, glove anchor, real size variations and cached meshes carry that work into play.

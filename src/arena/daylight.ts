@@ -1,5 +1,5 @@
 import * as T from 'three'
-import venues from '../art/venues.webp'
+import { venues } from 'virtual:media'
 import { randomSource } from './surfaces'
 import { bitmap, canvasMap, share } from './model'
 
