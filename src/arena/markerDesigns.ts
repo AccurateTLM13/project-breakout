@@ -77,6 +77,20 @@ export const designs: Record<string, Design> = {
     relief: [[3,6],[64,6],[88,-4],[129,5],[197,5],[137,-6],[91,-18],[53,-5],[18,-5]],
     loader: { mount: 130, rise: 49, length: .98, height: .93, nose: 10 },
   },
+  'WNG Speed5': {
+    // Envelope for the distant proxy only; the close-up mesh is the bespoke
+    // builder in WngSpeed5.ts. Stations track its silhouette: one high axis —
+    // the bolt chamber domes up to a +25 crest, steps down at x178 to the
+    // valve tube whose top edge is flush with the barrel's, and the belly
+    // holds deep until the cone hands off to the thin barrel at x344. The
+    // feedneck clamps at x166 and tops out at y70.
+    id: 'wng', metal: '#c0102e', tip: 530,
+    shell: [[0,-18,2,10],[10,-34,15,14.2],[36,-51,25,16.2],[122,-52,25,16],
+      [178,-51,16,15.4],[250,-52.2,12.4,14.4],[310,-50.5,12.4,12.8],
+      [344,-8.4,12.4,10.4]],
+    relief: [[18,-30],[90,-34],[128,-32],[142,-24],[158,-18],[170,-24],[180,-32],[206,-35],[200,-40],[30,-40]],
+    loader: { mount: 166, rise: 54, length: .96, height: .76, nose: 0 },
+  },
   'Mantis S1': {
     id: 'mantis', metal: '#b6bbc1', tip: 540,
     shell: [

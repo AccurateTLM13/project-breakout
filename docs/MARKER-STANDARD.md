@@ -6,7 +6,7 @@ The first three sheets show the original nine markers in saved order. The first 
 
 ## Saved order and model ownership
 
-Career files store the marker index. Keep slots 0–8 unchanged, Angel at 9 and Mantis S1 at 10. Vanguard S1 occupies slot 11. Reserve slot 12 for WNG Speed5. Only shipped catalog entries are valid in a save. The order and round trips are checked in `tests/career.test.ts`.
+Career files store the marker index. Keep slots 0–8 unchanged, Angel at 9 and Mantis S1 at 10. Vanguard S1 occupies slot 11. WNG Speed5 occupies slot 12. Only shipped catalog entries are valid in a save. The order and round trips are checked in `tests/career.test.ts`.
 
 Use the shared `competitionMarker.ts` builder with `markerDesigns.ts` for Angel and Mantis. The Mantis body comes from `Mantis.ts`. The older standalone drafts in checkpoint `379f5db` lack complete loadout assemblies. [Vanguard](IMPORTED-ASSETS.md) uses a generated mesh packet. Load it before creating a range, loadout preview or match that needs it.
 
@@ -77,7 +77,7 @@ Each report identifies its offline build by SHA-256. The Edge reports predate Va
 
 | Client | Range passes | Completed matches | Peak draws | Peak triangles |
 | --- | ---: | ---: | ---: | ---: |
-| [Chromium, SwiftShader, Performance fallback](../reports/markers/playtest.json) | 12 | 12 | 94 | 116,044 |
+| [Chromium, SwiftShader, Performance fallback](../reports/markers/playtest.json) | 13 | 13 | 93 | 116,044 |
 | [Edge, RTX 2060, Balanced](../reports/markers/balanced.json) | 11 | 11 | 105 | 156,290 |
 | [Edge, RTX 2060, High](../reports/markers/high.json) | 11 | 11 | 201 | 422,436 |
 

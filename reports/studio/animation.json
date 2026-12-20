@@ -60,6 +60,10 @@
     {
       "name": "Vanguard S1",
       "travel": 0.026
+    },
+    {
+      "name": "WNG Speed5",
+      "travel": 0.03
     }
   ]
 }

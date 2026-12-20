@@ -58,6 +58,10 @@ const responses: Record<string, Response> = {
     weight: .96, travel: .026, lift: .018, recovery: .08, bounce: .09,
     sound: [338, 3600, .088, .016, .28],
   },
+  'WNG Speed5': {
+    weight: 1.02, travel: .03, lift: .02, recovery: .08, bounce: .18,
+    sound: [340, 3650, .09, .02, .32],
+  },
 }
 
 export const feedback = MARKERS.map(({ name }) => {

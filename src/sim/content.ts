@@ -40,11 +40,13 @@ export const MARKERS: MarkerProfile[] = [
   { name: 'Angel', feel: 'Smooth spool valve, light on the trigger', interval: 5, scatter: 0.004, agility: 1 },
   { name: 'Mantis S1', feel: 'Light spool, quick handling', interval: 6, scatter: 0.004, agility: 1.04 },
   { name: 'Vanguard S1', feel: 'Billet spool, crisp trigger snap', interval: 5, scatter: 0.0042, agility: 1.03 },
+  { name: 'WNG Speed5', feel: 'Tube-body electro, classic snap', interval: 5, scatter: 0.006, agility: 0.97 },
 ]
 export const COBALT = 8
 export const ANGEL = 9
 export const MANTIS = 10
 export const VANGUARD = 11
+export const WNG = 12
 export const PUMPS = MARKERS.flatMap((m, i) => m.pump ? [i] : [])
 export const VARIANTS = [
   { name: 'Open', pump: false, paint: 0 },

@@ -1,5 +1,5 @@
 import type { Object3D } from 'three'
-import { baseGear, COBALT, MARKERS, VANGUARD } from '../../src/sim/content'
+import { baseGear, COBALT, MARKERS, VANGUARD, WNG } from '../../src/sim/content'
 import { makeLayout } from '../../src/sim/field'
 
 // This manifest must be readable in Node without WebGL. Load the actual factories
@@ -19,6 +19,7 @@ const markers: Asset[] = MARKERS.map(({ name }, marker) => ({
   sources: ['src/arena/Marker.tsx', 'src/sim/content.ts', 'src/arena/sculpt.ts', 'src/arena/markerStudio.ts',
     ...(marker === COBALT ? ['src/arena/Cobalt.ts'] : ['src/arena/competitionMarker.ts', 'src/arena/markerDesigns.ts',
       'src/arena/markerLivery.ts', 'src/arena/Mantis.ts']),
+    ...(marker === WNG ? ['src/arena/WngSpeed5.ts', 'src/arena/wngHardware.ts'] : []),
     ...(marker === VANGUARD ? ['src/arena/importedMarker.ts', 'src/arena/imported/vanguard-s1.ts'] : [])],
   async create() {
     const visuals = await import('../../src/arena/Marker')

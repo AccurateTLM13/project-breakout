@@ -6,8 +6,9 @@ import { equipment } from './surfaces'
 import { film, lightProbe, rigLighting } from './daylight'
 import { recordRendererFailure } from './glprobe'
 import { vanguard } from './markerAssets'
-import { COBALT, VANGUARD, COLORS, type Gear } from '../sim/content'
+import { COBALT, VANGUARD, WNG, COLORS, type Gear } from '../sim/content'
 import { hopperScale } from './markerStudio'
+import { wngSpeed5 } from './WngSpeed5'
 import { cobalt } from './Cobalt'
 
 const dark = '#252c31',
@@ -21,6 +22,7 @@ function buildMarker(gear: Gear) {
   const size = hopperScale(gear.hopper)
   if (gear.marker === COBALT) return cobalt(size)
   if (gear.marker === VANGUARD) return vanguard().importedMarker(gear)
+  if (gear.marker === WNG) return wngSpeed5(gear.color, size)
   return competitionMarker(gear, size)
 }
 

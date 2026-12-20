@@ -6,27 +6,27 @@
   },
   "errors": [],
   "results": [
-    "ELIMINATION / POINT 1\nPOINT LOST\nRAPTORS\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n7\nVega\n1\n1\n71\nBanks\n3\n1\n52\nCruz\n0\n1\n1\nFrost\n0\n1\n14\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n1\n1\n31\nPace\n0\n1\n7\nStone\n2\n0\n55\nWest\n0\n1\n4\nMoss\n2\n1\n42\nNext breakout\nBalanced\nNEXT POINT\nREPLAY POINT\nMAIN MENU",
-    "ELIMINATION / FULL TIME\nDEFEAT\nRAPTORS\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n2\n19\nVega\n1\n2\n83\nBanks\n3\n2\n61\nCruz\n1\n2\n2\nFrost\n2\n2\n26\nHAVOC\n2\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n1\n1\n73\nPace\n3\n1\n29\nStone\n3\n1\n73\nWest\n0\n2\n4\nMoss\n3\n2\n52\n+80 XP   /   00:41 PLAYED   /   0% ACCURACY\nSTANDINGS\nREPLAY POINT\nMAIN MENU"
+    "ELIMINATION / POINT 1\nPOINT LOST\nRAPTORS\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n1\n7\nVega\n0\n1\n15\nBanks\n2\n1\n38\nCruz\n0\n1\n6\nFrost\n0\n1\n9\nHAVOC\n1\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n0\n0\n41\nPace\n0\n1\n10\nStone\n0\n0\n25\nWest\n2\n0\n9\nMoss\n3\n1\n22\nNext breakout\nBalanced\nNEXT POINT\nREPLAY POINT\nMAIN MENU",
+    "ELIMINATION / FULL TIME\nDEFEAT\nRAPTORS\n0\nPLAYER\nTAGS\nOUTS\nPAINT\nAce\n0\n2\n20\nVega\n0\n2\n21\nBanks\n3\n2\n68\nCruz\n1\n2\n9\nFrost\n1\n2\n37\nHAVOC\n2\nPLAYER\nTAGS\nOUTS\nPAINT\nHale\n0\n1\n46\nPace\n1\n2\n36\nStone\n3\n0\n71\nWest\n3\n0\n16\nMoss\n3\n2\n44\n+80 XP   /   00:38 PLAYED   /   0% ACCURACY\nSTANDINGS\nREPLAY POINT\nMAIN MENU"
   ],
   "file": "dist/index.html",
   "pointerLock": true,
   "performance": {
     "graphics": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "drawArea": "760x428",
-    "frames": 422,
-    "wallMs": 40381.7,
-    "meanFps": 10.450278220084842,
-    "p50FrameMs": 100,
-    "p95FrameMs": 116.69999999999891,
-    "peakDrawCalls": 93,
-    "peakTriangles": 111794
+    "drawArea": "480x270",
+    "frames": 923,
+    "wallMs": 37765.1,
+    "meanFps": 24.440554903866268,
+    "p50FrameMs": 33.400000000001455,
+    "p95FrameMs": 66.69999999999709,
+    "peakDrawCalls": 94,
+    "peakTriangles": 112158
   },
   "heap": {
-    "usedSize": 13139952,
-    "totalSize": 27316224,
-    "embedderHeapUsedSize": 5073304,
-    "backingStorageSize": 41632449
+    "usedSize": 26094712,
+    "totalSize": 62025728,
+    "embedderHeapUsedSize": 22387936,
+    "backingStorageSize": 60609236
   },
   "resultsAfterRestart": [
     {
