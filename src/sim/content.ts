@@ -1,7 +1,7 @@
 export const TEAM = ['Raptors', 'Havoc', 'Surge', 'Onyx']
 export const STRATEGY = ['Balanced', 'Snake pressure', 'Center rush', 'Dorito overload']
 export const ROLES = ['Flex', 'Support', 'Anchor', 'Snake', 'Dorito']
-export const FIELD = ['Palm Circuit', 'Crosswind', 'Split Peak', 'Switchyard', 'High Desert', 'Timberline']
+export const FIELD = ['Palm Circuit', 'Spillway', 'Split Peak', 'Switchyard', 'High Desert', 'Timberline']
 export const DIFFICULTY = ['Club', 'Open', 'Pro']
 export const POINT_SECONDS = 75
 export const DT = 1 / 60

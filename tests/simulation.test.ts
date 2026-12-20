@@ -353,6 +353,23 @@ test('practice clock has a terminal result even if all moving targets are ignore
   const save = rookie()
   assert.equal(complete(save, g), save)
 })
+test('Spillway keeps field slot 1 and solid pipe cover across both lane orientations', () => {
+  assert.deepEqual(FIELD, ['Palm Circuit', 'Spillway', 'Split Peak', 'Switchyard', 'High Desert', 'Timberline'])
+  for (const flip of [false, true]) {
+    const { bunkers, count } = makeLayout(1, flip)
+    assert.equal(count, 19)
+    assert.equal(bunkers.length, 43)
+    assert.equal(bunkers[0].kind, 'tube')
+    for (const b of bunkers.filter(b => b.kind === 'tube')) {
+      const diameter = 2 * Math.min(b.w, b.d)
+      assert.equal(b.h % diameter, 0)
+      const start = { x: b.x, y: b.h - .01, z: b.z + b.d + 1 }
+      assert.ok(Number.isFinite(clip(b, start, 0, 0, -2)))
+      assert.equal(clip(b, { ...start, y: b.h + .01 }, 0, 0, -2), Infinity)
+    }
+  }
+})
+
 test('bunker identity and shared derivations stay stable', () => {
   for (const f of FIELD.keys())
     for (const flip of [false, true]) {

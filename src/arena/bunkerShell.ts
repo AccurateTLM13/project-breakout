@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Bunker } from '../sim/field'
 
 const half = Math.PI / 2
@@ -20,9 +21,33 @@ export function canRadius(fraction: number) {
   return 0
 }
 
+/** A lying corrugated culvert. Stacks are whole pipes; author h as stacks * diameter. */
+function tubeBody(b: Bunker) {
+  const alongX = b.w >= b.d,
+    r = Math.min(b.w, b.d),
+    len = 2 * Math.max(b.w, b.d)
+  const stacks = Math.max(1, Math.round(b.h / (2 * r)))
+  const parts: T.BufferGeometry[] = []
+  for (let s = 0; s < stacks; s++) {
+    const g = new T.CylinderGeometry(r, r, len, 16)
+    // Tile the ribs along the barrel, keeping both end caps flat.
+    const uv = g.attributes.uv
+    for (let i = 0; i < uv.count; i++) {
+      const side = Math.abs(g.attributes.normal.getY(i)) < .5
+      uv.setY(i, side ? uv.getY(i) * Math.round(len / .275) / 8 : 0)
+    }
+    if (alongX) g.rotateZ(Math.PI / 2)
+    else g.rotateX(Math.PI / 2)
+    g.translate(0, r + s * 2 * r, 0)
+    parts.push(g)
+  }
+  return mergeGeometries(parts)!.toNonIndexed().translate(b.x, 0, b.z)
+}
+
 /** One welded shell in world coordinates. Collision stays in sim/field. */
 export function shellGeometry(b: Bunker) {
   const { w, d, h, kind } = b
+  if (kind === 'tube') return tubeBody(b)
   let g: T.BufferGeometry
   if (kind === 'can') {
     g = new T.LatheGeometry(CAN_RINGS.map(([r, y]) => new T.Vector2(r * w, y * h)), 20)

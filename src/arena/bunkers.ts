@@ -17,6 +17,51 @@ export interface FieldBatch {
   receive?: boolean
 }
 
+let culvert: T.MeshStandardMaterial | undefined
+/** Plain corrugated HDPE for culvert tubes: dark plastic with no tournament print. */
+function tubeSkin() {
+  if (culvert) return culvert
+  const t = canvasMap(1024, 512, (c) => {
+    c.fillStyle = '#272c2d'
+    c.fillRect(0, 0, 1024, 512)
+    const rand = randomSource(97)
+    // Axial weathering streaks and grime.
+    for (let i = 0; i < 3200; i++) {
+      c.fillStyle = rand() > 0.5 ? '#333a3b44' : '#14181955'
+      c.fillRect(rand() * 1024, rand() * 512, 3 + rand() * 30, 1)
+    }
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = '#0d101122'
+      c.fillRect(rand() * 1024, rand() * 512, 1, 8 + rand() * 60)
+    }
+    // Keep the corrugation visible on low settings without additional rings.
+    for (let y = 0; y < 512; y += 64) {
+      const shade = c.createLinearGradient(0, y, 0, y + 64)
+      shade.addColorStop(0, '#ffffff22')
+      shade.addColorStop(.3, '#ffffff08')
+      shade.addColorStop(.5, '#03040eaa')
+      shade.addColorStop(.8, '#ffffff00')
+      shade.addColorStop(1, '#ffffff22')
+      c.fillStyle = shade
+      c.fillRect(0, y, 1024, 64)
+    }
+  })
+  // Eight corrugations per tile. The normal bends along the cylinder axis.
+  const ribs = canvasMap(8, 512, c => {
+    for (let y = 0; y < 512; y++) {
+      const slope = .65 * Math.sin(y * Math.PI / 32)
+      c.fillStyle = 'rgb(128,' + Math.round(128 + 127 * slope) + ',' + Math.round(128 + 127 * Math.sqrt(1 - slope * slope)) + ')'
+      c.fillRect(0, y, 8, 1)
+    }
+  })
+  ribs.colorSpace = T.NoColorSpace
+  ribs.wrapT = t.wrapT = T.RepeatWrapping
+  culvert = share(new T.MeshStandardMaterial({
+    map: share(t), normalMap: share(ribs), roughness: .55, metalness: .01,
+  }))
+  return culvert
+}
+
 const skinCache = new Map<string, T.MeshStandardMaterial>()
 function skin(hazard: boolean, cylinder: boolean, id: number) {
   const pigment = id === 3 ? '#f69236' : id === 4 ? '#59d6ea' : id === 5 ? '#e1e9e2' : '#cede37'
@@ -139,6 +184,7 @@ function band(points: [number, number][], y0: number, y1: number) {
 
 function rails(b: Bunker) {
   const accentParts: T.BufferGeometry[] = [], darkParts: T.BufferGeometry[] = []
+  if (b.kind === 'tube') return { accentParts, darkParts }
   const push = (target: T.BufferGeometry[], g: T.BufferGeometry) => target.push(g.translate(b.x, 0, b.z))
   if (b.kind === 'can') {
     const ellipse = (rw: number, rd: number): [number, number][] => {
@@ -192,17 +238,17 @@ export function fieldBatches(field: Bunker[], id: number): FieldBatch[] {
   if (!editions) batchCache.set(field, (editions = new Map()))
   const hit = editions.get(id)
   if (hit) return hit
-  const batches: T.BufferGeometry[][] = [[], [], [], []]
+  const batches: T.BufferGeometry[][] = [[], [], [], [], []]
   for (const b of field) {
     const hazard = isHazard(b)
-    batches[(hazard ? 2 : 0) + (b.kind === 'can' ? 1 : 0)].push(shellGeometry(b))
+    batches[b.kind === 'tube' ? 4 : (hazard ? 2 : 0) + (b.kind === 'can' ? 1 : 0)].push(shellGeometry(b))
   }
   const out: FieldBatch[] = []
   batches.forEach((geos, i) => {
     if (!geos.length) return
     out.push({
       geometry: share(mergeGeometries(geos)!),
-      material: skin(i >= 2, !!(i % 2), id),
+      material: i === 4 ? tubeSkin() : skin(i >= 2, !!(i % 2), id),
       cast: true, receive: true,
     })
   })
@@ -242,7 +288,7 @@ export function bunkerModel(b: Bunker, field: Bunker[], id = 0) {
     mesh.receiveShadow = true
     group.add(mesh)
   }
-  add(shellGeometry(b), skin(isHazard(b), b.kind === 'can', id), true)
+  add(shellGeometry(b), b.kind === 'tube' ? tubeSkin() : skin(isHazard(b), b.kind === 'can', id), true)
   add(liveryPatches(b, cell), livery.material)
   const r = rails(b)
   if (r.accentParts.length) add(mergeGeometries(r.accentParts)!, railMaterial(accent, .46), true)

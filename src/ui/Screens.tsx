@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, Eye, FlipHorizontal2, Pencil, Target, Trophy } from 'lucide-react'
 import {
   COBALT,
@@ -23,12 +23,39 @@ import {
 import { fixture, type Save } from '../sim/career'
 import { dailyPlan, dayKey } from '../sim/daily'
 import { loadDaily } from './dailyStore'
-import { makeLayout, navigation, SELECTABLE_HOME, spawnOf, stance } from '../sim/field'
+import { type Bunker, type Kind, makeLayout, navigation, SELECTABLE_HOME, spawnOf, stance } from '../sim/field'
 import { Action, Cycle, Title } from './Menu'
 import { Crest, level } from './Brand'
 import { venues, horizon } from 'virtual:media'
 
 type Store = { save: Save; update: (s: Save) => void }
+const boxGlyph = (b: Bunker) => <rect x={-b.w} y={-b.d} width={2 * b.w} height={2 * b.d} rx=".27" />
+const tubeGlyph = (b: Bunker) => {
+  const along = b.w >= b.d,
+    len = along ? b.w : b.d
+  const n = Math.max(2, Math.round(len / 0.55))
+  const ribs = Array.from({ length: n - 1 }, (_, i) => {
+    const t = -len + (2 * len * (i + 1)) / n
+    return along ? <line key={i} x1={t} y1={-b.d} x2={t} y2={b.d} /> : <line key={i} x1={-b.w} y1={t} x2={b.w} y2={t} />
+  })
+  return (
+    <>
+      <rect x={-b.w} y={-b.d} width={2 * b.w} height={2 * b.d} rx={Math.min(b.w, b.d)} />
+      <g fill="none" stroke="#0d1112" strokeOpacity=".4" strokeWidth=".05">
+        {ribs}
+      </g>
+    </>
+  )
+}
+/** Per-kind 2D diagram glyph. Add an entry here when introducing a kind. */
+const GLYPH: Record<Kind, (b: Bunker) => ReactNode> = {
+  can: (b) => <ellipse rx={b.w} ry={b.d} />,
+  dorito: (b) => <path d={`M0 ${-b.d}L${b.w} ${b.d}H${-b.w}Z`} />,
+  brick: boxGlyph,
+  beam: boxGlyph,
+  tower: boxGlyph,
+  tube: tubeGlyph,
+}
 function FieldBoard({
   spec,
   slot,
@@ -96,13 +123,7 @@ function FieldBoard({
             onClick={() => active && assign(i)}
           >
             <title>{b.name}</title>
-            {b.kind === 'can' ? (
-              <ellipse rx={b.w} ry={b.d} />
-            ) : b.kind === 'dorito' ? (
-              <path d={`M0 ${-b.d}L${b.w} ${b.d}H${-b.w}Z`} />
-            ) : (
-              <rect x={-b.w} y={-b.d} width={2 * b.w} height={2 * b.d} rx=".27" />
-            )}
+            {GLYPH[b.kind](b)}
             <circle r="1.53" fill="transparent" stroke="none" />
           </g>
         )
@@ -148,7 +169,7 @@ function FieldBoard({
 
 const fieldNotes = [
   'Short center lanes and a sheltered snake rail',
-  'Offset towers open cross-field angles',
+  'Corrugated pipe walls around a split center gate',
   'A tall right post guards the center',
   'Twin gates divide the center lane',
   'Low islands leave long sightlines',

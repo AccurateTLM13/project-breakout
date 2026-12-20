@@ -1,5 +1,5 @@
 import { COBALT, DT, PUMPS, type Gear } from './content'
-import { type Bunker, clear, clip, type Point, X, Z } from './field'
+import { type Bunker, clear, clip, COLLIDER, type Point, X, Z } from './field'
 import { type Player, type Shape } from './player'
 
 export const SPEED = 74,
@@ -155,13 +155,13 @@ export function advance(ball: Ball, field: Bunker[], players: Player[], targets?
       const b = field[box]
       if (y < b.h + RADIUS - 0.002) {
         ny = 0
-        if (b.kind === 'can') {
+        if (COLLIDER[b.kind] === 'cylinder') {
           nx = (x - b.x) / b.w ** 2
           nz = (z - b.z) / b.d ** 2
         } else if (Math.abs(z - b.z) >= b.d + RADIUS - 0.003) nz = Math.sign(z - b.z)
         else {
           nx = Math.sign(x - b.x)
-          ny = b.kind === 'dorito' ? b.w / b.h : 0
+          ny = COLLIDER[b.kind] === 'prism' ? b.w / b.h : 0
         }
       }
     }

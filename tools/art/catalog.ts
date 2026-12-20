@@ -28,16 +28,18 @@ const markers: Asset[] = MARKERS.map(({ name }, marker) => ({
   },
 }))
 
-const field = makeLayout(0).bunkers
-const bunkers: Asset[] = [...new Set(field.map(b => b.kind))].map(kind => ({
+const fields = [makeLayout(0).bunkers, makeLayout(1).bunkers]
+const bunkers: Asset[] = [...new Set(fields.flat().map(b => b.kind))].map(kind => ({
   id: 'bunker-' + kind, name: kind[0].toUpperCase() + kind.slice(1), group: 'bunkers',
   front: kind === 'beam' ? -Math.PI / 2 : 0,
-  sources: ['src/arena/bunkers.ts', 'src/arena/fieldLivery.ts', 'src/arena/fieldLiveryPlan.ts',
+  sources: ['src/arena/bunkers.ts', 'src/arena/bunkerShell.ts', 'src/arena/fieldLivery.ts', 'src/arena/fieldLiveryPlan.ts',
     'src/arena/surfaces.ts', 'src/arena/sculpt.ts', 'src/sim/field.ts'],
   async create() {
     const { bunkerModel } = await import('../../src/arena/bunkers')
+    const id = fields.findIndex(field => field.some(b => b.kind === kind))
+    const field = fields[id]
     const item = field.find(b => b.kind === kind)!
-    const model = bunkerModel(item, field, 0)
+    const model = bunkerModel(item, field, id)
     // The studio centres the asset; the field already carries world positions.
     for (const child of model.children) child.position.set(-item.x, 0, -item.z)
     return model

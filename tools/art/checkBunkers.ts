@@ -132,19 +132,19 @@ export function checkBunkers(): number {
   }
 
   // Kinds: a renamed clone is still a clone, so hash representative shells.
-  where = 'layout 0 flip=false representative shells'
-  const firstLayout = makeLayout(0, false).bunkers
+  where = 'representative shells'
   const shellHashes = new Set<string>()
-  for (const kind of ['can', 'brick', 'tower', 'dorito', 'beam'] as Kind[]) {
-    const representative = firstLayout.find(b => b.kind === kind)
-    require(representative, 'first layout missing kind ' + kind)
-    const xyz = fieldBatches([representative!], 0)[0].geometry.attributes.position.array
+  for (const kind of ['can', 'brick', 'tower', 'dorito', 'beam', 'tube'] as Kind[]) {
+    const id = kind === 'tube' ? 1 : 0
+    const representative = makeLayout(id).bunkers.find(b => b.kind === kind)
+    require(representative, 'missing kind ' + kind)
+    const xyz = fieldBatches([representative!], id)[0].geometry.attributes.position.array
     let hash = 2166136261
     for (const v of xyz) hash = Math.imul(hash ^ Math.round(v * 1e5), 16777619)
     const key = xyz.length + '/' + hash
     require(!shellHashes.has(key), 'duplicate shell geometry for kind ' + kind, representative)
     shellHashes.add(key)
   }
-  require(shellHashes.size === 5, 'five kinds must have five distinct shells')
+  require(shellHashes.size === 6, 'six kinds must have six distinct shells')
   return count
 }
