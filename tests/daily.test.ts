@@ -76,6 +76,41 @@ test('consecutive wins build a streak, a loss resets it, replays do not double c
   assert.equal(dailyBadge(state, '2026-12-17'), 'NEW')
 })
 
+test('a winning replay of a lost day restores the streak that day earned', () => {
+  let state = readDaily(null)
+  state = recordDaily(state, result('2026-12-14', true))
+  state = recordDaily(state, result('2026-12-15', false))
+  assert.equal(state.streak, 0)
+  state = recordDaily(state, result('2026-12-15', true))
+  assert.equal(state.streak, 2, 'the day is now a win, so both days count')
+  assert.equal(dailyBadge(state, '2026-12-15'), 'WON')
+  state = recordDaily(state, result('2026-12-16', true))
+  assert.equal(state.streak, 3)
+  assert.equal(state.bestStreak, 3)
+})
+
+test('winning replay restores a long run across losses, reloads and a month boundary', () => {
+  let state = readDaily(null)
+  for (let i = 1; i <= 35; i++) state = recordDaily(state, result(dayKey(new Date(2026, 0, i)), true))
+  const day = '2026-02-05'
+  for (const win of [false, false, true, true, false]) {
+    state = readDaily(JSON.stringify(recordDaily(state, result(day, win))))
+  }
+  assert.equal(state.streak, 36)
+  assert.equal(state.bestStreak, 36)
+  assert.equal(state.days[day].attempts, 5)
+  assert.equal(Object.keys(state.days).length, 30)
+  assert.equal(recordDaily(state, result('2026-02-07', true)).streak, 1)
+})
+
+test('older saves with a won replay and a zero streak recover from consecutive results', () => {
+  let state = recordDaily(readDaily(null), result('2026-12-31', true))
+  state = recordDaily(state, result('2027-01-01', true))
+  const repaired = readDaily(JSON.stringify({ ...state, streak: 0, bestStreak: 1 }))
+  assert.equal(repaired.streak, 2)
+  assert.equal(repaired.bestStreak, 2)
+})
+
 test('a missed day ends the streak but a win today starts a new one', () => {
   let state = recordDaily(readDaily(null), result('2026-12-14', true))
   assert.equal(liveStreak(state, '2026-12-15'), 1)
