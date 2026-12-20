@@ -41,7 +41,7 @@ if (!html.includes(`<meta name="pb-build" content="${webVersion.build}" />`)) {
   console.error('site-play: public shell is missing the matching pb-build meta')
   process.exit(1)
 }
-if (/data:image\/(jpeg|webp|png)/.test(html)) {
+if (/data:image\/(jpeg|webp|avif|png)/.test(html)) {
   console.error('site-play: web build must not inline raster art into the HTML shell')
   process.exit(1)
 }
