@@ -25,6 +25,9 @@ function glyph(c: CanvasRenderingContext2D, kind: Bunker['kind'], x: number, y: 
     c.beginPath()
     c.arc(50, 50, 17, 0, tau)
     c.fill()
+  } else if (kind === 'tube') {
+    c.strokeRect(9, 26, 82, 48)
+    for (const x of [29, 50, 71]) c.fillRect(x - 4, 27, 8, 46)
   } else if (kind === 'brick') {
     for (let row = 0; row < 3; row++) {
       const offset = row % 2 ? 13 : 0
@@ -227,6 +230,11 @@ function patch(b: Bunker, cell: LiveryCell, sign: number) {
     if (b.kind === 'dorito') {
       // The triangular end caps face the lane, so the plate reads on approach.
       return [x, y, b.z + sign * (b.d + .012)]
+    }
+    if (b.kind === 'tube') {
+      // Seat the nameplate on the outer ribs of the upper pipe.
+      if (place.face === 'z') return [x, y, b.z + sign * (b.d + .005)]
+      return [b.x + sign * (b.w + .005), y, b.z - sign * (u - .5) * place.halfWidth * 2]
     }
     const wave = Math.sin(Math.min(1, Math.max(0, y / b.h)) * Math.PI) * .04
     if (place.face === 'z') {
