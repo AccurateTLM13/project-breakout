@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCcw } from 'lucide-react'
 import type { Arena } from '../arena/Arena'
+import { VANGUARD } from '../sim/content'
 import { loadArena, loadReplay } from '../arena/lazy'
 import { pulse } from '../pulse'
 import { recordRendererFailure, rendererFailure } from '../arena/glprobe'
@@ -662,7 +663,7 @@ export function Play({ save, update, spec, exit }: Props) {
     // place; a confirmed deploy mismatch reloads once into the new HTML shell.
     let ArenaClass: typeof Arena | null = null
     setLoadError(null)
-    loadArena()
+    loadArena(game.range || game.spec.gear.marker === VANGUARD)
       .then((Ctor) => {
         if (cancelled) return
         ArenaClass = Ctor

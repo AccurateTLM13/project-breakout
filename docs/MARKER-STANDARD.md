@@ -6,9 +6,9 @@ The first three sheets show the original nine markers in saved order. The first 
 
 ## Saved order and model ownership
 
-Career files store the marker index. Keep slots 0–8 unchanged, Angel at 9 and Mantis S1 at 10. Append Vanguard S1 at 11 before adding WNG Speed5 at 12. Only shipped catalog entries are valid in a save. The order and round trips are checked in `tests/career.test.ts`.
+Career files store the marker index. Keep slots 0–8 unchanged, Angel at 9 and Mantis S1 at 10. Vanguard S1 occupies slot 11. Reserve slot 12 for WNG Speed5. Only shipped catalog entries are valid in a save. The order and round trips are checked in `tests/career.test.ts`.
 
-Use the shared `competitionMarker.ts` builder with `markerDesigns.ts` for Angel and Mantis. The Mantis body comes from `Mantis.ts`. The older standalone drafts in checkpoint `379f5db` lack complete loadout assemblies. When importing Vanguard, keep the shared pipeline for both existing kits.
+Use the shared `competitionMarker.ts` builder with `markerDesigns.ts` for Angel and Mantis. The Mantis body comes from `Mantis.ts`. The older standalone drafts in checkpoint `379f5db` lack complete loadout assemblies. [Vanguard](IMPORTED-ASSETS.md) uses a generated mesh packet. Load it before creating a range, loadout preview or match that needs it.
 
 ## What makes Cobalt work
 
@@ -73,11 +73,11 @@ On the field, accelerated High uses the full kit near the camera. Lower detail u
 
 ### Catalog acceptance run
 
-All three reports identify the same local offline build by SHA-256. The JSON `preset` field records the saved preference. SwiftShader runs at Performance quality under the [adaptive renderer](../src/arena/glprobe.ts), even with Balanced selected. Each run used a fresh save, a 1280 × 720 viewport and seed 8119. Each kit took a turn in the range and finished a single-point Quick Match. Each session retained all eleven results after reopening the game.
+Each report identifies its offline build by SHA-256. The Edge reports predate Vanguard. The JSON `preset` field records the saved preference. SwiftShader runs at Performance quality under the [adaptive renderer](../src/arena/glprobe.ts), even with Balanced selected. Each run used a fresh save, a 1280 × 720 viewport and seed 8119. Each kit took a turn in the range and finished a single-point Quick Match. Each session retained its results after reopening the game.
 
 | Client | Range passes | Completed matches | Peak draws | Peak triangles |
 | --- | ---: | ---: | ---: | ---: |
-| [Chromium, SwiftShader, Performance fallback](../reports/markers/playtest.json) | 11 | 11 | 95 | 117,362 |
+| [Chromium, SwiftShader, Performance fallback](../reports/markers/playtest.json) | 12 | 12 | 94 | 116,044 |
 | [Edge, RTX 2060, Balanced](../reports/markers/balanced.json) | 11 | 11 | 105 | 156,290 |
 | [Edge, RTX 2060, High](../reports/markers/high.json) | 11 | 11 | 201 | 422,436 |
 
@@ -85,7 +85,7 @@ The peak columns show independent maxima sampled during live play. High includes
 
 With seed 8119 and the same loadouts on hardware Balanced, Vector 10 (Shift 160) and Cobalt ’05 (Mini 100) matched the control build from main at `fdfb0a1`. Vector peaked at 102 draws and 151,254 triangles and Cobalt at 102 draws and 156,290 triangles on both builds. The new kits peaked at 153,640 triangles for Angel and 148,374 for Mantis S1. These are scene measurements for the sampled matches. They do not establish frame rates on other devices.
 
-The [rig samples](../reports/studio/animation.json) cover all eleven kits. The 108 league match records at seed 8200 matched the [baseline](../reports/league.json) across 263 points. These checks cover simulated outcomes and browser behavior. A physical gamepad, speaker playback and player preference need separate evaluation.
+The [rig samples](../reports/studio/animation.json) cover the current catalog. The 108 league match records at seed 8200 matched the [baseline](../reports/league.json) across 263 points. These checks cover simulated outcomes and browser behavior. A physical gamepad, speaker playback and player preference need separate evaluation.
 
 ### Repeatable checks
 

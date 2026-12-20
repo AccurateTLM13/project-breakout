@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ANGEL, COBALT, exhibition, MANTIS, MARKERS, ROUTES } from '../src/sim/content'
+import { ANGEL, COBALT, exhibition, MANTIS, MARKERS, ROUTES, VANGUARD } from '../src/sim/content'
 import { Match, simulate } from '../src/sim/match'
 import { botGear } from '../src/sim/paint'
 import { applyResult, complete, CupResolution, readSave, rookie, setup, type Save } from '../src/sim/career'
@@ -97,7 +97,8 @@ test('marker catalog: round-trip every slot, reject past the catalog and preserv
   // Save files persist array indices. Vanguard and WNG may only be appended, in that order.
   const order = ['Vector 10', 'Arc Lite', 'Flux S', 'Whisper S1', 'X9 Poppet', "'98 Cocker",
     'Relay P', 'Meridian P', "Cobalt ’05", 'Angel', 'Mantis S1', 'Vanguard S1', 'WNG Speed5']
-  assert.deepEqual([COBALT, ANGEL, MANTIS], [8, 9, 10])
+  assert.deepEqual([COBALT, ANGEL, MANTIS, VANGUARD], [8, 9, 10, 11])
+  assert.equal(MARKERS.length, VANGUARD + 1)
   assert.deepEqual(MARKERS.map(m => m.name), order.slice(0, MARKERS.length))
   const top = MARKERS.length - 1
   for (const marker of MARKERS.keys()) {

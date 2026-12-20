@@ -1,3 +1,4 @@
+import { prepareVanguard } from './markerAssets'
 import type { Arena } from './Arena'
 
 type ArenaCtor = typeof Arena
@@ -90,13 +91,14 @@ export async function importWithRecovery<T>(load: () => Promise<T>): Promise<T> 
 
 /** Load the 3D match engine on demand. One promise per page session; a failed
  *  load is forgotten so Retry can try again without reloading the page. */
-export function loadArena(): Promise<ArenaCtor> {
+export function loadArena(withVanguard = false): Promise<ArenaCtor> {
   if (!pending) {
     pending = importWithRecovery(() => import('./Arena').then((m) => m.Arena)).catch((error) => {
       pending = null
       throw error
     })
   }
+  if (withVanguard) return Promise.all([pending, importWithRecovery(prepareVanguard)]).then(([ctor]) => ctor)
   return pending
 }
 
@@ -121,7 +123,10 @@ export function loadReplay(): Promise<ReplayCtor> {
 
 export function loadKitPreview(): Promise<KitPreviewCtor> {
   if (!kitPending) {
-    kitPending = importWithRecovery(() => import('./Marker').then((m) => m.KitPreview)).catch(
+    kitPending = importWithRecovery(async () => {
+      const [visuals] = await Promise.all([import('./Marker'), prepareVanguard()])
+      return visuals.KitPreview
+    }).catch(
       (error) => {
         kitPending = null
         throw error

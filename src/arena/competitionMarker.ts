@@ -1,5 +1,6 @@
 ﻿import * as T from 'three'
-import { COBALT, COLORS, MARKERS, type Gear } from '../sim/content'
+import { vanguard } from './markerAssets'
+import { COBALT, VANGUARD, COLORS, MARKERS, type Gear } from '../sim/content'
 import { Builder, share } from './model'
 import { cord, grid, loft, plate, turned, type Profile } from './sculpt'
 import { batch, hopperScale, rigSpace, markerFinishes, stud, tank } from './markerStudio'
@@ -181,7 +182,7 @@ function stroke(b: Builder, slide: Builder, compact: boolean, accent: string) {
   slide.tube(accent, end-6, -32, 0, 24.4, 3, 0, half, 24.4, 24)
 }
 
-function loaderProfile(n: number): Profile[] {
+export function loaderProfile(n: number): Profile[] {
   return [
     [0,42,76,1],[2,35,84,17],[6,32,91,26],[14,29,100,34],[26,25,109,40],
     [45,20,118,45],[66,14,123,49],[85,7,125,52],[104,1,124,53],[123,0,123,53],
@@ -191,13 +192,12 @@ function loaderProfile(n: number): Profile[] {
 }
 
 // The flat rear pad, gasket and inset lights are the surfaces nearest the camera.
-function loader(b: Builder, d: Design, accent: string) {
-  const n = d.loader.nose
+export function buildLoader(b: Builder, n: number, accent: string, id: Identity) {
   const profile = loaderProfile(n)
   const seam = (x: number) => 51 - Math.sin(x/79)*14 + Math.max(0,x-154)*.34 + n*Math.max(0,x-145)/80
   const g = loft(profile, .8, 32), pos = g.attributes.position
   const colors = [], tone = new T.Color()
-  const upper = new T.Color(d.id === 'angel' ? '#523e46' : d.id === 'mantis' ? '#254140' : d.id === 'flux' ? '#515e72' : '#303649'), base = new T.Color('#131721')
+  const upper = new T.Color(id === 'angel' ? '#523e46' : id === 'mantis' ? '#254140' : id === 'flux' ? '#515e72' : '#303649'), base = new T.Color('#131721')
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), h = y-seam(x)
     tone.copy(base).lerp(upper, T.MathUtils.smoothstep(h, -4, 9))
@@ -286,7 +286,7 @@ function sculpt(d: Design, accent: string, pump: boolean) {
       [mount+15,18],[mount+21,10,mount+29,7],[mount+23,2],[mount-31,2]])
     metal.tube(d.metal,mount,19,0,16.3,4,0,0,16.3,26)
   }
-  const profile = loader(gloss, d, accent)
+  const profile = buildLoader(gloss, d.loader.nose, accent, d.id)
   if (mantis) {
     const start = metal.parts.reduce((n, g) => n + g.attributes.position.count, 0)
     triggerBlade(metal)
@@ -338,6 +338,7 @@ const vintage = {
   loader: { mount: 154, rise: 50, length: .96, height: 1, nose: 1 },
 }
 export function distantMarker(gear: Gear) {
+  if (gear.marker === VANGUARD) return vanguard().importedDistant(gear)
   const { name, pump } = MARKERS[gear.marker]
   const d = gear.marker === COBALT ? vintage : designs[name]
   const accent = gear.marker === COBALT ? vintage.metal : COLORS[gear.color]
