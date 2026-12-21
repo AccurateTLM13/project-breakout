@@ -52,7 +52,7 @@ const stopBtn  = document.getElementById("stop");
 const frame    = document.getElementById("game");
 
 window.__captureResult = { done:false, size:0, duration:0, filename:"", audio:false, reason:"" };
-function setStatus(s){ window.__captureStatus = s; statusEl.textContent = s; console.log("[capture]", s); }
+function setStatus(s){ if (s === window.__captureStatus) return; window.__captureStatus = s; statusEl.textContent = s; console.log("[capture]", s); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---- audio tap injected into the game document before its scripts run ---- */
@@ -104,11 +104,11 @@ async function loadGame(){
   const inject = `<base href="${base}">` + AUDIO_PATCH;
   if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + inject);
   else html = inject + html;
-  const blob = new Blob([html], { type:"text/html" });
-  frame.src = URL.createObjectURL(blob);
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error("game iframe load timeout")), 60000);
     frame.onload = () => { clearTimeout(t); resolve(); };
+    // Embedded browsers can block blob navigation. Keep the same-origin base above.
+    frame.srcdoc = html;
   });
   setStatus("game loaded, waiting for menu…");
 }
