@@ -149,11 +149,27 @@ headers in §7 before deploying.
 ### C. Private alpha update (experimental, `alpha.` only)
 
 ```powershell
+$env:VITE_BUILD_ID = git rev-parse HEAD
 npm run build:alpha          # vite --mode alpha + copies alpha/capture.html in
 npm run test:alpha
 npx wrangler pages deploy dist-alpha --project-name breakout-alpha --branch main
 # verify: alpha URL -> 302 Access login; /capture.html -> 302 Access login
 ```
+
+The alpha build writes its build ID to `dist-alpha/version.json`. The browser test compares the
+briefing, event batches and feedback with that ID, even when a separate CI step runs the test.
+Unset `VITE_BUILD_ID` after the release build to return to the local development default.
+
+For capture validation, open `/capture.html?record=1&mode=spectate&seconds=15` on private alpha.
+First-time testers must choose a telemetry preference themselves. If autoplay blocks game sound,
+automatic capture continues with video only. For audio, open `/capture.html?seconds=15`, click
+Quick Match in the game, then Record spectate match. Check the download and play it through.
+Set `CAPTURE_TEST_DIR` to a local evidence directory to retain both browser test clips.
+
+For a full decode, run `ffmpeg -v error -xerror -i clip.webm -f null -` with a current FFmpeg.
+The Windows build from 2025-03-24 reported an Opus packet header error on the original staging
+clip. Build N-121938 (2025-11-30) decoded the same clip cleanly with identical PCM output.
+Investigate new warnings before accepting a clip.
 
 ### D. Functions or env change
 

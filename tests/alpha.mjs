@@ -1,3 +1,4 @@
+import { checkCapture } from './alpha-capture.mjs'
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
@@ -15,6 +16,9 @@ if (!existsSync(file)) {
   console.error(`Missing ${file}. Run: npm run build:alpha`)
   process.exit(1)
 }
+const { buildId } = JSON.parse(readFileSync(join(dir, 'version.json'), 'utf8'))
+assert.ok(typeof buildId === 'string' && buildId.length > 0, 'missing alpha build ID')
+if (process.env.VITE_BUILD_ID) assert.equal(buildId, process.env.VITE_BUILD_ID)
 const alphaEntry = readdirSync(`${dir}/assets`).find((name) => /^index-.*\.js$/.test(name))
 const alphaShell = readFileSync(file, 'utf8')
 if (!alphaEntry || !readFileSync(`${dir}/assets/${alphaEntry}`, 'utf8').includes('alpha Discord')) {
@@ -84,6 +88,9 @@ try {
   await page.waitForSelector('.alpha-briefing')
   assert.match(await page.locator('.alpha-briefing').innerText(), /welcome to the test/i)
 
+  assert.ok((await page.locator('.alpha-briefing').textContent()).includes(buildId.slice(0, 8)))
+  assert.equal(requests.length, 0, 'request before consent')
+
   // Declining telemetry must not send anything.
   await page.getByRole('button', { name: 'Play without sharing' }).click()
   await page.waitForSelector('.alpha-briefing', { state: 'detached' })
@@ -106,7 +113,7 @@ try {
   assert.equal(requests[0].url, '/api/feedback')
   assert.equal(requests[0].body.message, 'Alpha smoke test report')
   assert.equal(requests[0].body.type, 'bug')
-  assert.equal(requests[0].body.buildId, 'dev')
+  assert.equal(requests[0].body.buildId, buildId)
   assert.ok(requests[0].body.diagnostics, 'feedback should include diagnostics')
   await page.getByRole('button', { name: 'Back to the game' }).click()
 
@@ -123,6 +130,7 @@ try {
   const startEvents = allEvents().map((event) => event.name)
   assert.ok(startEvents.includes('consent'), 'missing consent event')
   assert.ok(startEvents.includes('session_start'), 'missing session_start event')
+  assert.ok(eventBatches().every(r => r.body.buildId === buildId), 'wrong event build ID')
   const serialized = JSON.stringify(eventBatches())
   assert.ok(!/email/i.test(serialized), 'telemetry payload mentions email')
   assert.equal(eventBatches()[0].body.appVersion, '0.3.0-private-alpha.1')
@@ -141,10 +149,15 @@ try {
   )
 
   assert.deepEqual(errors, [], `browser errors: ${errors.join('\n')}`)
+  await page.close()
+  const beforeCapture = requests.length
+  await checkCapture(browser, origin)
+  assert.equal(requests.length, beforeCapture, 'capture changed declined consent')
   console.log(
     JSON.stringify(
       {
         ok: true,
+        buildId,
         events: [...new Set(allEvents().map((event) => event.name))],
         batches: eventBatches().length,
         feedback: requests.filter((r) => r.url === '/api/feedback').length,
