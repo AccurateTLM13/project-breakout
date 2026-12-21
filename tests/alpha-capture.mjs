@@ -1,3 +1,4 @@
+import { isolatePointer } from './isolated-input.mjs'
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -5,6 +6,7 @@ import { join } from 'node:path'
 // Exercise the shipped harness, including the browser download, in a clean profile.
 export async function checkCapture(browser, origin) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+  await isolatePointer(context)
   try {
     for (const mode of ['auto', 'manual']) {
       const page = await context.newPage()

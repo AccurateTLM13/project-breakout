@@ -1,3 +1,4 @@
+import { isolatePointer } from './isolated-input.mjs'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
@@ -11,6 +12,7 @@ const screens = web ? 'out/screens-web' : 'reports/screens'
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const size = { width: 1280, height: 720 }
 const page = await browser.newPage({ viewport: size, offline: !web })
+await isolatePointer(page)
 let server
 let origin
 const failures = []
@@ -98,6 +100,7 @@ try {
   await click('Resume')
   await wait('canvas[data-phase=live]')
   run.pointerLock = await page.evaluate(() => !!document.pointerLockElement)
+  assert.equal(run.pointerLock, false, 'automated gameplay must leave the desktop cursor free')
   await page.evaluate(() => {
     const canvas = document.querySelector('canvas'),
       gl = canvas.getContext('webgl2')

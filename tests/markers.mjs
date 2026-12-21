@@ -1,5 +1,6 @@
 // Black-box player journey on the shipped file. Catalog imports supply expected
 // labels and timings, never references into the running game.
+import { isolatePointer } from './isolated-input.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -22,6 +23,7 @@ const browser = await chromium.launch(hardware
   ? { channel: 'msedge', args: ['--use-angle=d3d11', '--enable-gpu'] }
   : { args: ['--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true })
+await isolatePointer(page)
 page.setDefaultTimeout(30000)
 const errors = []
 const report = { sha256: hash(), preset: high ? 'High' : 'Balanced', chromium: browser.version(), seed: 8119, range: [], matches: [], errors }

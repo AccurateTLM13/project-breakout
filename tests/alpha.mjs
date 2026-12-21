@@ -1,3 +1,4 @@
+import { isolatePointer } from './isolated-input.mjs'
 import { checkCapture } from './alpha-capture.mjs'
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
@@ -74,6 +75,7 @@ const origin = `http://127.0.0.1:${server.address().port}`
 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+await isolatePointer(page)
 const errors = []
 page.setDefaultTimeout(20000)
 page.on('pageerror', (error) => errors.push(String(error)))

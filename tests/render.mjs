@@ -1,10 +1,12 @@
 // Developer visual harness: use the normal simulation and renderer at controlled instants.
+import { isolatePointer } from './isolated-input.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 const url = process.argv[2] || 'http://localhost:5173'
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1200, height: 720 } })
+await isolatePointer(page)
 const errors = []
 page.on('pageerror', e => errors.push(String(e)))
 page.on('console', (m) => {
