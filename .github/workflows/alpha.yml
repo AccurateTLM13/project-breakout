@@ -1,4 +1,4 @@
-name: Deploy private alpha
+name: Deploy one Cloudflare project
 
 on:
   workflow_dispatch:
@@ -6,19 +6,33 @@ on:
       target:
         description: What to deploy
         required: true
-        default: both
+        default: alpha
         type: choice
-        options: [both, site, alpha]
+        options: [alpha, site]
 
 concurrency:
   group: private-alpha-deploy
   cancel-in-progress: false
 
 jobs:
-  # Required gate: a failed delivery/performance/recovery check prevents both
-  # deploys. The deploy job below runs the applicable built-artifact tests again
+  # Required gate: a failed delivery/performance/recovery check blocks publication.
+  # The deploy job below runs the applicable built-artifact tests again
   # immediately before wrangler.
+  route:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Reject mismatched Git source and Cloudflare destination
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          case "$GITHUB_REF:$TARGET" in
+            refs/heads/staging:alpha|refs/heads/main:site) ;;
+            *) echo "::error::Use staging for alpha or main for site"; exit 1 ;;
+          esac
+
   delivery:
+    needs: route
     uses: ./.github/workflows/delivery.yml
 
   deploy:
@@ -37,38 +51,40 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Build alpha
-        if: inputs.target == 'both' || inputs.target == 'alpha'
+        if: inputs.target == 'alpha'
         run: npm run build:alpha
         env:
           VITE_BUILD_ID: ${{ github.sha }}
       - name: Check alpha build
-        if: inputs.target == 'both' || inputs.target == 'alpha'
+        if: inputs.target == 'alpha'
         run: npm run test:alpha
       - name: Build branded public game (/play)
-        if: inputs.target == 'both' || inputs.target == 'site'
+        if: inputs.target == 'site'
         run: npm run build:site-play
       - name: Check public site and game
-        if: inputs.target == 'both' || inputs.target == 'site'
+        if: inputs.target == 'site'
         run: npm run test:site
       # Wrangler v4 rejects custom config paths for Pages, so swap the site
       # config into place for its deploy, then restore the alpha config.
+      - name: Confirm the approved revision is still current
+        run: test "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
       - name: Use site config
-        if: inputs.target == 'both' || inputs.target == 'site'
+        if: inputs.target == 'site'
         run: cp wrangler.site.toml wrangler.toml
       - name: Deploy landing site
-        if: inputs.target == 'both' || inputs.target == 'site'
+        if: inputs.target == 'site'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy site --project-name breakout-site
+          command: pages deploy site --project-name breakout-site --branch main
       - name: Restore alpha config
-        if: inputs.target == 'both' || inputs.target == 'site'
+        if: always() && inputs.target == 'site'
         run: git checkout -- wrangler.toml
       - name: Deploy alpha build
-        if: inputs.target == 'both' || inputs.target == 'alpha'
+        if: inputs.target == 'alpha'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist-alpha --project-name breakout-alpha
+          command: pages deploy dist-alpha --project-name breakout-alpha --branch main

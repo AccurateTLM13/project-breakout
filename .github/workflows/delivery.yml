@@ -22,6 +22,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Enforce promotion source on pull requests
+        if: github.event_name == 'pull_request'
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: node tests/promotion.mjs
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck

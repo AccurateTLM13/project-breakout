@@ -1,9 +1,8 @@
-name: Deploy public alpha
+name: Publish public GitHub Pages mirror
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,6 +17,7 @@ jobs:
   # Required gate: budgets, recovery, pulse, mirror checks and workflow checks
   # must all pass before the mirror artifact is built or deployed.
   delivery:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/delivery.yml
 
   build:
