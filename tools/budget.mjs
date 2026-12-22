@@ -265,8 +265,8 @@ check(
 )
 check(
   'HTML shell has no inline raster art',
-  !/data:image\/(jpeg|webp|png)/i.test(shell),
-  `${(shell.match(/data:image\/(jpeg|webp|png)/gi) || []).length} inline raster matches`,
+  !/data:image\/(jpeg|webp|avif|png)/i.test(shell),
+  `${(shell.match(/data:image\/(jpeg|webp|avif|png)/gi) || []).length} inline raster matches`,
 )
 check(
   'HTML shell loads only content-hashed assets',
@@ -289,12 +289,15 @@ check(
   assetFiles.length >= 10 && assetFiles.every((f) => hashRe.test(f)),
   `${assetFiles.length} files${assetFiles.filter((f) => !hashRe.test(f)).length ? `, unhashed: ${assetFiles.filter((f) => !hashRe.test(f)).join(', ')}` : ''}`,
 )
-const artFiles = assetFiles.filter((f) => f.endsWith('.webp'))
+const plates = ['breakout.webp', 'horizon.avif', 'stand.avif', 'turf.avif', 'venues.avif']
+const artFiles = plates.map((plate) =>
+  assetFiles.find((file) => file.replace(/-[A-Za-z0-9_-]{8}\./, '.') === plate),
+)
 const fontFiles = assetFiles.filter((f) => f.endsWith('.woff2'))
 check(
   'web build emits art and font files separately',
-  artFiles.length >= 5 && fontFiles.length >= 7,
-  `${artFiles.length} webp, ${fontFiles.length} woff2 (at least 5 / 7 expected)`,
+  artFiles.every(Boolean) && fontFiles.length >= 7,
+  `${artFiles.filter(Boolean).length}/5 art plates, ${fontFiles.length} woff2 (at least 7 expected)`,
 )
 check(
   'alpha-only capture harness absent from site/play',
@@ -452,11 +455,17 @@ if (!existsSync(standalonePath)) {
     !/assets\//.test(standalone),
     `${(standalone.match(/assets\//g) || []).length} assets/ references`,
   )
+  // Match each embedded plate to the exact bytes shipped by the web build.
+  const embedded = artFiles.filter((file) => {
+    if (!file) return false
+    const bytes = readFileSync(join(playDir, 'assets', file))
+    return bytes.length > 0 && standalone.includes('data:image/' + file.split('.').pop() + ';base64,' + bytes.toString('base64'))
+  })
   check(
     'standalone build inlines the art files and fonts',
-    (standalone.match(/data:image\/webp;base64,/g) || []).length >= 5 &&
+    embedded.length === plates.length &&
       (standalone.match(/data:font\/woff2;base64,/g) || []).length >= 7,
-    `${(standalone.match(/data:image\/webp;base64,/g) || []).length} webp, ${(standalone.match(/data:font\/woff2;base64,/g) || []).length} woff2`,
+    `${embedded.length}/5 matching art plates, ${(standalone.match(/data:font\/woff2;base64,/g) || []).length} woff2`,
   )
   check(
     'standalone build has no external script/stylesheet tags',

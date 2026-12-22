@@ -18,6 +18,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
@@ -134,7 +135,7 @@ try {
         buildMeta,
         scripts,
         styles,
-        inlineRaster: /data:image\/(jpeg|webp|png)/.test(html),
+        inlineRaster: /data:image\/(jpeg|webp|avif|png)/.test(html),
         inlineImgs: [...document.querySelectorAll('img')].filter((i) => /^data:image\//.test(i.src)).length,
         threeRequests: three.length,
       }
