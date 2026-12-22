@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { KitPreview } from './arena/Marker'
-import cover from './art/breakout.jpg?inline'
-import { readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
+import { loadKitPreview, preloadArena } from './arena/lazy'
+import { cover } from 'virtual:media'
+import { parseSave, readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
 import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
 import { sound } from './sound'
@@ -17,6 +17,46 @@ import { Cup, Loadout, Setup, Team } from './ui/Screens'
 import { Play } from './ui/Play'
 
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
+// The kit preview spins up its own WebGL renderer and pulls in Three, so the
+// loadout screen loads it on demand rather than the home menu paying for it.
+function KitPreview({ gear }: { gear: Save['gear'] }) {
+  const [Comp, setComp] = useState<Awaited<ReturnType<typeof loadKitPreview>> | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    setError(null)
+    loadKitPreview().then(
+      (Loaded) => {
+        if (!cancelled) setComp(() => Loaded)
+      },
+      (reason) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason))
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
+  if (Comp) {
+    const Preview = Comp
+    return <Preview gear={gear} />
+  }
+  if (error) {
+    return (
+      <div
+        role="alert"
+        style={{ width: '100%', height: '100%', display: 'grid', placeContent: 'center', gap: 12, textAlign: 'center' }}
+      >
+        <span>Could not load the kit preview: {error}</span>
+        <button className="action" data-nav onClick={() => setAttempt((n) => n + 1)}>
+          Retry
+        </button>
+      </div>
+    )
+  }
+  return <div style={{ width: '100%', height: '100%' }} aria-label="Loading kit preview" />
+}
 const ALPHA_SEEN = 'breakout.alpha.v1'
 function seenAlpha() {
   try {
@@ -57,16 +97,34 @@ export default function App() {
   const [gate, setGate] = useState(needsDesktop)
   const playing = page === 'match'
   useEffect(() => {
+    // Setup is the last screen before a match (Quick Match, Cup, Daily):
+    // fetch the 3D engine now so Start match is ready immediately.
+    if (page === 'setup') preloadArena()
+  }, [page])
+  useEffect(() => {
     if (gate) track('device_gate', { stage: 'shown', viewport: `${innerWidth}x${innerHeight}` })
   }, [gate])
   useEffect(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(save))
+      const next = JSON.stringify(save)
+      if (localStorage.getItem(SAVE_KEY) !== next) localStorage.setItem(SAVE_KEY, next)
     } catch {
       persist(false)
     }
     sound.apply(save.settings)
   }, [save])
+  useEffect(() => {
+    // An active match owns its snapshot. Ignore stale events queued before a newer edit.
+    if (page === 'match') return
+    function sync(event: StorageEvent) {
+      if (event.key !== SAVE_KEY || !event.newValue) return
+      if (event.storageArea !== localStorage || localStorage.getItem(SAVE_KEY) !== event.newValue) return
+      const incoming = parseSave(event.newValue)
+      if (incoming) update(incoming)
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [page])
   function enter(mode: MatchSpec['mode']) {
     track('setup_view', { mode })
     if (mode === 'cup') track('cup_start', { round: Math.floor(save.results.length / 2) })
@@ -124,7 +182,7 @@ export default function App() {
         race: spec.race,
         plan: spec.plan,
       })
-    setSpec({ ...spec, squad: squad(0, save.xp, save.name), watch, seed: seed() })
+    setSpec({ ...spec, squad: squad(0, save.xp, save.name), watch, seed: spec.mode === 'daily' ? spec.seed : seed() })
     navigate('match')
   }
   return (

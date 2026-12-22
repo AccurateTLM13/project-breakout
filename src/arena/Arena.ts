@@ -4,7 +4,7 @@ import { canvasMap, disposeScene } from './model'
 import { normals, randomSource, softwareMaterials } from './surfaces'
 import { film, lightProbe, rigLighting, sunlight } from './daylight'
 import { stadium } from './stadium'
-import { marker } from './Marker'
+import { marker, triggerPose } from './Marker'
 import { feedback, reloadPose, reloadReach, shotPulse } from '../markerFeedback'
 import { Runner } from './Runner'
 import { clear } from '../sim/field'
@@ -81,6 +81,7 @@ export class Arena {
   private kitOwner = 0
   private kitMarker = -1
   private rangeTargets: { group: T.Group; head: T.Object3D }[] = []
+  private trigger: ReturnType<typeof triggerPose>
   private slide?: T.Object3D
   private support: T.Object3D
   private lastShot = -100
@@ -203,6 +204,7 @@ export class Arena {
     this.kitMarker = g.spec.gear.marker
     this.rigScene.add(this.model)
     this.slide = this.model.getObjectByName('stroke')
+    this.trigger = triggerPose(this.model)
     this.support = this.model.getObjectByName('support glove')!
     if (this.software) {
       this.fallback = softwareMaterials(this.scene)
@@ -535,6 +537,7 @@ export class Arena {
         this.model = marker(p.gear, true)
         this.rigScene.add(this.model)
         this.slide = this.model.getObjectByName('stroke')
+        this.trigger = triggerPose(this.model)
         this.support = this.model.getObjectByName('support glove')!
         this.kitOwner = id
         this.kitMarker = p.gear.marker
@@ -551,8 +554,11 @@ export class Arena {
       const fresh = replayAngle < 0 && this.actor === id && p.fired !== this.lastShot && age <= dt + DT
       this.lastShot = p.fired
       const sample = fresh && age > profile.recovery * .55 ? profile.recovery * .24 : age
-      const pulse = motion * shotPulse(profile, sample) * (1 - this.zoom * .31)
+      // Focus reduces view travel. The articulated part still completes its pose.
+      const action = motion * shotPulse(profile, sample)
+      const pulse = action * (1 - this.zoom * .31)
       const weight = profile.weight
+      this.trigger?.(action)
       if (this.slide) this.slide.position.z = stroke * .084
       // Ease the kit into shade beneath cover. Only the secondary camera's model lags a turn.
       const lit = clear(g.field, p.eye, this.sunPoint.copy(camera.position).addScaledVector(sunlight, 9)) ? 1 : .08

@@ -1,0 +1,15 @@
+# Protected performance references and their enforcement mechanism.
+# Repository owner: enable "Require review from Code Owners" and require the
+# "reference-integrity" check in branch protection/rulesets after merging.
+/.github/CODEOWNERS @AccurateTLM13
+/.github/reference-approvers.json @AccurateTLM13
+/.github/workflows/reference-integrity.yml @AccurateTLM13
+/.github/workflows/delivery.yml @AccurateTLM13
+/reports/perf/baseline.json @AccurateTLM13
+/reports/perf/reference.json @AccurateTLM13
+/tools/measure.mjs @AccurateTLM13
+/tools/budget.mjs @AccurateTLM13
+/tools/check-reference-integrity.mjs @AccurateTLM13
+/tests/budget-regressions.mjs @AccurateTLM13
+/tests/reference-integrity.mjs @AccurateTLM13
+/package.json @AccurateTLM13

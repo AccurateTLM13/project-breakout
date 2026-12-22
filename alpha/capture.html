@@ -52,7 +52,7 @@ const stopBtn  = document.getElementById("stop");
 const frame    = document.getElementById("game");
 
 window.__captureResult = { done:false, size:0, duration:0, filename:"", audio:false, reason:"" };
-function setStatus(s){ window.__captureStatus = s; statusEl.textContent = s; console.log("[capture]", s); }
+function setStatus(s){ if (s === window.__captureStatus) return; window.__captureStatus = s; statusEl.textContent = s; console.log("[capture]", s); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---- audio tap injected into the game document before its scripts run ---- */
@@ -94,19 +94,21 @@ const AUDIO_PATCH = `<script>
 
 /* ---- load game same-origin with the patch in place ---- */
 async function loadGame(){
+  if (new URL(GAME_URL, location.href).origin !== location.origin) throw new Error("Capture requires a same-origin game");
   setStatus("fetching " + GAME_URL + " …");
   const res = await fetch(GAME_URL, { cache:"no-store" });
   if (!res.ok) throw new Error("fetch " + GAME_URL + " -> HTTP " + res.status);
+  if (new URL(res.url).origin !== location.origin) throw new Error("Game redirected off origin");
   let html = await res.text();
   const base = new URL(GAME_URL, location.href).href.replace(/[^/]*$/, "");
   const inject = `<base href="${base}">` + AUDIO_PATCH;
   if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + inject);
   else html = inject + html;
-  const blob = new Blob([html], { type:"text/html" });
-  frame.src = URL.createObjectURL(blob);
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error("game iframe load timeout")), 60000);
     frame.onload = () => { clearTimeout(t); resolve(); };
+    // Embedded browsers can block blob navigation. Keep the same-origin base above.
+    frame.srcdoc = html;
   });
   setStatus("game loaded, waiting for menu…");
 }
@@ -137,19 +139,26 @@ async function waitFor(fn, what, timeoutMs){
 }
 
 async function startSpectate(){
-  // dismiss portrait / welcome gates if present, then Quick Match -> Spectate
-  for (let i = 0; i < 40; i++){
+  // Wait for a real choice on first use. Never grant consent on behalf of a tester.
+  let attempts = 0;
+  while (attempts < 40){
     const t = gtext().toLowerCase();
+    if (gdoc()?.querySelector(".alpha-briefing")) {
+      setStatus("Choose your telemetry preference in the game to continue.");
+      await sleep(500);
+      continue;
+    }
+    attempts++;
     if (t.includes("continue anyway")) { clickByText("continue anyway"); await sleep(1200); continue; }
     if (t.includes("spectate")) break;                       // already on quick-match setup
     if (t.includes("quick match")) { clickByText("quick match"); await sleep(1800); continue; }
     await sleep(1000);
   }
   if (!clickByText("spectate")) throw new Error("Spectate button not found. Screen text: " + gtext().slice(0,200));
-  // match is live when a big canvas exists and HUD text shows a team/score
+  // Software rendering can use a 480px canvas. The arena reports its actual phase.
   const live = await waitFor(() => {
     const c = biggestCanvas();
-    return c && c.width >= 640 && /raptors|havoc|voltage/i.test(gtext());
+    return c && c.width > 0 && c.height > 0 && c.dataset.phase === "live";
   }, "match HUD", 90000);
   if (!live){
     const t = gtext();
@@ -179,7 +188,12 @@ async function startRecording(reason){
   try {
     const cap = gwin().__capAudio;
     if (cap && cap.contexts.length){
-      for (const ctx of cap.contexts) { try { await ctx.resume(); } catch(e){} }
+      // Autoplay policy can leave resume() pending indefinitely without a gesture.
+      setStatus("Waiting for game audio…");
+      await Promise.race([
+        Promise.allSettled(cap.contexts.map(ctx => ctx.resume())),
+        sleep(1200)
+      ]);
       audioState = cap.contexts.map(c => c.state).join(",");
       audio = !!(cap.stream && cap.stream.getAudioTracks().length && cap.contexts.some(c => c.state === "running"));
     } else if (cap) audioState = cap.state;
@@ -188,7 +202,8 @@ async function startRecording(reason){
   const stream = canvas.captureStream(60);
   if (audio) for (const tr of gwin().__capAudio.stream.getAudioTracks()) stream.addTrack(tr);
 
-  const mimes = ["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  const codecs = audio ? ["vp9,opus", "vp8,opus"] : ["vp9", "vp8"];
+  const mimes = [...codecs.map(codec => "video/webm;codecs=" + codec), "video/webm"];
   const mime = mimes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   chunks = [];
   recorder = new MediaRecorder(stream, { mimeType: mime || undefined,
@@ -249,6 +264,7 @@ stopBtn.onclick = () => stopRecording("manual");
   try {
     await loadGame();
     if (AUTO){
+      recBtn.disabled = true;
       if (MODE !== "spectate") setStatus("mode=" + MODE + " not supported yet, using spectate");
       await startSpectate();
       await startRecording("auto");
@@ -256,6 +272,7 @@ stopBtn.onclick = () => stopRecording("manual");
       setStatus("ready — press Record, or open with ?record=1&mode=spectate&seconds=240");
     }
   } catch(e){
+    recBtn.disabled = false;
     setStatus("ERROR: " + e.message);
     window.__captureResult = { done:false, size:0, duration:0, filename:"", audio:false, reason:"error:" + e.message };
   }

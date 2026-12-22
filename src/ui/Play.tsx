@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCcw } from 'lucide-react'
-import { Arena } from '../arena/Arena'
+import type { Arena } from '../arena/Arena'
+import { VANGUARD } from '../sim/content'
+import { loadArena, loadReplay } from '../arena/lazy'
+import { pulse } from '../pulse'
 import { recordRendererFailure, rendererFailure } from '../arena/glprobe'
 import { alphaEnabled, copyDiagnostics, track, trackError, trackPerf } from '../alpha/telemetry'
 import { FeedbackPanel } from '../alpha/FeedbackPanel'
@@ -26,8 +29,78 @@ import {
   type ResultSnap,
 } from './Hud'
 import { PointTape } from '../sim/replay'
-import { Replay } from './Replay'
 import './play.css'
+
+// Replay drags in Three for its camera maths and is only used after a point, so
+// it loads on demand instead of sitting in the menu's startup budget. Keep the
+// retry local so a transient replay-chunk failure never replaces the match UI.
+function ReplayView({
+  tape,
+  arena,
+  settings,
+  close,
+  point,
+}: {
+  tape: PointTape
+  arena: Arena
+  settings: Save['settings']
+  close: () => void
+  point: number
+}) {
+  const [state, setState] = useState<{
+    Comp: Awaited<ReturnType<typeof loadReplay>> | null
+    error: string | null
+    attempt: number
+  }>({ Comp: null, error: null, attempt: 0 })
+  useEffect(() => {
+    let cancelled = false
+    setState((current) => ({ ...current, error: null }))
+    loadReplay().then(
+      (Comp) => {
+        if (!cancelled) setState((current) => ({ ...current, Comp, error: null }))
+      },
+      (error) => {
+        if (!cancelled) {
+          setState((current) => ({
+            ...current,
+            error: error instanceof Error ? error.message : String(error),
+          }))
+        }
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [state.attempt])
+  if (state.Comp) {
+    const Replay = state.Comp
+    return <Replay tape={tape} arena={arena} settings={settings} close={close} point={point} />
+  }
+  if (state.error) {
+    return (
+      <div className="loading" role="alert" style={{ flexDirection: 'column', padding: 24, textAlign: 'center' }}>
+        <span>Could not load the replay: {state.error}</span>
+        <button
+          className="action"
+          data-nav
+          autoFocus
+          onClick={() => setState((current) => ({ ...current, error: null, attempt: current.attempt + 1 }))}
+        >
+          Retry
+        </button>
+        <button className="text-button" data-nav onClick={close}>
+          Back
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="loading">
+      <RefreshCcw />
+      Loading replay
+    </div>
+  )
+}
 
 type Layer = '' | 'pause' | 'quit' | 'settings' | 'guide' | 'point' | 'final' | 'error' | 'replay' | 'feedback'
 interface Props {
@@ -42,6 +115,8 @@ export function Play({ save, update, spec, exit }: Props) {
     input = useRef<Input | undefined>(undefined)
   const suppressLost = useRef(false)
   const [diagCopied, setDiagCopied] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [game] = useState(() => new Match({ ...spec }))
   const [tape] = useState(() => (game.practice || game.range ? null : new PointTape(spec)))
   const [layer, setLayer] = useState<Layer>(''),
@@ -56,24 +131,7 @@ export function Play({ save, update, spec, exit }: Props) {
   if (!fastRef.current) fastRef.current = createFastHud()
   const saved = useRef(save)
   saved.current = save
-  const tracked = useRef(false)
-  useEffect(() => {
-    if (tracked.current) return
-    tracked.current = true
-    track('match_start', {
-      mode: spec.mode,
-      field: FIELD[spec.field],
-      away: TEAM[spec.away],
-      variant: spec.variant ? VARIANTS[spec.variant].name : 'standard',
-      difficulty: spec.skill,
-      race: spec.race,
-      seed: spec.seed,
-      daily: spec.daily ?? '',
-      watch: spec.watch,
-      practice: game.practice,
-      range: game.range,
-    })
-  }, [game, spec])
+  const matchStarted = useRef(false)
   function show(m: Layer) {
     if (m === 'replay') track('replay_open', { point: game.number, camera: view.current })
     layerRef.current = m
@@ -355,8 +413,10 @@ export function Play({ save, update, spec, exit }: Props) {
   useEffect(() => {
     const surface = canvas.current!,
       controller = new Input(surface)
+    surface.dataset.seed = String(game.spec.seed)
     input.current = controller
-    let frame = 0,
+    let cancelled = false,
+      frame = 0,
       prev = 0,
       accumulator = 0,
       total = 0,
@@ -399,12 +459,10 @@ export function Play({ save, update, spec, exit }: Props) {
     document.addEventListener('pointerlockchange', lock)
     surface.addEventListener('webglcontextlost', stop)
     surface.addEventListener('webglcontextrestored', restored)
-    sound.mode(false)
-    if (!spec.watch) controller.capture()
     const tick = (now: number) => {
       if (!arena.current) {
         try {
-          arena.current = new Arena(surface, game, saved.current.settings)
+          arena.current = new ArenaClass!(surface, game, saved.current.settings)
         } catch (error) {
           recordRendererFailure('arena-construction', error)
           trackError(error, 'play.arena-create')
@@ -495,6 +553,21 @@ export function Play({ save, update, spec, exit }: Props) {
         game.step(controller.sample(s, DT))
         tape?.record(game)
         accumulator -= DT
+        const competitive = !spec.watch && !game.practice && !game.range
+        if (!matchStarted.current && competitive && game.phase === 'live') {
+          matchStarted.current = true
+          pulse('match_start')
+          track('match_start', {
+            mode: spec.mode,
+            field: FIELD[spec.field],
+            away: TEAM[spec.away],
+            variant: spec.variant ? VARIANTS[spec.variant].name : 'standard',
+            difficulty: spec.skill,
+            race: spec.race,
+            seed: spec.seed,
+            daily: spec.daily ?? '',
+          })
+        }
         if (fresh && !currentActor.alive && document.pointerLockElement) document.exitPointerLock()
         const beat = Math.ceil(game.countdown)
         if (!game.range && beat !== soundAt) {
@@ -522,7 +595,8 @@ export function Play({ save, update, spec, exit }: Props) {
           setResult(buildResult())
           show(game.phase)
           if (game.phase === 'final' && !game.practice && !spec.watch) {
-            if (!game.range) {
+            if (!game.range && matchStarted.current) {
+              pulse('match_end')
               track('match_end', {
                 mode: spec.mode,
                 result: outcome.winner === 0 ? 'win' : 'loss',
@@ -584,8 +658,26 @@ export function Play({ save, update, spec, exit }: Props) {
         surface.dataset.triangles = String(world.triangles)
       }
     }
-    frame = requestAnimationFrame(tick)
+    // Load the 3D engine on demand (modular web build): the match screen shows
+    // "Entering …" until the chunk resolves. A transient failure keeps Retry in
+    // place; a confirmed deploy mismatch reloads once into the new HTML shell.
+    let ArenaClass: typeof Arena | null = null
+    setLoadError(null)
+    loadArena(game.range || game.spec.gear.marker === VANGUARD)
+      .then((Ctor) => {
+        if (cancelled) return
+        ArenaClass = Ctor
+        sound.mode(false)
+        if (!spec.watch) controller.capture()
+        frame = requestAnimationFrame(tick)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        trackError(error, 'play.arena-load')
+        setLoadError(error instanceof Error ? error.message : String(error))
+      })
     return () => {
+      cancelled = true
       cancelAnimationFrame(frame)
       window.removeEventListener('blur', pause)
       document.removeEventListener('pointerlockchange', lock)
@@ -597,7 +689,7 @@ export function Play({ save, update, spec, exit }: Props) {
       arena.current = undefined
       sound.mode(true)
     }
-  }, [game, spec, update])
+  }, [game, spec, update, attempt])
   const leave = () => {
     if (game.range)
       track('range_end', { hits: game.rangeHits, shots: game.stats[0].shots })
@@ -621,9 +713,33 @@ export function Play({ save, update, spec, exit }: Props) {
     <div className="match-root">
       <canvas ref={canvas} aria-label="First person speedball arena" />
       {!snap && (
-        <div className="loading">
-          <RefreshCcw />
-          Entering {FIELD[spec.field]}
+        <div
+          className="loading"
+          role={loadError ? 'alert' : undefined}
+          style={
+            loadError
+              ? { flexDirection: 'column', padding: 24, textAlign: 'center' }
+              : undefined
+          }
+        >
+          {loadError ? (
+            <>
+              <span>Could not load the field: {loadError}</span>
+              <button
+                className="action"
+                data-nav
+                autoFocus
+                onClick={() => setAttempt((n) => n + 1)}
+              >
+                Retry
+              </button>
+            </>
+          ) : (
+            <>
+              <RefreshCcw />
+              Entering {FIELD[spec.field]}
+            </>
+          )}
         </div>
       )}
       {!layer && snap && (
@@ -639,7 +755,13 @@ export function Play({ save, update, spec, exit }: Props) {
         />
       )}
       {layer === 'replay' && tape && arena.current ? (
-        <Replay tape={tape} arena={arena.current} settings={save.settings} close={back} point={game.number} />
+        <ReplayView
+          tape={tape}
+          arena={arena.current}
+          settings={save.settings}
+          close={back}
+          point={game.number}
+        />
       ) : layer === 'point' || layer === 'final' ? (
         result && <Result snap={result} leave={exit} next={next} plan={plan} setPlan={setPlan}
           replay={tape ? () => show('replay') : undefined} />

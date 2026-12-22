@@ -1,5 +1,6 @@
 // Black-box player journey on the shipped file. Catalog imports supply expected
 // labels and timings, never references into the running game.
+import { isolatePointer } from './isolated-input.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -12,12 +13,17 @@ import { feedback } from '../src/markerFeedback.ts'
 const file = 'dist/index.html'
 const hash = () => createHash('sha256').update(readFileSync(file)).digest('hex')
 const high = process.argv.includes('--gpu')
-const output = high ? 'out/marker-play-high' : 'out/marker-play'
+const balancedGPU = process.argv.includes('--gpu-balanced')
+assert.ok(!(high && balancedGPU), 'Choose one accelerated preset')
+const hardware = high || balancedGPU
+const output = high ? 'out/marker-play-high' : balancedGPU ? 'out/marker-play-balanced' : 'out/marker-play'
+const filename = high ? 'high' : balancedGPU ? 'balanced' : 'playtest'
 mkdirSync(output, { recursive: true })
-const browser = await chromium.launch(high
+const browser = await chromium.launch(hardware
   ? { channel: 'msedge', args: ['--use-angle=d3d11', '--enable-gpu'] }
   : { args: ['--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true })
+await isolatePointer(page)
 page.setDefaultTimeout(30000)
 const errors = []
 const report = { sha256: hash(), preset: high ? 'High' : 'Balanced', chromium: browser.version(), seed: 8119, range: [], matches: [], errors }
@@ -47,7 +53,7 @@ async function inspect() {
     assert.equal(data.phase, 'live')
     assert.ok(data.calls > 0 && data.triangles > 0)
   }
-  if (high) {
+  if (hardware) {
     assert.ok(data.renderer)
     assert.doesNotMatch(data.renderer, /swiftshader|software|llvmpipe|basic render|warp/i)
   }
@@ -202,9 +208,9 @@ try {
     const result = await page.locator('.result-body').innerText()
     const peak = await page.evaluate(() => window.peak)
     assert.ok(peak.frames > 0 && peak.calls > 0 && peak.triangles > 0)
-    // The 125 / 120k limit is the offline Balanced tournament budget. High
-    // submits nearby catalog kits and dynamic shadows in additional passes.
-    if (!high) assert.ok(peak.calls <= 125 && peak.triangles <= 120000, name + ' ' + JSON.stringify(peak))
+    // The original tournament gate runs under SwiftShader. Its Balanced
+    // preference is capped to Performance. Collect both GPU presets separately.
+    if (!hardware) assert.ok(peak.calls <= 125 && peak.triangles <= 120000, name + ' ' + JSON.stringify(peak))
     await capture(i + '-result')
     await click('Main menu')
     await wait('.front')
@@ -223,7 +229,7 @@ try {
   assert.equal(hash(), report.sha256)
   assert.deepEqual(errors, [])
   mkdirSync('reports/markers', { recursive: true })
-  writeFileSync(high ? 'reports/markers/high.json' : 'reports/markers/playtest.json', JSON.stringify(report, null, 2) + '\n')
+  writeFileSync('reports/markers/' + filename + '.json', JSON.stringify(report, null, 2) + '\n')
   console.log('Offline marker pass', report.sha256)
 } catch (error) {
   console.error(errors, (await page.locator('body').innerText()).slice(-800))

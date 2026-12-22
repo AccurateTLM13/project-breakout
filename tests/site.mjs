@@ -17,20 +17,24 @@ const types = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
 }
 const applications = []
+const pulses = []
 mkdirSync('reports/site', { recursive: true })
 const server = createServer(async (req, res) => {
-  if (req.method === 'POST' && req.url === '/api/apply') {
+  if (req.method === 'POST' && (req.url === '/api/pulse' || req.url === '/api/apply')) {
     let raw = ''
     req.on('data', (chunk) => (raw += chunk))
     req.on('end', () => {
-      applications.push(JSON.parse(raw))
-      res.writeHead(201, { 'content-type': 'application/json' })
-      res.end('{"ok":true}')
+      if (req.url === '/api/apply') applications.push(JSON.parse(raw))
+      if (req.url === '/api/pulse') pulses.push(JSON.parse(raw))
+      res.writeHead(req.url === '/api/apply' ? 201 : 202, { 'content-type': 'application/json' })
+      res.end(req.url === '/api/pulse' ? '{"ok":true,"stored":true}' : '{"ok":true}')
     })
     return
   }
@@ -113,14 +117,52 @@ try {
   } else {
     await page.goto(origin + '/play/')
     assert.match(await page.title(), /Project Breakout/)
-    await page.waitForTimeout(600)
-    const boot = await page.evaluate(() => {
+    await page.waitForSelector('.front', { timeout: 20000 })
+    const boot = await page.evaluate(async () => {
       const canon = document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? ''
       const icon = document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? ''
-      return { canon, icon }
+      const scripts = [...document.querySelectorAll('script[src]')].map((s) => s.getAttribute('src') ?? '')
+      const styles = [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href') ?? '')
+      const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') ?? ''
+      const buildMeta = document.querySelector('meta[name="pb-build"]')?.getAttribute('content') ?? ''
+      const html = await (await fetch(location.href)).text()
+      // Reaching the menu must not have fetched the 3D engine chunk.
+      const three = performance.getEntriesByType('resource').filter((r) => /three\.module/.test(r.name))
+      return {
+        canon,
+        icon,
+        robots,
+        buildMeta,
+        scripts,
+        styles,
+        inlineRaster: /data:image\/(jpeg|webp|avif|png)/.test(html),
+        inlineImgs: [...document.querySelectorAll('img')].filter((i) => /^data:image\//.test(i.src)).length,
+        threeRequests: three.length,
+      }
     })
     assert.equal(boot.canon, 'https://playprojectbreakout.com/play')
     assert.equal(boot.icon, '/mark.svg')
+    assert.equal(boot.robots, '', 'public /play shell must remain indexable')
+    assert.match(boot.buildMeta, /^[a-f0-9]{12}$/, 'public /play shell needs pb-build metadata')
+    assert.ok(boot.scripts.length >= 1 && boot.scripts.every((s) => /^\.?\/?assets\/index-[^/]+\.js$/.test(s)), `play scripts: ${boot.scripts}`)
+    assert.ok(boot.styles.every((s) => /^\.?\/?assets\/index-[^/]+\.css$/.test(s)), `play styles: ${boot.styles}`)
+    assert.equal(boot.inlineRaster, false, 'web build must not inline raster art in HTML')
+    assert.equal(boot.inlineImgs, 0, 'menu images must load from hashed asset files')
+    assert.equal(boot.threeRequests, 0, 'menu visit downloaded the match-only Three chunk')
+    assert.ok(!existsSync(join(root, 'play/_headers')), 'site/play must not ship a nested _headers')
+    await page.waitForFunction(() => localStorage.getItem('breakout.seen.v1') === '1')
+    await page.waitForTimeout(250)
+    const visit = pulses.find((p) => p.kind === 'visit')
+    assert.ok(visit, 'menu visit must send one aggregate pulse beacon')
+    assert.deepEqual(Object.keys(visit).sort(), ['kind', 'returning'])
+    assert.equal(visit.returning, false, 'first visit on a clean profile is not returning')
+    assert.equal(await page.evaluate(() => localStorage.getItem('breakout.seen.v1')), '1')
+  }
+
+  // A real 404 page must ship: without site/404.html, Cloudflare Pages
+  // soft-404s unknown paths with 200 + homepage HTML.
+  if (!existsSync(join(root, '404.html'))) {
+    failures.push('site/404.html missing — unknown paths would soft-404 as the homepage')
   }
 
   await page.goto(origin + '/privacy.html')

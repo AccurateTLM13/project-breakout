@@ -5,8 +5,10 @@ import { Builder, disposeScene, share } from './model'
 import { equipment } from './surfaces'
 import { film, lightProbe, rigLighting } from './daylight'
 import { recordRendererFailure } from './glprobe'
-import { COBALT, COLORS, type Gear } from '../sim/content'
+import { vanguard } from './markerAssets'
+import { COBALT, VANGUARD, WNG, COLORS, type Gear } from '../sim/content'
 import { hopperScale } from './markerStudio'
+import { wngSpeed5 } from './WngSpeed5'
 import { cobalt } from './Cobalt'
 
 const dark = '#252c31',
@@ -19,6 +21,8 @@ const markerCache = new Map<string, T.Group>()
 function buildMarker(gear: Gear) {
   const size = hopperScale(gear.hopper)
   if (gear.marker === COBALT) return cobalt(size)
+  if (gear.marker === VANGUARD) return vanguard().importedMarker(gear)
+  if (gear.marker === WNG) return wngSpeed5(gear.color, size)
   return competitionMarker(gear, size)
 }
 
@@ -111,6 +115,17 @@ export function marker(gear: Gear, withGloves: boolean) {
   const model = template.clone()
   if (withGloves) addGloves(model, COLORS[gear.color])
   return model
+}
+
+// Bind once per clone. Only rigs with a named morph need per-frame updates.
+export function triggerPose(model: T.Group) {
+  for (const child of model.children) {
+    if (!(child instanceof T.Mesh)) continue
+    const i = child.morphTargetDictionary?.trigger
+    const weights = child.morphTargetInfluences
+    if (i !== undefined && weights)
+      return (pulse: number) => { weights[i] = Math.max(0, pulse) }
+  }
 }
 
 export function KitPreview({ gear }: { gear: Gear }) {

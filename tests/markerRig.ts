@@ -1,14 +1,16 @@
+import { prepareVanguard } from '../src/arena/markerAssets'
 import * as T from 'three'
 import { Arena } from '../src/arena/Arena'
 import { Runner } from '../src/arena/Runner'
 import { feedback } from '../src/markerFeedback'
 import { defaultSettings } from '../src/sim/career'
-import { DT, exhibition, MARKERS } from '../src/sim/content'
+import { DT, exhibition, MANTIS, MARKERS } from '../src/sim/content'
 import { Match } from '../src/sim/match'
 
 // Measure rendered poses at specific simulation ticks. Wall-clock screenshots
 // alone cannot guarantee a frame lands inside a short pulse on a slow device.
-export function sampleMarkers() {
+export async function sampleMarkers() {
+  await prepareVanguard()
   const game = new Match({ ...exhibition(8119), mode: 'range' })
   const canvas = document.createElement('canvas')
   canvas.style.cssText = 'position:absolute;left:-1000px;width:480px;height:270px'
@@ -38,10 +40,20 @@ export function sampleMarkers() {
       check(Math.abs(travel - response.travel) < 1e-6, 'wrong shot displacement')
       check(Math.abs(actor.arms.position.z - arm - travel) < 1e-6, 'avatar impulse disagrees')
       check(actor.equipment.kit?.name === name && actor.equipment.kit.visible, 'near kit mismatch')
+      const blade = (kit: T.Object3D) => {
+        const body = kit.getObjectByName('Anodized silver') as T.Mesh
+        const slot = body.morphTargetDictionary?.trigger
+        if (slot === undefined) throw Error('Missing trigger morph')
+        const attr = body.geometry.morphAttributes.position?.[slot]
+        check(!!attr && attr.array.some(v => Math.abs(v) > .0001), 'empty trigger morph')
+        return body.morphTargetInfluences![slot]
+      }
+      if (i === MANTIS) check(blade(arena.model) === 1 && blade(actor.equipment.kit!) === 1, 'trigger pull')
       settings.motion = false
       draw()
       check(Math.abs(arena.model.position.z - rest) < 1e-6, 'motion-off displacement')
       check(Math.abs(arena.cam.rotation.x - player.pitch) < 1e-6, 'motion-off camera kick')
+      if (i === MANTIS) check(blade(arena.model) === 0 && blade(actor.equipment.kit!) === 1, 'shared trigger pose')
       settings.motion = true
       if (pump) {
         game.step({ pump: true })
@@ -61,6 +73,10 @@ export function sampleMarkers() {
       for (let j = 0; player.reload && j <= Math.ceil(player.loader.seconds / DT); j++) game.step()
       check(!player.reload, 'reload stalled')
       draw(1)
+      if (i === MANTIS) {
+        actor.update(player, false, game.seconds, 1, true)
+        check(blade(arena.model) === 0 && blade(actor.equipment.kit!) === 0, 'trigger return')
+      }
       check(reach() === 0, 'support glove failed to return')
       for (const hand of [-1, 1]) {
         game.step({ swap: true, focus: true })
@@ -69,6 +85,11 @@ export function sampleMarkers() {
           arena.model.getObjectByName('livery')!.scale.x === hand, 'mirroring')
         ray.setFromCamera(new T.Vector2(), arena.view)
         check(!ray.intersectObject(arena.model, true).length, 'focused kit obscures center')
+      }
+      if (i === MANTIS) {
+        game.step({ fire: true, focus: true })
+        draw()
+        check(blade(arena.model) === 1, 'incomplete focused trigger pull')
       }
       actor.update(player, false, game.seconds, 1, false)
       check(!actor.equipment.kit?.visible && !!actor.equipment.proxy?.visible, 'distant kit mismatch')

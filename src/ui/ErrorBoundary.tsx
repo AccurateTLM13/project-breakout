@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { copyDiagnostics, trackError } from '../alpha/telemetry'
+import { alphaEnabled, copyDiagnostics, trackError } from '../alpha/telemetry'
 
 interface State {
   error: Error | null
@@ -23,6 +23,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   render() {
     if (!this.state.error) return this.props.children
+    const alpha = alphaEnabled()
     return (
       <div className="error-screen" role="alert">
         <section className="stack">
@@ -31,8 +32,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
             <h2>The build hit an error</h2>
           </div>
           <p className="copy">
-            Your progress is saved locally. Reload to continue, or copy the diagnostics and post them
-            in the alpha Discord so we can reproduce it.
+            {alpha
+              ? 'Your progress is saved locally. Reload to continue, or copy the diagnostics and post them in the alpha Discord so we can reproduce it.'
+              : 'Your progress is saved locally. Reload to continue; if this keeps happening, check your connection and try again.'}
           </p>
           <pre className="error-detail">{this.state.error.message}</pre>
           <div className="setting-buttons flex items-center gap-4">
@@ -43,7 +45,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
               {this.state.copied ? 'Diagnostics copied' : 'Copy diagnostics'}
             </button>
           </div>
-          <p className="copy hint">If reloading fails, report it with the build ID from the footer.</p>
+          <p className="copy hint">
+            {alpha
+              ? 'If reloading fails, report it with the build ID from the footer.'
+              : 'If reloading fails, include the build ID from the footer when reporting the problem.'}
+          </p>
         </section>
       </div>
     )

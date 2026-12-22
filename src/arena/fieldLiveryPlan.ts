@@ -44,6 +44,7 @@ const LABEL: Record<Kind, string> = {
   tower: 'TOWER',
   dorito: 'DORITO',
   beam: 'RAIL',
+  tube: 'CULVERT',
 }
 
 /** Mirrors the shell batching rule in stadium.ts; the print and vinyl must agree. */
@@ -142,6 +143,10 @@ export function plateFor(b: Bunker): PlatePlacement {
     height = Math.min(.3, b.h * .16)
     width = Math.min(height * 4, 1.28)
     height = width / 4
+  } else if (b.kind === 'tube') {
+    const radius = Math.min(b.w, b.d)
+    centerY = b.h - radius
+    width = Math.min(1.6, maxWidth, radius * 3)
   } else if (b.kind === 'beam') {
     // Long rails read from the side; keep the name large enough to survive.
     height = Math.min(0.42, b.h * 0.44, maxWidth / 4)

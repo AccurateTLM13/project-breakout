@@ -35,6 +35,7 @@ test('saved slots retain their timing, agility and spread across the catalog', (
   const baseline = [
     [6, .006, 1], [6, .009, 1.07], [8, .003, .98], [4, .008, 1], [6, .0045, .95],
     [5, .0055, .93], [25, .0036, 1.06], [38, .0017, .99], [6, .006, 1],
+    [5, .004, 1], [6, .004, 1.04],
   ]
   assert.deepEqual(MARKERS.slice(0, baseline.length).map(m => [m.interval, m.scatter, m.agility]), baseline)
   for (const [i, { interval, pump }] of MARKERS.entries()) {

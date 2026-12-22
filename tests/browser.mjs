@@ -1,13 +1,20 @@
+import { isolatePointer } from './isolated-input.mjs'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { preview } from 'vite'
+import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 
-// Exercise the shipped entry page offline; never import or mutate in-game objects.
+// Exercise a single offline file or a modular build served over loopback.
 const file = process.argv[2] || 'dist/index.html'
+const web = statSync(file).isDirectory()
+const screens = web ? 'out/screens-web' : 'reports/screens'
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const size = { width: 1280, height: 720 }
-const page = await browser.newPage({ viewport: size, offline: true })
+const page = await browser.newPage({ viewport: size, offline: !web })
+await isolatePointer(page)
+let server
+let origin
 const failures = []
 const run = { chromium: browser.version(), viewport: size, errors: failures, results: [], file }
 page.setDefaultTimeout(20000)
@@ -16,14 +23,14 @@ page.on('console', (m) => {
   if (m.type() === 'error') failures.push(m.text().slice(0, 400))
 })
 page.on('request', (r) => {
-  if (r.url().startsWith('http')) failures.push('online request: ' + r.url())
+  if (r.url().startsWith('http') && new URL(r.url()).origin !== origin) failures.push('unexpected request: ' + r.url())
 })
-mkdirSync('reports/screens', { recursive: true })
+mkdirSync(screens, { recursive: true })
 const click = (label) => page.getByRole('button', { name: label, exact: true }).first().click()
 const key = (k) => page.keyboard.press(k)
 const screenshot = async (name, delay = 220) => {
   await page.waitForTimeout(delay)
-  await page.screenshot({ path: `reports/screens/${name}.jpg`, quality: 90 })
+  await page.screenshot({ path: `${screens}/${name}.jpg`, quality: 90 })
 }
 const wait = (selector) => page.waitForSelector(selector)
 const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('breakout.circuit.v1')))
@@ -34,7 +41,14 @@ try {
     crypto.getRandomValues = (arr) =>
       arr instanceof Uint32Array && arr.length === 1 ? arr.fill(8119) : random(arr)
   })
-  await page.goto(pathToFileURL(file).href)
+  if (web) {
+    server = await preview({
+      configFile: false, build: { outDir: file }, preview: { host: '127.0.0.1', port: 0 },
+    })
+    origin = new URL(server.resolvedUrls.local[0]).origin
+    await page.route(origin + '/api/pulse', route => route.fulfill({ json: { ok: true, stored: false } }))
+  }
+  await page.goto(origin ?? pathToFileURL(file).href)
   await wait('.front')
   if (await page.getByRole('button', { name: 'Look around', exact: true }).count()) {
     await screenshot('welcome', 300)
@@ -86,6 +100,7 @@ try {
   await click('Resume')
   await wait('canvas[data-phase=live]')
   run.pointerLock = await page.evaluate(() => !!document.pointerLockElement)
+  assert.equal(run.pointerLock, false, 'automated gameplay must leave the desktop cursor free')
   await page.evaluate(() => {
     const canvas = document.querySelector('canvas'),
       gl = canvas.getContext('webgl2')
@@ -174,12 +189,13 @@ try {
   assert.match(await page.locator('.interior').innerText(), /QUALIFIER 2/i)
   run.resultsAfterRestart = (await save()).results
   assert.deepEqual(failures, [])
-  writeFileSync('reports/browser.json', JSON.stringify(run, null, 2) + '\n')
-  console.log('Offline interactive tournament pass', run.performance)
+  writeFileSync(web ? 'out/browser-web.json' : 'reports/browser.json', JSON.stringify(run, null, 2) + '\n')
+  console.log(web ? 'Web tournament pass' : 'Offline interactive tournament pass', run.performance)
 } catch (e) {
   console.error(failures, (await page.locator('body').innerText()).slice(0, 580))
   await screenshot('failure')
   throw e
 } finally {
   await browser.close()
+  await server?.close()
 }

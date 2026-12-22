@@ -200,6 +200,9 @@ export class Input {
     )
   }
   capture() {
+    // Headless Chromium can still confine the Windows desktop cursor.
+    // Automated browsers use the existing unlocked motion and button handlers.
+    if (navigator.webdriver) return
     try {
       this.host.requestPointerLock?.()?.catch(() => {})
     } catch {

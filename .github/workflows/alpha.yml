@@ -15,7 +15,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Required gate: a failed delivery/performance/recovery check prevents both
+  # deploys. The deploy job below runs the applicable built-artifact tests again
+  # immediately before wrangler.
+  delivery:
+    uses: ./.github/workflows/delivery.yml
+
   deploy:
+    needs: delivery
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,6 +33,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
       - run: npm test
       - name: Build alpha
@@ -33,9 +41,15 @@ jobs:
         run: npm run build:alpha
         env:
           VITE_BUILD_ID: ${{ github.sha }}
+      - name: Check alpha build
+        if: inputs.target == 'both' || inputs.target == 'alpha'
+        run: npm run test:alpha
       - name: Build branded public game (/play)
         if: inputs.target == 'both' || inputs.target == 'site'
         run: npm run build:site-play
+      - name: Check public site and game
+        if: inputs.target == 'both' || inputs.target == 'site'
+        run: npm run test:site
       # Wrangler v4 rejects custom config paths for Pages, so swap the site
       # config into place for its deploy, then restore the alpha config.
       - name: Use site config

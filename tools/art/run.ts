@@ -84,6 +84,7 @@ if (pending.length || checkMarkers || checkBunkers) {
   const server = await createServer({
     configFile: false, publicDir: false, logLevel: 'error', cacheDir: '.cache/art-vite',
     server: { host: '127.0.0.1', port: 5193 },
+    resolve: { alias: { 'virtual:media': join(process.cwd(), 'src/art/media.web.ts') } },
     optimizeDeps: { entries: ['tools/art/render.ts'] },
   })
   let browser

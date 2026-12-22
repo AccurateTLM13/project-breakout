@@ -2,7 +2,7 @@ import { clamp } from './content'
 
 export type Pos = { x: number; z: number }
 export type Point = Pos & { y: number }
-export type Kind = 'can' | 'brick' | 'dorito' | 'beam' | 'tower'
+export type Kind = 'can' | 'brick' | 'dorito' | 'beam' | 'tower' | 'tube'
 export interface Bunker extends Pos {
   w: number
   d: number
@@ -11,6 +11,19 @@ export interface Bunker extends Pos {
   name: string
   /** Stable identity from the authored name; unaffected by mirroring or lane flip. */
   key: string
+}
+/** Collision profile per kind; the single source of truth for sim math. */
+export type Collider = 'cylinder' | 'box' | 'prism'
+export const COLLIDER: Record<Kind, Collider> = {
+  can: 'cylinder',
+  dorito: 'prism',
+  brick: 'box',
+  beam: 'box',
+  tower: 'box',
+  // A lying culvert: box collision is deliberate for now. It matches stacked
+  // pipes and the authored h exactly; swap in a cylinder profile if the
+  // rounded shoulders ever matter to gameplay.
+  tube: 'box',
 }
 export const X = 18,
   Z = 23,
@@ -32,6 +45,36 @@ export const dist = (a: Pos, b: Pos) => Math.sqrt(dist2(a, b))
 // Same route slots on every field. Only the near half and center line are authored.
 type Placement = [Kind, string, number, number, number, number, number]
 const courses: Record<number, { home: Placement[]; center: Placement[] }> = {
+  1: { // Spillway – corrugated pipe walls around a split center gate.
+    home: [
+      ['tube', 'Home', 0.4, 18.8, 3.4, .48, .96],
+      ['can', 'Left can', -7.2, 16.6, .55, .55, 2],
+      ['can', 'Right can', 7.6, 17, .55, .55, 1.75],
+      ['tube', 'Snake corner', -14.6, 18.6, 1.8, .5, 2],
+      ['tube', 'D corner', 14.8, 18.2, 1.8, .5, 2],
+      ['tube', 'Snake insert', -11, 13.4, .48, 2.6, .96],
+      ['tube', 'D1', 10.6, 12.4, 2, .48, .96],
+      ['tube', 'Left post', -4, 11.8, .8, .8, 1.6],
+      ['tube', 'Snake 1', -15.4, 9.4, .45, 2.2, .9],
+      ['tube', 'D2', 14.9, 8.4, 1.6, .48, .96],
+      ['tube', 'Center wedge', 0.8, 8, 1.5, .55, 2.2],
+      ['tube', 'Right post', 5, 7, .45, 1.8, .9],
+      ['tube', 'Snake 2', -12.6, 4.2, 2.2, .48, .96],
+      ['tube', 'D3', 9.8, 3.6, 1.9, .48, .96],
+      ['tube', 'West wall', -16.4, 4, .45, 3.6, .9],
+      ['tube', 'East wall', 16.4, 3.2, .45, 2.8, .9],
+      ['tube', 'Snake gate', -9.6, 7, 1.2, .48, 1.92],
+      ['can', 'Tire stack', 6.4, 2.4, .7, .7, 1.3],
+      ['brick', 'Forty', 2.6, 3, 1.6, .6, 1.2],
+    ],
+    center: [
+      ['can', 'Snake 50', -15.2, 0, .6, .6, 1.6],
+      ['can', 'D50', 15.2, 0, .6, .6, 1.6],
+      ['tube', 'Gate West', -6, 0, 3, .5, 1],
+      ['tube', 'Gate East', 6, 0, 3, .5, 1],
+      ['tube', 'Center stack', 0, 0, .9, .6, 2.4],
+    ],
+  },
   3: { // Switchyard – staggered tracks leading to a pair of central towers.
     home: [
       ['brick', 'Home', 0, 17.6, 2.3, .64, 1.04],
@@ -129,30 +172,29 @@ export function makeLayout(id: number, flip = false) {
   function add(kind: Kind, name: string, x: number, z: number, w: number, d: number, h: number) {
     a.push({ kind, name, key: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), x, z, w, d, h })
   }
-  const c = id === 1,
-    p = id === 2
+  const p = id === 2
   const course = courses[id]
   if (course) {
     for (const placement of course.home) add(...placement)
   } else {
     // w and d are half-extents. Preserve slot identity for the playbook across layouts.
-    add('brick', 'Home', c ? 2 : p ? -1.75 : -0.8, 15.6, 1.52, 0.68, p ? 1.8 : 1.26)
-    add('can', 'Left can', c ? -7 : -5, 17.2, 0.8, 0.8, 2.15)
+    add('brick', 'Home', p ? -1.75 : -0.8, 15.6, 1.52, 0.68, p ? 1.8 : 1.26)
+    add('can', 'Left can', -5, 17.2, 0.8, 0.8, 2.15)
     add('can', 'Right can', p ? 6.4 : 5.3, 17.8, 0.78, 0.78, 2.15)
     add('tower', 'Snake corner', -14.3, 18.1, 1, 0.81, 2.1)
     add('tower', 'D corner', 14.3, 18.1, 1, 0.81, 2.1)
-    add(p ? 'can' : 'brick', 'Snake insert', -10.5, c ? 13.6 : 12.5, 1, 0.78, 1.48)
+    add(p ? 'can' : 'brick', 'Snake insert', -10.5, 12.5, 1, 0.78, 1.48)
     add('dorito', 'D1', 10.3, p ? 14 : 12, 1.42, 0.8, 2.05)
-    add(c ? 'tower' : 'can', 'Left post', c ? -2.6 : -4, 9.5, 0.86, 0.86, 2.1)
+    add('can', 'Left post', -4, 9.5, 0.86, 0.86, 2.1)
     add('can', 'Snake 1', -15.4, p ? 12 : 9.2, 0.8, 0.8, 1.51)
-    add('dorito', 'D2', 15, c ? 8 : 9.7, 1.65, 0.82, 2.23)
-    add(p ? 'brick' : 'tower', 'Center wedge', p ? -0.8 : 1.55, c ? 6 : 8.9, 0.98, 0.82, 1.88)
-    add(c ? 'can' : 'brick', 'Right post', c ? 6.5 : 7, p ? 6 : 7.6, 1, 0.87, 1.35)
+    add('dorito', 'D2', 15, 9.7, 1.65, 0.82, 2.23)
+    add(p ? 'brick' : 'tower', 'Center wedge', p ? -0.8 : 1.55, 8.9, 0.98, 0.82, 1.88)
+    add('brick', 'Right post', 7, p ? 6 : 7.6, 1, 0.87, 1.35)
     add('brick', 'Snake 2', -13.1, 4.4, 1.35, 0.63, 1.26)
     add('dorito', 'D3', p ? 13.9 : 11.8, 3.7, 1.48, 0.85, 2.1)
     add('beam', 'Snake rail', -15.45, 4.61, 0.58, 2.68, 0.96)
-    add(c ? 'dorito' : 'can', 'Snake post', -8.3, p ? 7.9 : 5.3, c ? 1.5 : 0.78, 0.78, 1.96)
-    if (id !== 0) add('brick', 'Forty', c ? -4.3 : 3.6, 3.35, 1.4, 0.66, 1.22)
+    add('can', 'Snake post', -8.3, p ? 7.9 : 5.3, 0.78, 0.78, 1.96)
+    if (id !== 0) add('brick', 'Forty', 3.6, 3.35, 1.4, 0.66, 1.22)
   }
   const count = a.length
   for (let i = 0; i < count; i++) a.push({ ...a[i], z: -a[i].z, key: `${a[i].key}-away` })
@@ -161,9 +203,9 @@ export function makeLayout(id: number, flip = false) {
   } else {
     add('can', 'Snake 50', -15.45, 0, 0.83, 0.83, 1.49)
     add('dorito', 'D50', 15.35, 0, 1.45, 0.84, 2.02)
-    add(p ? 'can' : 'tower', 'Fifty', c ? -1.2 : 0.1, 0, p ? 0.9 : 1.65, 0.94, 2.7)
+    add(p ? 'can' : 'tower', 'Fifty', 0.1, 0, p ? 0.9 : 1.65, 0.94, 2.7)
     add('brick', 'Left 50', p ? -6.1 : -5.3, 0, 1.12, 0.71, 1.31)
-    add(p ? 'tower' : 'brick', 'Right 50', c ? 5.8 : 5.3, 0, 1.1, 0.7, p ? 2.36 : 1.27)
+    add(p ? 'tower' : 'brick', 'Right 50', 5.3, 0, 1.1, 0.7, p ? 2.36 : 1.27)
   }
   if (flip)
     for (const b of a) {
@@ -190,7 +232,8 @@ export function clip(b: Bunker, origin: Point, dx: number, dy: number, dz: numbe
     high = Math.min(1, Math.max(base, top))
     if (low > high) return Infinity
   } else if (y > b.h + pad || y < -pad) return Infinity
-  if (b.kind === 'can') {
+  const collider = COLLIDER[b.kind]
+  if (collider === 'cylinder') {
     const a = (dx * dx) / (w * w) + (dz * dz) / (d * d)
     const halfB = (x * dx) / (w * w) + (z * dz) / (d * d)
     const c = (x * x) / (w * w) + (z * z) / (d * d) - 1
@@ -210,7 +253,7 @@ export function clip(b: Bunker, origin: Point, dx: number, dy: number, dz: numbe
     low = Math.max(low, Math.min(x1, x2), Math.min(z1, z2))
     high = Math.min(high, Math.max(x1, x2), Math.max(z1, z2))
     if (low > high) return Infinity
-    if (b.kind === 'dorito') {
+    if (collider === 'prism') {
       for (let s = -1; s < 2; s += 2) {
         const slope = (s * b.h) / b.w,
           rate = dy + slope * dx
@@ -236,7 +279,7 @@ export function resolve(p: Pos, bunkers: Bunker[]) {
     const x = p.x - b.x,
       z = p.z - b.z
     if (Math.abs(x) >= b.w + BODY || Math.abs(z) >= b.d + BODY) continue
-    if (b.kind === 'can') {
+    if (COLLIDER[b.kind] === 'cylinder') {
       const len = Math.sqrt((x / (b.w + BODY)) ** 2 + (z / (b.d + BODY)) ** 2)
       if (len > 0 && len < 1) {
         p.x = b.x + x / len

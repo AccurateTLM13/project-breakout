@@ -1,0 +1,431 @@
+{
+  "label": "reference",
+  "root": "site",
+  "url": "/play/",
+  "chromium": "160.0.8195.19",
+  "measuredAt": "2026-12-19T06:01:05.611Z",
+  "phases": {
+    "cold": {
+      "phase": "cold",
+      "menuReadyMs": 2055,
+      "requestCount": 11,
+      "wireBytes": 495526,
+      "rawBytes": 770033,
+      "revalidations304": 0,
+      "byType": {
+        "html": 3065,
+        "js": 107822,
+        "css": 11450,
+        "api": 11,
+        "webp": 235590,
+        "woff2": 137588
+      },
+      "paths": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "wireBytes": 3065
+        },
+        {
+          "path": "/play/assets/index-D_3aPTel.js",
+          "status": 200,
+          "wireBytes": 107822
+        },
+        {
+          "path": "/play/assets/index-aEtOpymM.css",
+          "status": 200,
+          "wireBytes": 11450
+        },
+        {
+          "path": "/api/pulse",
+          "status": 202,
+          "wireBytes": 11
+        },
+        {
+          "path": "/play/assets/breakout-BBqQfEV2.webp",
+          "status": 200,
+          "wireBytes": 235590
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-800-italic-Cnej2eWp.woff2",
+          "status": 200,
+          "wireBytes": 23780
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2",
+          "status": 200,
+          "wireBytes": 22444
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2",
+          "status": 200,
+          "wireBytes": 23796
+        },
+        {
+          "path": "/play/assets/barlow-latin-700-normal-A9pxMQ4z.woff2",
+          "status": 200,
+          "wireBytes": 22788
+        },
+        {
+          "path": "/play/assets/barlow-latin-600-normal-DILqtrty.woff2",
+          "status": 200,
+          "wireBytes": 22772
+        },
+        {
+          "path": "/play/assets/barlow-latin-500-normal-BPAOfeC8.woff2",
+          "status": 200,
+          "wireBytes": 22008
+        }
+      ],
+      "requests": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 3065,
+          "rawBytes": 11470,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "type": "html"
+        },
+        {
+          "path": "/play/assets/index-D_3aPTel.js",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 107822,
+          "rawBytes": 340111,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "js"
+        },
+        {
+          "path": "/play/assets/index-aEtOpymM.css",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 11450,
+          "rawBytes": 45263,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "css"
+        },
+        {
+          "path": "/api/pulse",
+          "status": 202,
+          "encoding": "identity",
+          "wireBytes": 11,
+          "rawBytes": 11,
+          "cacheControl": "",
+          "type": "api"
+        },
+        {
+          "path": "/play/assets/breakout-BBqQfEV2.webp",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 235590,
+          "rawBytes": 235590,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "webp"
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-800-italic-Cnej2eWp.woff2",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 23780,
+          "rawBytes": 23780,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "woff2"
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 22444,
+          "rawBytes": 22444,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "woff2"
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 23796,
+          "rawBytes": 23796,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "woff2"
+        },
+        {
+          "path": "/play/assets/barlow-latin-700-normal-A9pxMQ4z.woff2",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 22788,
+          "rawBytes": 22788,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "woff2"
+        },
+        {
+          "path": "/play/assets/barlow-latin-600-normal-DILqtrty.woff2",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 22772,
+          "rawBytes": 22772,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "woff2"
+        },
+        {
+          "path": "/play/assets/barlow-latin-500-normal-BPAOfeC8.woff2",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 22008,
+          "rawBytes": 22008,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "woff2"
+        }
+      ]
+    },
+    "warm": {
+      "phase": "warm",
+      "menuReadyMs": 117,
+      "requestCount": 2,
+      "wireBytes": 3076,
+      "rawBytes": 11481,
+      "revalidations304": 0,
+      "byType": {
+        "html": 3065,
+        "api": 11
+      },
+      "paths": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "wireBytes": 3065
+        },
+        {
+          "path": "/api/pulse",
+          "status": 202,
+          "wireBytes": 11
+        }
+      ],
+      "requests": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 3065,
+          "rawBytes": 11470,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "type": "html"
+        },
+        {
+          "path": "/api/pulse",
+          "status": 202,
+          "encoding": "identity",
+          "wireBytes": 11,
+          "rawBytes": 11,
+          "cacheControl": "",
+          "type": "api"
+        }
+      ]
+    },
+    "matchCold": {
+      "phase": "matchCold",
+      "matchReadyMs": 4570,
+      "requestCount": 8,
+      "wireBytes": 1909666,
+      "rawBytes": 2381421,
+      "revalidations304": 0,
+      "byType": {
+        "js": 166784,
+        "webp": 1720574,
+        "woff2": 22308
+      },
+      "paths": [
+        {
+          "path": "/play/assets/Arena-Du9pueLo.js",
+          "status": 200,
+          "wireBytes": 19111
+        },
+        {
+          "path": "/play/assets/three.module-Domz4ine.js",
+          "status": 200,
+          "wireBytes": 126434
+        },
+        {
+          "path": "/play/assets/Marker-CqibI8Hi.js",
+          "status": 200,
+          "wireBytes": 21239
+        },
+        {
+          "path": "/play/assets/horizon-C4uINvgw.webp",
+          "status": 200,
+          "wireBytes": 148548
+        },
+        {
+          "path": "/play/assets/venues-zS85xf0R.webp",
+          "status": 200,
+          "wireBytes": 340946
+        },
+        {
+          "path": "/play/assets/turf-i_mqTD23.webp",
+          "status": 200,
+          "wireBytes": 674258
+        },
+        {
+          "path": "/play/assets/stand-BrVMvA-0.webp",
+          "status": 200,
+          "wireBytes": 556822
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-600-normal-DepVgxBB.woff2",
+          "status": 200,
+          "wireBytes": 22308
+        }
+      ],
+      "requests": [
+        {
+          "path": "/play/assets/Arena-Du9pueLo.js",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 19111,
+          "rawBytes": 47792,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "js"
+        },
+        {
+          "path": "/play/assets/three.module-Domz4ine.js",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 126434,
+          "rawBytes": 539458,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "js"
+        },
+        {
+          "path": "/play/assets/Marker-CqibI8Hi.js",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 21239,
+          "rawBytes": 51289,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "js"
+        },
+        {
+          "path": "/play/assets/horizon-C4uINvgw.webp",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 148548,
+          "rawBytes": 148548,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "webp"
+        },
+        {
+          "path": "/play/assets/venues-zS85xf0R.webp",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 340946,
+          "rawBytes": 340946,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "webp"
+        },
+        {
+          "path": "/play/assets/turf-i_mqTD23.webp",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 674258,
+          "rawBytes": 674258,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "webp"
+        },
+        {
+          "path": "/play/assets/stand-BrVMvA-0.webp",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 556822,
+          "rawBytes": 556822,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "webp"
+        },
+        {
+          "path": "/play/assets/barlow-condensed-latin-600-normal-DepVgxBB.woff2",
+          "status": 200,
+          "encoding": "identity",
+          "wireBytes": 22308,
+          "rawBytes": 22308,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "type": "woff2"
+        }
+      ]
+    },
+    "warmMatch": {
+      "phase": "warmMatch",
+      "matchReadyMs": 3668,
+      "requestCount": 2,
+      "wireBytes": 3076,
+      "rawBytes": 11481,
+      "revalidations304": 0,
+      "byType": {
+        "html": 3065,
+        "api": 11
+      },
+      "paths": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "wireBytes": 3065
+        },
+        {
+          "path": "/api/pulse",
+          "status": 202,
+          "wireBytes": 11
+        }
+      ],
+      "requests": [
+        {
+          "path": "/play/",
+          "status": 200,
+          "encoding": "br",
+          "wireBytes": 3065,
+          "rawBytes": 11470,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "type": "html"
+        },
+        {
+          "path": "/api/pulse",
+          "status": 202,
+          "encoding": "identity",
+          "wireBytes": 11,
+          "rawBytes": 11,
+          "cacheControl": "",
+          "type": "api"
+        }
+      ]
+    }
+  },
+  "totals": {
+    "coldToMatch": {
+      "wireBytes": 2405192,
+      "rawBytes": 3151454,
+      "requestCount": 19
+    },
+    "warmMatch": {
+      "wireBytes": 3076,
+      "rawBytes": 11481,
+      "requestCount": 2
+    }
+  },
+  "heap": {
+    "cdp": {
+      "usedSize": 34433280,
+      "totalSize": 45006848,
+      "embedderHeapUsedSize": 17889464,
+      "backingStorageSize": 79379508
+    },
+    "performance": {
+      "usedJSHeapSize": 114087376,
+      "totalJSHeapSize": 124648500,
+      "jsHeapSizeLimit": 4395630592
+    }
+  },
+  "canvas": {
+    "canvasW": 480,
+    "canvasH": 270,
+    "phase": "ready"
+  },
+  "errors": []
+}

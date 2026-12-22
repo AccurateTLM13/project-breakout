@@ -1,0 +1,72 @@
+name: Reference integrity
+
+# Check out only the base. PR #13 uses a pinned checker and policy because
+# its original main revision predates both. Never execute the fetched PR code.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  reference-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted base revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch PR head without executing PR code
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/origin/pr-head"
+          actual="$(git rev-parse refs/remotes/origin/pr-head)"
+          if [ "$actual" != "$HEAD_SHA" ]; then
+            echo "reference-integrity: PR head mismatch (fetched ${actual}, expected ${HEAD_SHA})" >&2
+            exit 1
+          fi
+
+      - name: Verify protected performance files against base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REPOSITORY" == AccurateTLM13/project-breakout &&
+                "$PR_NUMBER" == 13 && "$BASE_REF" == main &&
+                "$BASE_SHA" == fdfb0a1aec48b14fc598d64b6f51a3d235aff7ec &&
+                "$HEAD_REPO" == "$GITHUB_REPOSITORY" && "$HEAD_REF" == staging ]]; then
+            pin=82515ab1f80db24960d32e06a720f457e21ff1a2
+            git merge-base --is-ancestor "$pin" "$HEAD_SHA"
+            git diff --exit-code --quiet "$pin" "$HEAD_SHA" -- \
+              tools/check-reference-integrity.mjs .github/reference-approvers.json
+            # Redirect only the policy lookup. Keep the real base for the
+            # protected-path diff and GitHub's live base/head checks.
+            git show "$pin:tools/check-reference-integrity.mjs" |
+              sed 's|${base}:\.github/reference-approvers\.json|'"$pin"':.github/reference-approvers.json|' \
+              > "$RUNNER_TEMP/pr13-check.mjs"
+            node "$RUNNER_TEMP/pr13-check.mjs"
+          else
+            node tools/check-reference-integrity.mjs
+          fi

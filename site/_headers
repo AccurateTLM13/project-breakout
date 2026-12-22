@@ -5,23 +5,68 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
 
+# Cloudflare Pages matches these patterns against the REQUEST path only.
+# `/` does NOT inherit an `/index.html` rule, and `/play/` does NOT inherit
+# `/play/index.html`. Keep both forms so directory URLs and direct file URLs
+# get the same policy.
+
+# HTML shell: Pages sends no ETag/Last-Modified on HTML, so revalidation would
+# be a full refetch anyway. max-age=0 guarantees a deploy is picked up on the
+# next navigation; the shell is tiny (<32 KiB raw) while hashed assets below
+# carry the long-lived cache.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
 /index.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/play/
+  Cache-Control: public, max-age=0, must-revalidate
 
 /play/index.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
 
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+/play/version.json
+  Cache-Control: public, max-age=0, must-revalidate
 
-/og.jpg
-  Cache-Control: public, max-age=86400
+/404.html
+  Cache-Control: public, max-age=0, must-revalidate
 
 /privacy.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
 
 /terms.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
 
 /tester-agreement.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Content-hashed game build output. Only files under /play/assets/* receive
+# immutable caching; every filename there carries a content hash.
+/play/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Hand-named landing artwork and fonts are mutable. They get a short explicit
+# cache with revalidation, never immutable. Edit them in place normally and a
+# returning browser picks up the change within five minutes.
+/assets/*
   Cache-Control: public, max-age=300, must-revalidate
+
+/styles.css
+  Cache-Control: public, max-age=300, must-revalidate
+
+/app.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/mark.svg
+  Cache-Control: public, max-age=300, must-revalidate
+
+/robots.txt
+  Cache-Control: public, max-age=300, must-revalidate
+
+/sitemap.xml
+  Cache-Control: public, max-age=300, must-revalidate
+
+# Mutable social preview image. Explicit one-day cache, never immutable.
+/og.jpg
+  Cache-Control: public, max-age=86400

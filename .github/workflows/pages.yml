@@ -15,7 +15,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Required gate: budgets, recovery, pulse, mirror checks and workflow checks
+  # must all pass before the mirror artifact is built or deployed.
+  delivery:
+    uses: ./.github/workflows/delivery.yml
+
   build:
+    needs: delivery
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,11 +32,15 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # Public mirror is the modular web build (small HTML shell + hashed assets).
+      # .env.mirror disables the pulse beacon: GitHub Pages has no Functions API.
+      - run: npm run build:mirror
+      - run: node tests/mirror.mjs dist-web
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: dist-web
 
   deploy:
     needs: build

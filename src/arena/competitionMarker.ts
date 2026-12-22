@@ -1,9 +1,11 @@
 ﻿import * as T from 'three'
-import { COBALT, COLORS, MARKERS, type Gear } from '../sim/content'
-import { Builder } from './model'
+import { vanguard } from './markerAssets'
+import { COBALT, VANGUARD, COLORS, MARKERS, type Gear } from '../sim/content'
+import { Builder, share } from './model'
 import { cord, grid, loft, plate, turned, type Profile } from './sculpt'
 import { batch, hopperScale, rigSpace, markerFinishes, stud, tank } from './markerStudio'
 import { graphics, ink, reservoirWidth, type Identity } from './markerLivery'
+import { brushedSilver, mantisBody, triggerBlade } from './Mantis'
 import { designs, type Design } from './markerDesigns'
 
 const half = Math.PI / 2, sides = [-1, 1]
@@ -12,7 +14,8 @@ const black = '#10141d', rubber = '#252935', steel = '#8b9bac', silver = '#cdd5d
 function shell(b: Builder, d: Design, accent: string) {
   const { id, metal, tip, shell: shape } = d
   const arc = id === 'arc', classic = id === 'classic', slim = id === 'whisper'
-  const polished = id === 'flux' || id === 'meridian'
+  const rose = id === 'angel'
+  const polished = id === 'flux' || id === 'meridian' || rose
   const rear = shape[0][0], front = shape[shape.length - 1][0]
   const y = classic ? 5 : 0
   // Sample additional rings along the authored profile to cut shallow channels
@@ -25,7 +28,7 @@ function shell(b: Builder, d: Design, accent: string) {
       stations.push(a.map((v, k) => v + (b[k] - v) * j / steps) as Profile)
   }
   stations.push(shape[shape.length-1])
-  const power = slim || arc ? .89 : classic ? .95 : .55
+  const power = slim || arc || id === 'wng' ? .89 : classic ? .95 : .55
   const curve = (t: number) => Math.sign(t) * Math.abs(t) ** power
   const shell = grid(stations.length + 1, 32, (u, v) => {
     const i = Math.round(u * (stations.length+1))
@@ -66,7 +69,19 @@ function shell(b: Builder, d: Design, accent: string) {
     plate(b, black, 8, .85, d.relief, 11.8*s)
     plate(b, polished ? graphite : accent, 1.4, .56, d.relief, 16.1*s)
   }
-  if (classic) {
+  if (rose) {
+    // Rose finish with an inset dark wing and fan of polished feather lines.
+    plate(b, silver, 14, .9, [[6,13],[25,20],[114,20],[117,13]])
+    plate(b, graphite, 12, .65, [[15,19],[27,23],[100,23],[110,19]])
+    for (const side of sides) {
+      for (let i = 0; i < 3; i++) {
+        const x = 9 + i * 13
+        plate(b, i === 2 ? accent : '#f3bb94', 1.6, .5,
+          [[x,-10],[x+8,-11],[x+22,-22],[x+15,-21]], side*16)
+      }
+      cord(b, '#ffe3c1', 1, [[77,-22,side*16],[96,-23,side*16],[145,-11,side*16],[193,-7,side*16]])
+    }
+  } else if (classic) {
     b.add(turned([[-25,0],[-25,9],[-22,12],[2,12],[3,13],[219,13],[222,12],[247,12],[247,0]], 28),
       graphite, 0, y, 0, 0, 0, -half)
     plate(b, metal, 21, 1.4, [[-13,-17],[-13,2],[237,2],[244,-17]])
@@ -98,7 +113,7 @@ function shell(b: Builder, d: Design, accent: string) {
   const start = front - 9, collar = start + (tip-start)*.39
   b.add(turned([[start,0],[start,12],[start+14,12],[start+17,11],[collar-9,10],[collar-8,9],
     [collar+9,9],[collar+12,9.7],[tip-18,8.8],[tip-15,9.5],[tip-2,9.5],
-    [tip,8.8],[tip,7],[tip-11,7],[tip-11,0]], 24), polished ? graphite : black, 0, y, 0, 0, 0, -half)
+    [tip,8.8],[tip,7],[tip-11,7],[tip-11,0]], 24), rose ? metal : polished ? graphite : black, 0, y, 0, 0, 0, -half)
   b.add(turned([[start+4,11],[start+9,12.5],[collar-19,10.5],[collar-16,10.5],[collar-12,9.6]], 24),
     metal, 0, y, 0, 0, 0, -half)
   for (const x of [collar-6, collar+3, tip-15])
@@ -147,7 +162,7 @@ function frame(b: Builder, soft: Builder, d: Design, accent: string, pump: boole
     soft.add(turned([[bottom+10,12],[bottom+13,14],[-86,13],[-63,15],[-60,13]], 20), rubber, x, 0, 0)
     for (let j = 0; j < 6; j++)
       soft.tube(j === 0 ? accent : black, x, -64-j*6, 0, 15.3-j*.25, 2.6, 0, 0, 15.2-j*.25, 22)
-    if (id === 'classic' || id === 'x9') {
+    if (id === 'classic' || id === 'x9' || id === 'angel' || id === 'wng') {
       cord(b, black, 3.4, [[95,-169,0],[139,-168,4],[159,-161,6],[171,-141,4],[182,-124,0]])
       b.tube(steel, 180, -124, 0, 4.9, 14, 0, half)
     }
@@ -167,7 +182,7 @@ function stroke(b: Builder, slide: Builder, compact: boolean, accent: string) {
   slide.tube(accent, end-6, -32, 0, 24.4, 3, 0, half, 24.4, 24)
 }
 
-function loaderProfile(n: number): Profile[] {
+export function loaderProfile(n: number): Profile[] {
   return [
     [0,42,76,1],[2,35,84,17],[6,32,91,26],[14,29,100,34],[26,25,109,40],
     [45,20,118,45],[66,14,123,49],[85,7,125,52],[104,1,124,53],[123,0,123,53],
@@ -177,13 +192,12 @@ function loaderProfile(n: number): Profile[] {
 }
 
 // The flat rear pad, gasket and inset lights are the surfaces nearest the camera.
-function loader(b: Builder, d: Design, accent: string) {
-  const n = d.loader.nose
+export function buildLoader(b: Builder, n: number, accent: string, id: Identity) {
   const profile = loaderProfile(n)
   const seam = (x: number) => 51 - Math.sin(x/79)*14 + Math.max(0,x-154)*.34 + n*Math.max(0,x-145)/80
   const g = loft(profile, .8, 32), pos = g.attributes.position
   const colors = [], tone = new T.Color()
-  const upper = new T.Color(d.id === 'flux' ? '#515e72' : '#303649'), base = new T.Color('#131721')
+  const upper = new T.Color(id === 'angel' ? '#523e46' : id === 'mantis' ? '#254140' : id === 'flux' ? '#515e72' : '#303649'), base = new T.Color('#131721')
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), h = y-seam(x)
     tone.copy(base).lerp(upper, T.MathUtils.smoothstep(h, -4, 9))
@@ -242,30 +256,52 @@ function sculpt(d: Design, accent: string, pump: boolean) {
   const metal = new Builder(), soft = new Builder(), gloss = new Builder()
   const group = new T.Group()
   const { anodized, rubber, smoke } = markerFinishes()
-  shell(metal, d, accent)
-  frame(metal, soft, d, accent, pump)
+  const mantis = d.id === 'mantis'
+  if (mantis) mantisBody(metal, soft, d, accent)
+  else {
+    shell(metal, d, accent)
+    frame(metal, soft, d, accent, pump)
+  }
   const lengthScale = tankLength(d.id)
   const wrap = new Builder()
   tank(metal, wrap, accent, steel)
   soft.parts.push(wrap.geometry().translate(18, 0, 0).scale(lengthScale, 1, 1).translate(-18, 0, 0))
   const { mount, rise } = d.loader
-  metal.add(turned([[5,0],[5,13],[17,14],[19,16],[27,16],[29,13],
-    [rise-8,13],[rise-7,15],[rise+6,15],[rise+8,13],[rise+8,0]], 24), black, mount,0,0)
-    .tube(accent,mount,24,0,16.4,4,0,0,16.4,24)
-    .tube(steel,mount,rise-5,0,15.4,2,0,0,15.4,24)
-    .box(d.metal,mount-14,25,0,12,14,20,2)
-  stud(metal, mount-15,25,10,3)
+  if (!mantis) {
+    metal.add(turned([[5,0],[5,13],[17,14],[19,16],[27,16],[29,13],
+      [rise-8,13],[rise-7,15],[rise+6,15],[rise+8,13],[rise+8,0]], 24), black, mount,0,0)
+      .tube(accent,mount,24,0,16.4,4,0,0,16.4,24)
+      .tube(steel,mount,rise-5,0,15.4,2,0,0,15.4,24)
+      .box(d.metal,mount-14,25,0,12,14,20,2)
+    stud(metal, mount-15,25,10,3)
+  }
   if (pump) {
     const slide = new Builder()
     stroke(metal, slide, d.id === 'relay', accent)
     batch(group, 'stroke', slide.geometry(), rubber)
   }
-  // Split the transition into a raised saddle and a stepped polished edge.
-  plate(metal, d.metal, 22, 1.4, [[mount-35,5],[mount-22,9,mount-15,18],
-    [mount+15,18],[mount+21,10,mount+29,7],[mount+23,2],[mount-31,2]])
-  metal.tube(d.metal,mount,19,0,16.3,4,0,0,16.3,26)
-  const profile = loader(gloss, d, accent)
-  batch(group, 'Anodized ' + d.id, metal.geometry(), anodized)
+  if (!mantis) {
+    // Split the transition into a raised saddle and a stepped polished edge.
+    plate(metal, d.metal, 22, 1.4, [[mount-35,5],[mount-22,9,mount-15,18],
+      [mount+15,18],[mount+21,10,mount+29,7],[mount+23,2],[mount-31,2]])
+    metal.tube(d.metal,mount,19,0,16.3,4,0,0,16.3,26)
+  }
+  const profile = buildLoader(gloss, d.loader.nose, accent, d.id)
+  if (mantis) {
+    const start = metal.parts.reduce((n, g) => n + g.attributes.position.count, 0)
+    triggerBlade(metal)
+    const geometry = rigSpace(metal.geometry())
+    // Relative travel in the baked view model. Only the last part moves.
+    const p = geometry.attributes.position
+    const delta = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
+    for (let i = start; i < p.count; i++) delta.setZ(i, Math.max(0, -36 * .0016 - p.getY(i)) * .14)
+    delta.name = 'trigger'
+    geometry.morphAttributes.position = [delta]
+    geometry.morphTargetsRelative = true
+    const silverMesh = new T.Mesh(share(geometry), brushedSilver())
+    silverMesh.name = 'Anodized silver'
+    group.add(silverMesh)
+  } else batch(group, 'Anodized ' + d.id, metal.geometry(), anodized)
   batch(group, 'Rubber and neoprene', soft.geometry(), rubber)
   batch(group, 'Smoke', gloss.geometry(), smoke)
   return { group, profile }
@@ -288,7 +324,7 @@ export function competitionMarker(gear: Gear, size: number) {
   const top = model.getObjectByName('Smoke')!
   top.scale.set(size, height * size, length * size)
   top.position.set(0, rise * .0016, (119 - mount) * .0016)
-  const decals = graphics(template.profile, size, mount, rise, length, height, tankLength(design.id))
+  const decals = graphics(template.profile, size, mount, rise, length, height, tankLength(design.id), design.id)
   batch(model, 'livery', decals, ink(design.id, name, accent))
   return model
 }
@@ -302,6 +338,7 @@ const vintage = {
   loader: { mount: 154, rise: 50, length: .96, height: 1, nose: 1 },
 }
 export function distantMarker(gear: Gear) {
+  if (gear.marker === VANGUARD) return vanguard().importedDistant(gear)
   const { name, pump } = MARKERS[gear.marker]
   const d = gear.marker === COBALT ? vintage : designs[name]
   const accent = gear.marker === COBALT ? vintage.metal : COLORS[gear.color]
@@ -323,7 +360,9 @@ export function distantMarker(gear: Gear) {
     .box(black, 78,-92,0,48,135,28,0,0,0,-.17)
     .box(graphite, 38,-168,0,122,27,26)
     .add(turned([[-190,0],[-170,47],[-145,56],[-38,56],[-10,45],[0,15],[0,0]], 8)
-      .scale(1,lengthScale,1), black, -18,-169,0,0,0,-half)
+      .scale(d.id === 'wng' ? .679 : 1, d.id === 'wng' ? .8 : lengthScale, d.id === 'wng' ? .679 : 1), black,
+      d.id === 'wng' ? 30 : -18,
+      d.id === 'wng' ? -232 : -169, 0,0,0,-half)
   if (tall) b.tube(graphite, 105,5,0,14,273,0,half,14,6)
   if (pump) b.box(graphite, 281,-29,0, d.id === 'relay' ? 87 : 112,48,44)
   else b.box(rubber, 193,-84,0,26,113,26)

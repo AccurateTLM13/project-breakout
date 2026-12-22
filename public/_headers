@@ -6,5 +6,20 @@
   Cross-Origin-Opener-Policy: same-origin
   X-Robots-Tag: noindex, nofollow
 
+# Copied into every Vite build root (alpha and GitHub Pages mirror).
+# Cloudflare Pages honors this file on the alpha project. GitHub Pages does NOT
+# support `_headers`: it ignores these security headers, X-Robots-Tag and
+# Cache-Control rules. Mirror/alpha indexing is therefore enforced by the
+# injected <meta name="robots" content="noindex, nofollow"> in the HTML shell.
+# `/assets/*` below only applies to Vite build output, which is content-hashed.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
 /index.html
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/version.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

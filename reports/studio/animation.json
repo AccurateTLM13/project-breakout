@@ -48,6 +48,22 @@
     {
       "name": "Cobalt ’05",
       "travel": 0.031
+    },
+    {
+      "name": "Angel",
+      "travel": 0.031
+    },
+    {
+      "name": "Mantis S1",
+      "travel": 0.028
+    },
+    {
+      "name": "Vanguard S1",
+      "travel": 0.026
+    },
+    {
+      "name": "WNG Speed5",
+      "travel": 0.03
     }
   ]
 }
