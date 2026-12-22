@@ -1,5 +1,7 @@
 # Project Breakout
 
+**Contributors and agents** — Read [AGENTS.md](AGENTS.md) and [DEPLOYMENT.md](DEPLOYMENT.md) first. Start from `origin/dev`. Promote through staging (private alpha) to main (public).
+
 **Public alpha:** [play in a desktop browser](https://accuratetlm13.github.io/project-breakout/) — no account, no install, progress saves locally. This is an original sports game with AI competition, not network multiplayer or an official league product.
 
 ![Main menu](reports/screens/home.jpg)
