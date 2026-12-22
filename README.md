@@ -118,14 +118,14 @@ npm ci
 npm run verify
 npm run test:delivery
 npm run test:browser
-node tests/browser.mjs dist-web
+npm run test:browser:web
 npm run test:controller
 npm run test:pump
 npm run test:cobalt
 node tests/imported-marker.mjs
-node tests/tabs.mjs
-node tests/import.mjs
-node tests/dailyseed.mjs
+npm run test:tabs
+npm run test:import
+npm run test:dailyseed
 ```
 
 `verify` runs the typechecks (src + tests), both unit suites, the 108-match league and both builds. `test:delivery` rebuilds the standalone + `/play/` builds, measures cold/repeat/incremental/cumulative/warm-match wire bytes, enforces absolute ceilings, build-to-build regression budgets (with adversarial tamper tests and trusted-base reference-integrity checks) and cache/hash/standalone invariants, and runs actual successive-build entry/Arena/Replay recovery (including partial-initialization full-reload recovery), deploy-transition, rollback, save-integrity, site, pulse-storage-semantics, mirror and workflow-gate checks (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#delivery-builds-and-caching)). The browser/controller harnesses need Playwright Chromium (`npx playwright install chromium --only-shell`) and assert draw-call/triangle budgets.
