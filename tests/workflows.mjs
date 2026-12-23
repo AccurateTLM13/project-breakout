@@ -18,6 +18,19 @@ for (const cmd of ['npm run typecheck', 'npm run test:functions', 'npm run test:
   assert.ok(delivery.includes(cmd), `delivery.yml missing required command: ${cmd}`)
 }
 
+assert.ok(delivery.includes('run: node tests/promotion.mjs'))
+assert.match(pages, /branches: \[main\]/)
+assert.ok(!pages.includes('workflow_dispatch:'))
+assert.ok(alpha.includes('options: [alpha, site]') && !alpha.includes("'both'"))
+assert.ok(alpha.includes('refs/heads/staging:alpha|refs/heads/main:site) ;;'))
+assert.match(alpha, /delivery:\s+needs: route/)
+assert.ok(alpha.includes('git ls-remote --exit-code origin'))
+for (const [target, dir, project] of [['alpha', 'dist-alpha', 'breakout-alpha'], ['site', 'site', 'breakout-site']]) {
+  const step = alpha.split('      - name: ').find(s => s.includes('command: pages deploy ' + dir + ' '))
+  assert.ok(step?.includes("if: inputs.target == '" + target + "'"))
+  assert.ok(step.includes('--project-name ' + project + ' --branch main'))
+}
+
 // 2. Pages deploy: delivery -> build (+ mirror test) -> deploy.
 assert.match(pages, /uses:\s*\.\/\.github\/workflows\/delivery\.yml/, 'pages.yml must call the delivery workflow')
 assert.match(pages, /needs:\s*delivery\b/, 'pages build must depend on delivery')
@@ -106,6 +119,10 @@ for (const path of [
   '.github/reference-approvers.json',
   '.github/workflows/reference-integrity.yml',
   '.github/workflows/delivery.yml',
+  '.github/workflows/alpha.yml',
+  '.github/workflows/pages.yml',
+  'tests/promotion.mjs',
+  'tests/workflows.mjs',
   '.github/CODEOWNERS',
   'package.json',
 ]) {

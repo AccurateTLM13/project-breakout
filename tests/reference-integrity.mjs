@@ -197,6 +197,10 @@ try {
     ['package script modification', () => write('package.json', '{"name":"fixture","scripts":{"test:delivery":"true // bypass"}}\n'), /package\.json/],
     ['budget checker modification', () => write('tools/budget.mjs', '// weakened\n'), /tools\/budget\.mjs/],
     ['measurement modification', () => write('tools/measure.mjs', '// undercount\n'), /tools\/measure\.mjs/],
+    ['change .github/workflows/alpha.yml', () => write('.github/workflows/alpha.yml', '# modified\n'), /alpha\.yml/],
+    ['change .github/workflows/pages.yml', () => write('.github/workflows/pages.yml', '# modified\n'), /pages\.yml/],
+    ['change tests/promotion.mjs', () => write('tests/promotion.mjs', '# modified\n'), /promotion\.mjs/],
+    ['change tests/workflows.mjs', () => write('tests/workflows.mjs', '# modified\n'), /workflows\.mjs/],
     ['delivery workflow modification', () => write('.github/workflows/delivery.yml', 'name: bypass\n'), /delivery\.yml/],
     ['CODEOWNERS modification', () => write('.github/CODEOWNERS', '* @dev\n'), /CODEOWNERS/],
   ]
@@ -319,7 +323,7 @@ try {
     )
   }
 
-  console.log(JSON.stringify({ ok: true, checks, protectedPaths: 12 }))
+  console.log(JSON.stringify({ ok: true, checks, protectedPaths: 16 }))
 } finally {
   if (server) await new Promise((resolve) => server.close(resolve))
   rmSync(tmp, { recursive: true, force: true })

@@ -13,3 +13,7 @@
 /tests/budget-regressions.mjs @AccurateTLM13
 /tests/reference-integrity.mjs @AccurateTLM13
 /package.json @AccurateTLM13
+/.github/workflows/alpha.yml @AccurateTLM13
+/.github/workflows/pages.yml @AccurateTLM13
+/tests/promotion.mjs @AccurateTLM13
+/tests/workflows.mjs @AccurateTLM13
