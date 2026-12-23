@@ -16,6 +16,10 @@ export const PROTECTED_PATHS = [
   '.github/reference-approvers.json',
   '.github/workflows/reference-integrity.yml',
   '.github/workflows/delivery.yml',
+  '.github/workflows/alpha.yml',
+  '.github/workflows/pages.yml',
+  'tests/promotion.mjs',
+  'tests/workflows.mjs',
   '.github/CODEOWNERS',
 ]
 
