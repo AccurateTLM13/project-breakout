@@ -78,6 +78,24 @@ export class Match {
     if (spec.mode === 'range') this.rangeBunkers = makeRangeLayout().bunkers
     this.prepare()
   }
+  /**
+   * Full deterministic reset for capture-mode scenario staging: reseed, zero
+   * score/stats, and prepare a fresh point (works from final too). The normal
+   * game never calls this.
+   */
+  restart(seed: number) {
+    this.seed = seed >>> 0
+    this.score = [0, 0]
+    this.stats = Array.from({ length: 10 }, empty)
+    this.duration = 0
+    this.report = {
+      routes: 0, arrivals: 0, sight: 0, suppress: 0, hidden: 0, rush: 0,
+      hits: 0, peak: 0, splats: 0, reposition: 0, support: 0, rotations: 0,
+      messages: 0, pointLog: [],
+    }
+    this.phase = 'ready'
+    this.prepare()
+  }
   /** Replace this match's breakout routes; the caller's array is copied, never aliased. */
   setRoutes(routes: number[]) {
     this.spec.routes = [...routes]

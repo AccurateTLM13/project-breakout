@@ -10,6 +10,7 @@ import type { Controls } from '../src/sim/player'
 import { complete, fixture, readSave, rookie, setup } from '../src/sim/career'
 import { defaultBinds, matchPreset, presetBinds, rebind } from '../src/sim/controls'
 import { stick } from '../src/input'
+import { captureAllowed, parseCapture, stageScenario, CAPTURE_DEFAULT_SEED } from '../src/capture'
 
 const wall: Bunker = { kind: 'brick', name: 'fixture', key: 'fixture', x: 0, z: 0, w: 1, d: 0.6, h: 2 }
 function subject(z: number) {
@@ -653,4 +654,59 @@ test('control presets, rebinding conflict swaps, and save persistence', () => {
   // Corrupt bind falls back to rookie
   const bad = { ...s, settings: { ...s.settings, binds: { ...defaultBinds(), forward: 123 } } }
   assert.deepEqual(readSave(JSON.stringify(bad)), rookie())
+})
+
+
+test('capture mode is inert in public builds, active in alpha/standalone/dev', () => {
+  // Public web + mirror: no flags set -> ?capture=1 does nothing.
+  assert.equal(captureAllowed({}), false)
+  assert.equal(captureAllowed({ VITE_ALPHA: '0', VITE_STANDALONE: '0' }), false)
+  assert.equal(parseCapture('?capture=1', captureAllowed({})), null)
+  // Alpha host, standalone filming file, and local dev may film.
+  assert.equal(captureAllowed({ VITE_ALPHA: '1' }), true)
+  assert.equal(captureAllowed({ VITE_STANDALONE: '1' }), true)
+  assert.equal(captureAllowed({ DEV: true }), true)
+  assert.ok(parseCapture('?capture=1', captureAllowed({ VITE_STANDALONE: '1' })))
+})
+
+test('capture params parse with defaults and reject garbage', () => {
+  assert.equal(parseCapture(''), null)
+  assert.equal(parseCapture('?capture=0'), null)
+  const d = parseCapture('?capture=1')!
+  assert.equal(d.seed, CAPTURE_DEFAULT_SEED)
+  assert.equal(d.watch, true)
+  assert.equal(d.cam, 'orbit')
+  assert.equal(d.hud, false)
+  const c = parseCapture('?capture=1&field=3&seed=42&watch=0&marker=8&skill=2&scenario=snap&hud=1&cam=free')!
+  assert.deepEqual(
+    [c.field, c.seed, c.watch, c.marker, c.skill, c.scenario, c.hud, c.cam],
+    [3, 42, false, 8, 2, 'snap', true, 'free'],
+  )
+  const g = parseCapture('?capture=1&field=99&seed=-4&marker=x&scenario=nope&cam=nope')!
+  assert.equal(g.field, 0)
+  assert.equal(g.seed, CAPTURE_DEFAULT_SEED)
+  assert.equal(g.scenario, 'breakout')
+  assert.equal(g.cam, 'orbit')
+})
+
+test('capture scenarios stage deterministically and repeat exactly', () => {
+  const spec = { ...exhibition(7), watch: true, race: 99 }
+  const snapshot = (g: Match) =>
+    g.players.map((p) => [p.x.toFixed(4), p.z.toFixed(4), p.alive]).join('|') +
+    `/${g.phase}/${g.seconds.toFixed(3)}/${g.live}`
+  for (const scenario of ['breakout', 'snap', 'run', 'pointwon'] as const) {
+    const a = new Match(spec)
+    const seedA = stageScenario(a, scenario, 20261218)
+    const b = new Match(spec)
+    const seedB = stageScenario(b, scenario, 20261218)
+    assert.equal(seedA, seedB, scenario)
+    assert.equal(snapshot(a), snapshot(b), scenario)
+    assert.equal(a.phase, 'live', scenario)
+    if (scenario === 'snap') assert.ok(a.seconds >= 10, `snap at ${a.seconds}s`)
+    if (scenario === 'run') assert.ok(a.live[0] + a.live[1] <= 4, `run live ${a.live}`)
+    // Re-staging the same match (after play) reproduces the identical take.
+    for (let i = 0; i < 300; i++) a.step()
+    stageScenario(a, scenario, 20261218)
+    assert.equal(snapshot(a), snapshot(b), `${scenario} restage`)
+  }
 })
