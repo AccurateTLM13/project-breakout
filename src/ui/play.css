@@ -772,3 +772,36 @@
     bottom: 16vh;
   }
 }
+
+/* Capture mode: centered 9:16 stage for vertical filming (?capture=1). */
+.match-root.capture {
+  inset: auto;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  height: 100dvh;
+  width: min(100vw, 56.25dvh);
+  background: #000;
+  box-shadow: 0 0 0 100vmax #000;
+}
+.capture-panel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(5 8 10 / 72%);
+  color: #eaffea;
+  font: 500 13px/1.45 system-ui, sans-serif;
+  pointer-events: none;
+  max-width: calc(100% - 20px);
+}
+.capture-panel strong {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

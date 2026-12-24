@@ -136,8 +136,17 @@ export class Arena {
   triangles = 0
   buildMs = 0
   hand = 1
+  /** Capture mode (filming): vertical stage, free/orbit cameras, clean frame. */
+  capture = false
+  captureHud = true
+  captureCam = {
+    mode: 'fp' as 'fp' | 'free' | 'orbit',
+    x: 0, y: 2.4, z: 24, yaw: 0, pitch: -0.08, fov: 55,
+    orbitAngle: 2.4, orbitRadius: 7, orbitHeight: 2.6, autoOrbit: true,
+  }
   private cw = 0
   private ch = 0
+  private sizedCapture = false
   private ro: ResizeObserver | null = null
   private paintSig = ''
   constructor(
@@ -246,12 +255,13 @@ export class Arena {
     if (
       !w ||
       !h ||
-      (w === this.w && h === this.h && q === this.quality && this.dynScale === this.appliedScale)
+      (w === this.w && h === this.h && q === this.quality && this.dynScale === this.appliedScale && this.capture === this.sizedCapture)
     )
       return
     this.w = w
     this.h = h
     this.quality = q
+    this.sizedCapture = this.capture
     this.ratio = Math.min(
       window.devicePixelRatio,
       [0.75, 1, 1.5][q],
@@ -265,6 +275,9 @@ export class Arena {
     }
     this.ratio *= this.dynScale
     this.appliedScale = this.dynScale
+    // Capture stage is 9:16 CSS; back it at a true 1080 wide for recording.
+    // Filming wins over adaptive scaling so takes stay full resolution.
+    if (this.capture && !this.software) this.ratio = clamp(1080 / w, 1, 2)
     const high = q === 2
     const fast = this.software && !high
     this.fallback?.useFast(fast)
@@ -425,7 +438,9 @@ export class Arena {
     }
     const p = g.players[id],
       camera = this.cam
-    const sideline = replayAngle === 0 || (replayAngle === 1 && !p.alive)
+    const cap = this.capture ? this.captureCam : null
+    const capFree = !!cap && cap.mode !== 'fp'
+    const sideline = !capFree && (replayAngle === 0 || (replayAngle === 1 && !p.alive))
     const motion = s.motion ? 1 : 0,
       blend = 1 - Math.exp(-dt * 15)
     this.zoom += ((p.focus ? 1 : 0) - this.zoom) * blend
@@ -442,7 +457,25 @@ export class Arena {
       -p.lean * 0.105 +
       motion * ((p.pose === 'Slide' ? -0.095 : p.pose === 'Dive' ? 0.11 : 0) + r * Math.sin(t) * 0.009)
     let fov: number
-    if (sideline) {
+    if (cap && cap.mode === 'free') {
+      camera.up.set(0, 1, 0)
+      camera.position.set(cap.x, cap.y, cap.z)
+      camera.rotation.set(cap.pitch, -cap.yaw, 0, 'YXZ')
+      fov = cap.fov
+    } else if (cap && cap.mode === 'orbit') {
+      camera.up.set(0, 1, 0)
+      if (cap.autoOrbit) cap.orbitAngle += dt * 0.12
+      camera.position.set(
+        clamp(p.x + Math.sin(cap.orbitAngle) * cap.orbitRadius, -17, 17),
+        cap.orbitHeight,
+        clamp(p.z + Math.cos(cap.orbitAngle) * cap.orbitRadius, -25, 25),
+      )
+      // Rise above intervening cover instead of filming from inside a bunker.
+      while (camera.position.y < 11 && !clear(g.field, camera.position, p.eye, .05))
+        camera.position.y += .5
+      camera.lookAt(p.x, 1.0, p.z)
+      fov = cap.fov
+    } else if (sideline) {
       camera.up.set(0, 1, 0)
       if (this.actor !== id) this.rail = p.x > 0 ? -1 : 1
       if (p.x * this.rail > 12) this.rail *= -1
@@ -463,7 +496,9 @@ export class Arena {
       camera.lookAt(0, 0, offset)
     } else {
       camera.up.set(0, 1, 0)
-      fov = s.fov - this.zoom * 18 + run * 4 * motion + Math.max(0, 1.33 - camera.aspect) * 10
+      // Vertical stage narrows the horizontal view; widen vertical FOV to compensate.
+      const baseFov = cap ? Math.min(98, s.fov + 16) : s.fov
+      fov = baseFov - this.zoom * 18 + run * 4 * motion + Math.max(0, 1.33 - camera.aspect) * 10
       const prev = p.previousCenters[0]
       camera.position.set(p.eye.x, p.eye.y, p.eye.z)
       if (p.alive && alpha < 1)
@@ -481,11 +516,13 @@ export class Arena {
       cheer = Math.max(cheer, Math.exp(-1.7 * (g.seconds - out.outTime)))
     this.venue(camera, top, s.quality, motion * total, cheer)
     this.tags = []
+    const fpView = !top && !sideline && !capFree
     for (const runner of g.players) {
       const near = s.quality === 2 && !top && (runner.x - camera.position.x) ** 2 +
         (runner.z - camera.position.z) ** 2 < 60
-      this.crew[runner.id].update(runner, !top && !sideline && runner === p, g.seconds, runner.alive ? alpha : 1, near)
-      if (!runner.alive || (!top && (runner === p || runner.side !== p.side))) continue
+      this.crew[runner.id].update(runner, fpView && runner === p, g.seconds, runner.alive ? alpha : 1, near)
+      if (cap && !this.captureHud) continue
+      if (!runner.alive || (!top && !capFree && (runner === p || runner.side !== p.side))) continue
       const { x, y, z } = runner.eye
       if (!top && !clear(g.field, p.eye, runner.eye)) continue
       const v = this.axis.set(x, y + 0.37, z).project(camera)
@@ -499,7 +536,7 @@ export class Arena {
       })
     }
     // A short-lived waypoint connects the drawn route to the same bunker in 3D.
-    if (!g.spec.watch && id === g.control && p.alive && !g.practice && !g.range && g.seconds < 3.5) {
+    if (!g.spec.watch && id === g.control && p.alive && !g.practice && !g.range && g.seconds < 3.5 && !(cap && !this.captureHud)) {
       const b = g.field[g.spec.routes[0]]
       const v = this.axis.set(b.x, b.h + 0.28, b.z).project(camera)
       if (v.z < 1 && v.z > 0 && Math.abs(v.x) < 1 && (Math.abs(v.x) > 0.2 || Math.abs(v.y) > 0.19)) {
@@ -507,7 +544,7 @@ export class Arena {
       }
     }
     const call = g.orders[0]
-    if (call && !g.spec.watch && id === g.control && p.alive && call.type !== 'hold' && g.seconds - call.at < 2.8) {
+    if (call && !g.spec.watch && id === g.control && p.alive && call.type !== 'hold' && g.seconds - call.at < 2.8 && !(cap && !this.captureHud)) {
       const v = this.axis.set(call.x, 1.5, call.z).project(camera)
       if (v.z < 1 && v.z > 0 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1)
         this.tags.push({ id: -2, text: call.type === 'push' ? 'Push' : 'Watch', side: 3,
@@ -528,7 +565,7 @@ export class Arena {
     gfx.info.reset()
     gfx.clear()
     gfx.render(this.scene, camera)
-    if (!top && !sideline && p.alive) {
+    if (!top && !sideline && !capFree && p.alive) {
       // Spectators and range hot-swaps see the kit belonging to this player, including its cycle animation.
       if (this.kitOwner !== id || this.kitMarker !== p.gear.marker) {
         this.kitFallback?.dispose()

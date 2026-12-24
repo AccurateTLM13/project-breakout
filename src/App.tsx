@@ -15,6 +15,11 @@ import { DesktopGate, needsDesktop } from './ui/DesktopGate'
 import { loadDaily } from './ui/dailyStore'
 import { Cup, Loadout, Setup, Team } from './ui/Screens'
 import { Play } from './ui/Play'
+import { captureAllowed, parseCapture } from './capture'
+
+// Capture mode (?capture=1): straight into a staged match for filming.
+// Gated to alpha + standalone + dev builds; inert on public hosts.
+const CAPTURE = parseCapture(location.search, captureAllowed(import.meta.env))
 
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
 // The kit preview spins up its own WebGL renderer and pulls in Three, so the
@@ -87,14 +92,28 @@ const particles = Array.from({ length: 29 }, (_, i) => ({
 export default function App() {
   const [save, update] = useState<Save>(load)
   const [persistent, persist] = useState(true)
-  const [page, navigate] = useState<Page>('home')
+  const [page, navigate] = useState<Page>(CAPTURE ? 'match' : 'home')
   const [modal, setModal] = useState<'' | 'controls' | 'settings' | 'alpha' | 'feedback'>(() => {
+    if (CAPTURE) return ''
     if (alphaEnabled()) return consentState() === 'unset' ? 'alpha' : ''
     return seenAlpha() ? '' : 'alpha'
   })
-  const [spec, setSpec] = useState<MatchSpec>(() => setup(save, 'quick', seed()))
+  const [spec, setSpec] = useState<MatchSpec>(() =>
+    CAPTURE
+      ? {
+          ...setup(save, 'quick', CAPTURE.seed),
+          field: CAPTURE.field,
+          skill: CAPTURE.skill,
+          watch: CAPTURE.watch,
+          race: 99,
+          seed: CAPTURE.seed,
+          gear: CAPTURE.marker === null ? save.gear : { ...save.gear, marker: CAPTURE.marker },
+          squad: squad(0, save.xp, save.name),
+        }
+      : setup(save, 'quick', seed()),
+  )
   const [previous, setPrevious] = useState<Page>('home')
-  const [gate, setGate] = useState(needsDesktop)
+  const [gate, setGate] = useState(() => !CAPTURE && needsDesktop())
   const playing = page === 'match'
   useEffect(() => {
     // Setup is the last screen before a match (Quick Match, Cup, Daily):
@@ -188,7 +207,7 @@ export default function App() {
   return (
     <div className={`app ${page !== 'home' ? 'subpage' : ''}`} style={ink}>
       {playing ? (
-        <Play spec={spec} save={save} update={update} exit={navigate} />
+        <Play spec={spec} save={save} update={update} exit={navigate} capture={CAPTURE} />
       ) : (
         <>
           <div className="backdrop" aria-hidden="true">
