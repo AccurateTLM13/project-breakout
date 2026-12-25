@@ -1,3 +1,4 @@
+import { careerLevel, equipped, slots, styles, unlocked } from '../src/sim/styles'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ANGEL, COBALT, exhibition, MANTIS, MARKERS, ROUTES, VANGUARD, WNG } from '../src/sim/content'
@@ -125,4 +126,39 @@ test('headless budget: matches terminate inside the format bound with bounded pa
   }
   // Generous bound: catches an order-of-magnitude regression without flaking on slow hosts.
   assert.ok(performance.now() - t0 < 5000)
+})
+
+test('cosmetics follow the captain level, including imported saves and exact XP boundaries', () => {
+  const save = rookie()
+  assert.deepEqual(readSave(JSON.stringify(save)), save)
+  assert.equal(careerLevel(499), 1)
+  assert.equal(careerLevel(500), 2)
+  for (const slot of slots) {
+    for (const option of styles[slot].slice(1)) {
+      const threshold = (option.level - 1) * 500
+      const choice = { [slot]: option.id }
+      assert.equal(equipped(choice, threshold - 1)[slot], styles[slot][0].id)
+      assert.equal(equipped(choice, threshold)[slot], option.id)
+      assert.ok(unlocked(threshold - 1, threshold).includes(option.name))
+    }
+  }
+  const style = { team: 'royal', mask: 'ridge', finish: 'alloy' }
+  save.xp[1] = 5500
+  assert.deepEqual(readSave(JSON.stringify({ ...save, style })).style, equipped({}, 0))
+  save.xp[0] = 5500
+  const loaded = readSave(JSON.stringify({ ...save, style }))
+  assert.deepEqual(loaded.style, style)
+  for (const mode of ['quick', 'cup', 'daily', 'practice', 'range'] as const)
+    assert.deepEqual(setup(loaded, mode, 1).style, style)
+  assert.deepEqual(equipped({ ...style, mask: 'obsolete' }, 5500), { ...style, mask: 'classic' })
+})
+
+test('a completed career match unlocks new options and a watched match earns none', () => {
+  const save = rookie()
+  save.xp[0] = 499
+  const game = wonCupGame(save, 81)
+  const earned = applyResult(save, game)
+  assert.deepEqual(unlocked(save.xp[0], earned.xp[0]), ['Voltage', 'Polar'])
+  game.spec.watch = true
+  assert.equal(applyResult(save, game), save)
 })

@@ -93,7 +93,10 @@ export async function importWithRecovery<T>(load: () => Promise<T>): Promise<T> 
  *  load is forgotten so Retry can try again without reloading the page. */
 export function loadArena(withVanguard = false): Promise<ArenaCtor> {
   if (!pending) {
-    pending = importWithRecovery(() => import('./Arena').then((m) => m.Arena)).catch((error) => {
+    pending = importWithRecovery(() => import('./Arena').then(async (m) => {
+      await m.prepareCharacter()
+      return m.Arena
+    })).catch((error) => {
       pending = null
       throw error
     })

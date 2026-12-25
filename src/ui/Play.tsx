@@ -7,6 +7,7 @@ import { pulse } from '../pulse'
 import { recordRendererFailure, rendererFailure } from '../arena/glprobe'
 import { alphaEnabled, copyDiagnostics, track, trackError, trackPerf } from '../alpha/telemetry'
 import { FeedbackPanel } from '../alpha/FeedbackPanel'
+import { unlocked } from '../sim/styles'
 import { applyResult, CupResolution, reward, type Save } from '../sim/career'
 import { recordDaily } from '../sim/daily'
 import { loadDaily, saveDaily } from './dailyStore'
@@ -702,7 +703,8 @@ export function Play({ save, update, spec, exit, capture }: Props) {
               reason: game.reason,
             })
           }
-          setResult(buildResult())
+          const resultSnap = buildResult()
+          setResult(resultSnap)
           show(game.phase)
           if (game.phase === 'final' && !game.practice && !spec.watch) {
             if (!game.range && matchStarted.current) {
@@ -718,6 +720,10 @@ export function Play({ save, update, spec, exit, capture }: Props) {
               })
             }
             const applied = applyResult(saved.current, game)
+            if (__VALE6F__) {
+              const names = unlocked(saved.current.xp[0], applied.xp[0])
+              if (names.length) setResult({ ...resultSnap, unlocks: names })
+            }
             if (cup && !cup.done) cup.step(Infinity)
             update(cup ? cup.finish(applied) : applied)
             if (spec.mode === 'cup') {

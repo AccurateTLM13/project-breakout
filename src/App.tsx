@@ -24,7 +24,7 @@ const CAPTURE = parseCapture(location.search, captureAllowed(import.meta.env))
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
 // The kit preview spins up its own WebGL renderer and pulls in Three, so the
 // loadout screen loads it on demand rather than the home menu paying for it.
-function KitPreview({ gear }: { gear: Save['gear'] }) {
+function KitPreview({ gear, finish }: { gear: Save['gear']; finish?: string }) {
   const [Comp, setComp] = useState<Awaited<ReturnType<typeof loadKitPreview>> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -45,7 +45,7 @@ function KitPreview({ gear }: { gear: Save['gear'] }) {
   }, [attempt])
   if (Comp) {
     const Preview = Comp
-    return <Preview gear={gear} />
+    return <Preview gear={gear} finish={finish} />
   }
   if (error) {
     return (
@@ -237,7 +237,7 @@ export default function App() {
               <Cup save={save} update={update} play={() => enter('cup')} />
             ) : page === 'kit' ? (
               <Loadout save={save} update={update} done={back} range={openRange}>
-                <KitPreview gear={save.gear} />
+                <KitPreview gear={save.gear} finish={save.style?.finish} />
               </Loadout>
             ) : (
               <Team

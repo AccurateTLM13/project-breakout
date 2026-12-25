@@ -1,6 +1,7 @@
 import { DT, FIRE_MODES, MARKERS, matchGear, POINT_SECONDS, ROUTES, squad, VARIANTS, type MatchSpec } from './content'
 import { clip, dist2, lane, makeRangeLayout, navigation, resolve, type Bunker, type Navigation, type Pos } from './field'
-import { advance, botGear, launch, type Ball, type Impact, type RangeTarget } from './paint'
+import { advance, launch, sample } from '../vale6f/rules'
+import { botGear, type Ball, type Impact, type RangeTarget } from './paint'
 import { Player, type Call, type Controls, type Spot } from './player'
 import { assign, drive } from './tactics'
 
@@ -411,6 +412,7 @@ export class Match {
           if (command.swap) p.hand *= -1
         }
       }
+      sample(this)
       this.countdown = Math.max(0, this.countdown - DT)
       if (this.countdown < 1e-6) {
         this.countdown = 0
@@ -448,6 +450,7 @@ export class Match {
       this.operate(p, this.commands[p.id])
     }
     this.separate()
+    sample(this)
     this.report.peak = Math.max(this.report.peak, this.balls.length)
     let count = 0
     for (const ball of this.balls) {

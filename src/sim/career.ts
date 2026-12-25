@@ -1,3 +1,4 @@
+import { equipped, type Style } from './styles'
 import { baseGear, DT, exhibition, FIELD, FIRE_MODES, MARKERS, POINT_SECONDS, ROUTES, squad, type Gear, type MatchSpec } from './content'
 import { ACTION_KEYS, defaultBinds, matchPreset, type KeyBinds, type PresetId } from './controls'
 import { dailySetup } from './daily'
@@ -21,6 +22,7 @@ export interface Save {
   version: 1
   name: string
   xp: number[]
+  style?: Style
   gear: Gear
   settings: Settings
   tags: number[]
@@ -124,6 +126,7 @@ export function parseSave(raw: string | null): Save | null {
     if (![0, 1, 2].includes(prefs.quality) || !Number.isFinite(prefs.fov) || prefs.fov < 58 || prefs.fov > 90)
       return null
     const gear = { ...baseGear(), ...s.gear }
+    if (s.style !== undefined) s.style = equipped(s.style, s.xp[0])
     return { ...rookie(), ...s, gear, name: s.name.slice(0, 11), flip: s.flip === true, settings: prefs }
   } catch {
     return null
@@ -175,11 +178,13 @@ export function fixture(s: Save) {
 }
 export function setup(s: Save, mode: MatchSpec['mode'], seed: number): MatchSpec {
   // Daily Breakout owns its own deterministic field, rival, rules and seed.
-  if (mode === 'daily') return dailySetup(s)
+  const look = s.style ? { style: equipped(s.style, s.xp[0]) } : {}
+  if (mode === 'daily') return { ...dailySetup(s), ...look }
   const cup = mode === 'cup',
     f = fixture(s)
   return {
     ...exhibition(seed),
+    ...look,
     mode,
     field: cup ? f.field : s.field,
     flip: !cup && s.flip,
