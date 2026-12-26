@@ -1,3 +1,4 @@
+import { equipped, type Style } from './styles'
 import { baseGear, DT, exhibition, FIELD, FIRE_MODES, MARKERS, POINT_SECONDS, ROUTES, squad, type Gear, type MatchSpec } from './content'
 import { ACTION_KEYS, defaultBinds, matchPreset, type KeyBinds, type PresetId } from './controls'
 import { dailySetup } from './daily'
@@ -21,6 +22,7 @@ export interface Save {
   version: 1
   name: string
   xp: number[]
+  style?: Style
   gear: Gear
   settings: Settings
   tags: number[]
@@ -101,9 +103,18 @@ export function parseSave(raw: string | null): Save | null {
       ['muted', 'motion', 'music', 'invert'].some(
         (k) => s.settings?.[k] !== undefined && typeof s.settings[k] !== 'boolean',
       ) ||
-      !s.results.every((r: Fixture) => r.score.every((n: number) => Number.isSafeInteger(n) && n >= 0))
+      !s.results.every((r: Fixture) => r.score.every((n: number) => Number.isSafeInteger(n) && n >= 0)
+        && Math.max(...r.score) === 2 && r.score[0] !== r.score[1])
     )
       return null
+    // Each Cup round records two distinct race-to-two matches. Validate
+    // pairings against the stored results, without resimulating past games.
+    for (let i = 0; i < s.results.length; i += 2) {
+      const round = fixture({ ...s, results: s.results.slice(0, i) })
+      const [home, other] = s.results.slice(i, i + 2)
+      if (home.a !== 0 || home.b !== round.away || other.a !== round.rest[0] || other.b !== round.rest[1])
+        return null
+    }
     const binds = defaultBinds()
     if (s.settings?.binds !== undefined) {
       if (!s.settings.binds || typeof s.settings.binds !== 'object') return null
@@ -124,6 +135,7 @@ export function parseSave(raw: string | null): Save | null {
     if (![0, 1, 2].includes(prefs.quality) || !Number.isFinite(prefs.fov) || prefs.fov < 58 || prefs.fov > 90)
       return null
     const gear = { ...baseGear(), ...s.gear }
+    if (s.style !== undefined) s.style = equipped(s.style, s.xp[0])
     return { ...rookie(), ...s, gear, name: s.name.slice(0, 11), flip: s.flip === true, settings: prefs }
   } catch {
     return null
@@ -175,11 +187,13 @@ export function fixture(s: Save) {
 }
 export function setup(s: Save, mode: MatchSpec['mode'], seed: number): MatchSpec {
   // Daily Breakout owns its own deterministic field, rival, rules and seed.
-  if (mode === 'daily') return dailySetup(s)
+  const look = s.style ? { style: equipped(s.style, s.xp[0]) } : {}
+  if (mode === 'daily') return { ...dailySetup(s), ...look }
   const cup = mode === 'cup',
     f = fixture(s)
   return {
     ...exhibition(seed),
+    ...look,
     mode,
     field: cup ? f.field : s.field,
     flip: !cup && s.flip,

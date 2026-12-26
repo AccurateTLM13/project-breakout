@@ -1,4 +1,5 @@
-export const TEAM = ['Raptors', 'Havoc', 'Surge', 'Onyx']
+import { teams } from './teams'
+export const TEAM = teams.map((team) => team.name)
 export const STRATEGY = ['Balanced', 'Snake pressure', 'Center rush', 'Dorito overload']
 export const ROLES = ['Flex', 'Support', 'Anchor', 'Snake', 'Dorito']
 export const FIELD = ['Palm Circuit', 'Spillway', 'Split Peak', 'Switchyard', 'High Desert', 'Timberline']
@@ -65,19 +66,13 @@ export const LOADERS = [
   { name: 'Mini 100', size: 100, seconds: 1.15 },
 ]
 export const baseGear = (): Gear => ({ marker: 0, hopper: 0, color: 0, hand: 1, fireMode: 'auto' })
-const names = [
-  ['Rookie', 'Vega', 'Banks', 'Cruz', 'Frost'],
-  ['Hale', 'Pace', 'Stone', 'West', 'Moss'],
-  ['Cole', 'Jett', 'Blair', 'Park', 'Miller'],
-  ['Knox', 'Rae', 'Lane', 'Brooks', 'Reed'],
-]
-export function squad(team: number, xp = [0, 0, 0, 0, 0], callsign = 'Rookie'): Athlete[] {
-  return names[team].map((name, slot) => {
+export function squad(team: number, xp = [0, 0, 0, 0, 0], callsign = teams[0].players[0][0]): Athlete[] {
+  return teams[team].players.map(([name, number], slot) => {
     const growth = Math.min(14, Math.floor(xp[slot] / 320))
     const edge = team === 0 ? growth : (team - 1) * 3 + ((team + slot * 2) % 5) - 2
     return {
       name: !team && !slot ? callsign : name,
-      number: [7, 24, 13, 4, 91][slot] + team,
+      number,
       pace: [80, 75, 68, 86, 82][slot] + edge,
       aim: [78, 82, 84, 72, 76][slot] + edge,
       read: [79, 81, 84, 75, 73][slot] + edge,
@@ -93,6 +88,7 @@ export const ROUTES = [
   [6, 0, 2, 8, 13],
 ]
 export interface MatchSpec {
+  style?: import('./styles').Style
   mode: 'quick' | 'cup' | 'daily' | 'practice' | 'range'
   /** Local calendar day for a Daily Breakout fixture. */
   daily?: string

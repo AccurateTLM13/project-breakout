@@ -7,6 +7,7 @@ import { pulse } from '../pulse'
 import { recordRendererFailure, rendererFailure } from '../arena/glprobe'
 import { alphaEnabled, copyDiagnostics, track, trackError, trackPerf } from '../alpha/telemetry'
 import { FeedbackPanel } from '../alpha/FeedbackPanel'
+import { unlocked } from '../sim/styles'
 import { applyResult, CupResolution, reward, type Save } from '../sim/career'
 import { recordDaily } from '../sim/daily'
 import { loadDaily, saveDaily } from './dailyStore'
@@ -29,6 +30,7 @@ import {
   type ResultSnap,
 } from './Hud'
 import { PointTape } from '../sim/replay'
+import { SCENARIOS, stageScenario, type CaptureCamMode, type CaptureConfig, type CaptureScenario } from '../capture'
 import './play.css'
 
 // Replay drags in Three for its camera maths and is only used after a point, so
@@ -106,14 +108,16 @@ type Layer = '' | 'pause' | 'quit' | 'settings' | 'guide' | 'point' | 'final' | 
 interface Props {
   save: Save
   update: (s: Save) => void
+  restore?: (s: Save) => void
   spec: MatchSpec
   exit: (page: Back) => void
+  capture?: CaptureConfig | null
 }
-export function Play({ save, update, spec, exit }: Props) {
+export function Play({ save, update, restore, spec, exit, capture }: Props) {
+  const cap = capture ?? null
   const canvas = useRef<HTMLCanvasElement>(null)
   const arena = useRef<Arena | undefined>(undefined),
     input = useRef<Input | undefined>(undefined)
-  const suppressLost = useRef(false)
   const [diagCopied, setDiagCopied] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -132,6 +136,22 @@ export function Play({ save, update, spec, exit }: Props) {
   const saved = useRef(save)
   saved.current = save
   const matchStarted = useRef(false)
+  // Capture-mode filming state (only used when ?capture=1; see src/capture.ts).
+  const capState = useRef({
+    hud: cap?.hud ?? false,
+    panel: true,
+    cam: (cap?.cam ?? 'fp') as CaptureCamMode,
+    scale: 1,
+    frozen: false,
+    scenario: (cap?.scenario ?? 'breakout') as CaptureScenario,
+    seed: cap?.seed ?? 0,
+    free: { x: 0, y: 2.4, z: 24, yaw: 0, pitch: -0.08, fov: 55 },
+    vel: { x: 0, y: 0, z: 0 },
+    orbit: { angle: 2.4, radius: 7, height: 2.6, auto: true },
+    announced: false,
+  })
+  const [, bumpCapUi] = useState(0)
+  const staged = useRef(false)
   function show(m: Layer) {
     if (m === 'replay') track('replay_open', { point: game.number, camera: view.current })
     layerRef.current = m
@@ -406,7 +426,7 @@ export function Play({ save, update, spec, exit }: Props) {
     }
   }
   useEffect(() => {
-    if (layer !== 'point' || !spec.watch) return
+    if (cap || layer !== 'point' || !spec.watch) return
     const timer = window.setTimeout(next, 4300)
     return () => clearTimeout(timer)
   }, [layer])
@@ -421,11 +441,13 @@ export function Play({ save, update, spec, exit }: Props) {
       accumulator = 0,
       total = 0,
       lastHud = -1,
-      soundAt = 4,
+      lastPanel = -1,
+      soundAt = cap ? 0 : 4,
       locked = false,
       perfAt = 30,
       frameTimes: number[] = []
     const pause = () => {
+      if (cap) return // filming: blur / pointer-lock loss must not pause a take
       if (!layerRef.current) show('pause')
     }
     const lock = () => {
@@ -435,10 +457,6 @@ export function Play({ save, update, spec, exit }: Props) {
     }
     const stop = (e: Event) => {
       e.preventDefault()
-      if (suppressLost.current) {
-        suppressLost.current = false
-        return
-      }
       recordRendererFailure('contextlost', 'WebGL context lost (OS/GPU memory pressure)')
       trackError(new Error('WebGL context lost'), 'play')
       show('error')
@@ -446,14 +464,7 @@ export function Play({ save, update, spec, exit }: Props) {
     const restored = () => {
       // Automatic recovery: rebuild the arena from scratch on the restored context.
       if (layerRef.current !== 'error') return
-      suppressLost.current = true
-      try {
-        arena.current?.dispose()
-      } catch {
-        /* already gone */
-      }
-      arena.current = undefined
-      show('')
+      retryRenderer()
     }
     window.addEventListener('blur', pause)
     document.addEventListener('pointerlockchange', lock)
@@ -500,9 +511,84 @@ export function Play({ save, update, spec, exit }: Props) {
       // includes both scores even when the results screen is dismissed immediately.
       if (cup && !cup.done) cup.step(game.phase === 'ready' ? 1.5 : .7)
       const actor = game.players[game.control]
-      controller.allowCapture = !spec.watch && actor.alive
+      controller.allowCapture = cap ? true : !spec.watch && actor.alive
       controller.poll()
       const keys = controller.tapped
+      if (cap) {
+        const cs = capState.current
+        const stage = (id: CaptureScenario) => {
+          cs.scenario = id
+          cs.announced = false
+          cs.seed = stageScenario(game, id, cap.seed)
+          tape?.reset()
+          world.reset()
+          view.current = 0
+          accumulator = 0
+          soundAt = 0
+          if (layerRef.current) show('')
+          bumpCapUi((n) => n + 1)
+        }
+        for (const sc of SCENARIOS)
+          if (keys.has(`Digit${sc.key}`)) { stage(sc.id); keys.delete(`Digit${sc.key}`) }
+        if (keys.has('KeyN')) {
+          keys.delete('KeyN')
+          if (game.phase === 'final') stage(cs.scenario)
+          else { cs.announced = false; game.prepare(); tape?.reset(); world.reset(); view.current = 0; accumulator = 0; soundAt = 4 }
+          bumpCapUi((n) => n + 1)
+        }
+        if (keys.has('KeyH')) { cs.hud = !cs.hud; keys.delete('KeyH'); bumpCapUi((n) => n + 1) }
+        if (keys.has('Backquote')) { cs.panel = !cs.panel; keys.delete('Backquote'); bumpCapUi((n) => n + 1) }
+        if (keys.has('KeyT')) {
+          cs.scale = cs.scale === 1 ? 0.5 : cs.scale === 0.5 ? 0.25 : 1
+          keys.delete('KeyT'); bumpCapUi((n) => n + 1)
+        }
+        if (keys.has('Space')) { cs.frozen = !cs.frozen; keys.delete('Space'); bumpCapUi((n) => n + 1) }
+        if (keys.has('KeyF')) {
+          keys.delete('KeyF')
+          if (cs.cam === 'free') cs.cam = 'fp'
+          else {
+            const p = game.players[view.current === 10 ? 0 : view.current]
+            cs.free = { ...cs.free, x: p.eye.x, y: p.eye.y + 0.4, z: p.eye.z, yaw: p.yaw, pitch: p.pitch }
+            cs.vel = { x: 0, y: 0, z: 0 }
+            cs.cam = 'free'
+          }
+          bumpCapUi((n) => n + 1)
+        }
+        if (keys.has('KeyO')) { cs.cam = cs.cam === 'orbit' ? 'fp' : 'orbit'; keys.delete('KeyO'); bumpCapUi((n) => n + 1) }
+        if (keys.has('KeyR')) { cs.orbit.auto = !cs.orbit.auto; keys.delete('KeyR'); bumpCapUi((n) => n + 1) }
+        if (keys.has('BracketLeft')) { cs.orbit.radius = Math.max(2.5, cs.orbit.radius - 1); keys.delete('BracketLeft') }
+        if (keys.has('BracketRight')) { cs.orbit.radius = Math.min(20, cs.orbit.radius + 1); keys.delete('BracketRight') }
+        if (keys.has('Semicolon')) { cs.orbit.height = Math.max(0.6, cs.orbit.height - 0.5); keys.delete('Semicolon') }
+        if (keys.has('Quote')) { cs.orbit.height = Math.min(14, cs.orbit.height + 0.5); keys.delete('Quote') }
+        if (keys.has('Comma')) { cs.free.fov = Math.max(30, cs.free.fov - 2); keys.delete('Comma') }
+        if (keys.has('Period')) { cs.free.fov = Math.min(100, cs.free.fov + 2); keys.delete('Period') }
+        if (cs.cam === 'free') {
+          cs.free.yaw += controller.mx * 0.0022
+          cs.free.pitch = Math.max(-1.45, Math.min(1.45, cs.free.pitch - controller.my * 0.0022))
+          controller.mx = controller.my = 0
+          const held = controller.held
+          const speed = held.has('ShiftLeft') || held.has('ShiftRight') ? 14 : 5
+          const f = (+held.has('KeyW') - +held.has('KeyS')) * speed
+          const r = (+held.has('KeyD') - +held.has('KeyA')) * speed
+          const u = (+held.has('KeyE') - +held.has('KeyQ')) * speed
+          const sn = Math.sin(cs.free.yaw), cn = Math.cos(cs.free.yaw)
+          const k = 1 - Math.exp(-dt * 6)
+          cs.vel.x += (f * sn + r * cn - cs.vel.x) * k
+          cs.vel.z += (-f * cn + r * sn - cs.vel.z) * k
+          cs.vel.y += (u - cs.vel.y) * k
+          cs.free.x += cs.vel.x * dt
+          cs.free.y = Math.max(0.25, cs.free.y + cs.vel.y * dt)
+          cs.free.z += cs.vel.z * dt
+        }
+        world.capture = true
+        world.captureHud = cs.hud
+        world.captureCam.mode = cs.cam
+        Object.assign(world.captureCam, cs.free)
+        world.captureCam.orbitRadius = cs.orbit.radius
+        world.captureCam.orbitHeight = cs.orbit.height
+        world.captureCam.autoOrbit = cs.orbit.auto
+        if (cs.panel && total - lastPanel > 0.25) { lastPanel = total; bumpCapUi((n) => n + 1) }
+      }
       if (keys.has('Escape') || keys.has('KeyP')) {
         pause()
         return
@@ -545,12 +631,12 @@ export function Play({ save, update, spec, exit }: Props) {
       const overhead = view.current === 10,
         id = overhead ? 0 : view.current
       total += dt
-      accumulator += dt
+      accumulator = cap && capState.current.frozen ? 0 : accumulator + dt * (cap ? capState.current.scale : 1)
       if (game.phase === 'ready' && game.countdown > 2.8 && soundAt < 2) soundAt = 4
       while (accumulator >= DT) {
         const currentActor = game.players[game.control]
         const fresh = currentActor.alive
-        game.step(controller.sample(s, DT))
+        game.step(cap && capState.current.cam !== 'fp' ? {} : controller.sample(s, DT))
         tape?.record(game)
         accumulator -= DT
         const competitive = !spec.watch && !game.practice && !game.range
@@ -579,6 +665,16 @@ export function Play({ save, update, spec, exit }: Props) {
           sound.effect(event, game.players, game.players[id].eye, game.players[id].yaw, id, game.field)
         }
         if (game.phase === 'point' || game.phase === 'final') {
+          if (cap) {
+            // Hold the moment for the camera; N or a scenario key moves on.
+            if (!capState.current.announced) {
+              capState.current.announced = true
+              sound.point(game.winner === 0 || game.practice)
+              bumpCapUi((n) => n + 1)
+            }
+            accumulator = 0
+            break
+          }
           sound.point(game.winner === 0 || game.practice)
           const outcome = game.outcome()
           if (!game.practice && !game.range) {
@@ -592,7 +688,8 @@ export function Play({ save, update, spec, exit }: Props) {
               reason: game.reason,
             })
           }
-          setResult(buildResult())
+          const resultSnap = buildResult()
+          setResult(resultSnap)
           show(game.phase)
           if (game.phase === 'final' && !game.practice && !spec.watch) {
             if (!game.range && matchStarted.current) {
@@ -608,6 +705,10 @@ export function Play({ save, update, spec, exit }: Props) {
               })
             }
             const applied = applyResult(saved.current, game)
+            if (__VALE6F__) {
+              const names = unlocked(saved.current.xp[0], applied.xp[0])
+              if (names.length) setResult({ ...resultSnap, unlocks: names })
+            }
             if (cup && !cup.done) cup.step(Infinity)
             update(cup ? cup.finish(applied) : applied)
             if (spec.mode === 'cup') {
@@ -666,6 +767,11 @@ export function Play({ save, update, spec, exit }: Props) {
     loadArena(game.range || game.spec.gear.marker === VANGUARD)
       .then((Ctor) => {
         if (cancelled) return
+        if (cap && !staged.current) {
+          staged.current = true
+          capState.current.seed = stageScenario(game, cap.scenario, cap.seed)
+          bumpCapUi((n) => n + 1)
+        }
         ArenaClass = Ctor
         sound.mode(false)
         if (!spec.watch) controller.capture()
@@ -696,22 +802,39 @@ export function Play({ save, update, spec, exit }: Props) {
     exit(spec.mode === 'cup' ? 'cup' : 'home')
   }
   function retryRenderer() {
-    suppressLost.current = true
-    try {
-      arena.current?.dispose()
-    } catch {
-      /* already gone */
-    }
-    arena.current = undefined
+    // A failed constructor never scheduled the next frame. Restart the
+    // effect on a fresh canvas, keeping the match, tape and awards intact.
     show('')
+    setAttempt(n => n + 1)
   }
   async function copyDiag() {
     setDiagCopied(await copyDiagnostics())
     setTimeout(() => setDiagCopied(false), 2500)
   }
+  const cs = capState.current
   return (
-    <div className="match-root">
-      <canvas ref={canvas} aria-label="First person speedball arena" />
+    <div className={cap ? 'match-root capture' : 'match-root'}>
+      <canvas key={attempt} ref={canvas} aria-label="First person speedball arena" />
+      {cap && cs.panel && !layer && (
+        <div className="capture-panel">
+          <strong>Capture mode</strong>
+          <span>
+            {FIELD[spec.field]} · seed {cs.seed} · {SCENARIOS.find((x) => x.id === cs.scenario)?.label}
+          </span>
+          <span>
+            {game.phase} · score {game.score[0]}-{game.score[1]} · live {game.live[0]}v{game.live[1]} ·{' '}
+            {game.seconds.toFixed(1)}s
+          </span>
+          <span>
+            Camera {cs.cam} · speed {cs.frozen ? 'FROZEN' : `${cs.scale}x`} · HUD {cs.hud ? 'on' : 'off'}
+          </span>
+          <span>1 Breakout · 2 Snap · 3 Run-through · 4 Point won · N Next point</span>
+          <span>F Free cam (WASD + Q/E, mouse look) · O Orbit · R Auto-orbit</span>
+          <span>[ ] Orbit distance · ; &apos; Orbit height · , . Lens</span>
+          <span>T Slow motion · Space Freeze · H HUD · ` Hide panel</span>
+          <span>Arrows switch player · Click field for mouse look · Esc Pause</span>
+        </div>
+      )}
       {!snap && (
         <div
           className="loading"
@@ -742,7 +865,7 @@ export function Play({ save, update, spec, exit }: Props) {
           )}
         </div>
       )}
-      {!layer && snap && (
+      {!layer && snap && (!cap || cs.hud) && (
         <HUD
           snap={snap}
           fast={fastRef.current!}
@@ -777,7 +900,7 @@ export function Play({ save, update, spec, exit }: Props) {
                 update={(settings) => update({ ...save, settings })}
                 help={() => show('guide')}
                 save={save}
-                replace={update}
+                replace={restore ?? update}
               />
             ) : layer === 'guide' ? (
               <Guide

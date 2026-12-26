@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
+import { item } from '../sim/styles'
 import { competitionMarker } from './competitionMarker'
 import { Builder, disposeScene, share } from './model'
 import { equipment } from './surfaces'
@@ -105,7 +106,32 @@ function addGloves(model: T.Group, color: string) {
   parent.add(pair.front.clone())
 }
 
-export function marker(gear: Gear, withGloves: boolean) {
+// Catalog meshes share geometry. Refinish a private color buffer so that choosing
+// a finish cannot alter a teammate's weapon or a later stock preview.
+function refinish(model: T.Group, id: string) {
+  const finish = item('finish', id)
+  if (finish.level === 1) return
+  for (const child of model.children) {
+    if (!(child instanceof T.Mesh)) continue
+    const loader = child.name === 'Smoke'
+    if (!loader && !child.name.startsWith('Anodized ')) continue
+    const tint = new T.Color(loader ? finish.accent : finish.primary)
+    const g = child.geometry.clone()
+    g.userData = { ...g.userData, shared: false }
+    const c = g.getAttribute('color')
+    if (!c) continue
+    for (let i = 0; i < c.count; i++) {
+      const r = c.getX(i), green = c.getY(i), b = c.getZ(i)
+      const peak = Math.max(r, green, b)
+      if (peak < .006 || peak > .78) continue
+      const k = .4 + .6 * Math.sqrt(peak)
+      c.setXYZ(i, tint.r*k, tint.g*k, tint.b*k)
+    }
+    child.geometry = g
+  }
+}
+
+export function marker(gear: Gear, withGloves: boolean, finish?: string) {
   const key = `${gear.marker}|${gear.hopper}|${gear.marker === COBALT ? 0 : gear.color}`
   let template = markerCache.get(key)
   if (!template) {
@@ -113,6 +139,7 @@ export function marker(gear: Gear, withGloves: boolean) {
     markerCache.set(key, template)
   }
   const model = template.clone()
+  if (__VALE6F__ && finish) refinish(model, finish)
   if (withGloves) addGloves(model, COLORS[gear.color])
   return model
 }
@@ -128,7 +155,7 @@ export function triggerPose(model: T.Group) {
   }
 }
 
-export function KitPreview({ gear }: { gear: Gear }) {
+export function KitPreview({ gear, finish }: { gear: Gear; finish?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const selected = useRef(gear)
   const [error, setError] = useState(false)
@@ -154,7 +181,7 @@ export function KitPreview({ gear }: { gear: Gear }) {
     const scene = new T.Scene()
     const cam = new T.PerspectiveCamera(32, 1, 0.01, 8)
     let current = selected.current
-    let model = marker(current, false)
+    let model = marker(current, false, finish)
     let slide = model.getObjectByName('stroke')
     film(renderer)
     const probe = lightProbe()
@@ -189,7 +216,8 @@ export function KitPreview({ gear }: { gear: Gear }) {
         if (current.marker !== next.marker) rotation = -1.36
         current = next
         scene.remove(model)
-        model = marker(current, false)
+        disposeScene(model)
+        model = marker(current, false, finish)
         slide = model.getObjectByName('stroke')
         scene.add(model)
       }

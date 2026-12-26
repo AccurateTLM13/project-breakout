@@ -149,6 +149,27 @@ export function share<T extends { userData: Record<string, unknown> }>(x: T): T 
   return x
 }
 
+/** Detach per-renderer Three.js dispose listeners from cache-owned assets. */
+export function releaseShared(root: T.Object3D) {
+  const seen = new Set<T.BufferGeometry | T.Material | T.Texture>()
+  const drop = (x: T.BufferGeometry | T.Material | T.Texture | null | undefined) => {
+    if (!x || !x.userData?.shared || seen.has(x)) return
+    seen.add(x)
+    x.dispatchEvent({ type: 'dispose' })
+  }
+  root.traverse((obj) => {
+    if (obj instanceof T.Mesh || obj instanceof T.Sprite || obj instanceof T.Points) {
+      drop(obj.geometry)
+      const list = Array.isArray(obj.material) ? obj.material : [obj.material]
+      for (const m of list) {
+        drop(m)
+        for (const value of Object.values(m))
+          if (value instanceof T.Texture) drop(value)
+      }
+    }
+  })
+}
+
 export function disposeScene(root: T.Object3D) {
   const used = new Set<T.Material>()
   root.traverse((obj) => {

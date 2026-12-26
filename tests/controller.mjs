@@ -1,3 +1,4 @@
+import { isolatePointer } from './isolated-input.mjs'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
@@ -5,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1100, height: 660 }, offline: true })
+await isolatePointer(page)
 page.setDefaultTimeout(17000)
 const failures = []
 page.on('pageerror', (e) => failures.push(String(e)))

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadKitPreview, preloadArena } from './arena/lazy'
 import { cover } from 'virtual:media'
-import { parseSave, readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
+import { parseSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
 import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
 import { sound } from './sound'
@@ -15,11 +15,16 @@ import { DesktopGate, needsDesktop } from './ui/DesktopGate'
 import { loadDaily } from './ui/dailyStore'
 import { Cup, Loadout, Setup, Team } from './ui/Screens'
 import { Play } from './ui/Play'
+import { captureAllowed, parseCapture } from './capture'
+
+// Capture mode (?capture=1): straight into a staged match for filming.
+// Gated to alpha + standalone + dev builds; inert on public hosts.
+const CAPTURE = parseCapture(location.search, captureAllowed(import.meta.env))
 
 type Page = 'home' | 'cup' | 'kit' | 'team' | 'setup' | 'match'
 // The kit preview spins up its own WebGL renderer and pulls in Three, so the
 // loadout screen loads it on demand rather than the home menu paying for it.
-function KitPreview({ gear }: { gear: Save['gear'] }) {
+function KitPreview({ gear, finish }: { gear: Save['gear']; finish?: string }) {
   const [Comp, setComp] = useState<Awaited<ReturnType<typeof loadKitPreview>> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -40,7 +45,7 @@ function KitPreview({ gear }: { gear: Save['gear'] }) {
   }, [attempt])
   if (Comp) {
     const Preview = Comp
-    return <Preview gear={gear} />
+    return <Preview gear={gear} finish={finish} />
   }
   if (error) {
     return (
@@ -67,9 +72,11 @@ function seenAlpha() {
 }
 function load() {
   try {
-    return readSave(localStorage.getItem(SAVE_KEY))
+    const raw = localStorage.getItem(SAVE_KEY)
+    const save = parseSave(raw)
+    return { save: save ?? rookie(), blocked: raw !== null && !save }
   } catch {
-    return rookie()
+    return { save: rookie(), blocked: true }
   }
 }
 function seed() {
@@ -85,16 +92,36 @@ const particles = Array.from({ length: 29 }, (_, i) => ({
 }))
 
 export default function App() {
-  const [save, update] = useState<Save>(load)
+  const [initial] = useState(load)
+  const [save, update] = useState<Save>(initial.save)
+  const [blocked, blockWrites] = useState(initial.blocked)
+  function restoreCareer(next: Save) {
+    update(next)
+    blockWrites(false)
+  }
   const [persistent, persist] = useState(true)
-  const [page, navigate] = useState<Page>('home')
+  const [page, navigate] = useState<Page>(CAPTURE ? 'match' : 'home')
   const [modal, setModal] = useState<'' | 'controls' | 'settings' | 'alpha' | 'feedback'>(() => {
+    if (CAPTURE) return ''
     if (alphaEnabled()) return consentState() === 'unset' ? 'alpha' : ''
     return seenAlpha() ? '' : 'alpha'
   })
-  const [spec, setSpec] = useState<MatchSpec>(() => setup(save, 'quick', seed()))
+  const [spec, setSpec] = useState<MatchSpec>(() =>
+    CAPTURE
+      ? {
+          ...setup(save, 'quick', CAPTURE.seed),
+          field: CAPTURE.field,
+          skill: CAPTURE.skill,
+          watch: CAPTURE.watch,
+          race: 99,
+          seed: CAPTURE.seed,
+          gear: CAPTURE.marker === null ? save.gear : { ...save.gear, marker: CAPTURE.marker },
+          squad: squad(0, save.xp, save.name),
+        }
+      : setup(save, 'quick', seed()),
+  )
   const [previous, setPrevious] = useState<Page>('home')
-  const [gate, setGate] = useState(needsDesktop)
+  const [gate, setGate] = useState(() => !CAPTURE && needsDesktop())
   const playing = page === 'match'
   useEffect(() => {
     // Setup is the last screen before a match (Quick Match, Cup, Daily):
@@ -105,14 +132,17 @@ export default function App() {
     if (gate) track('device_gate', { stage: 'shown', viewport: `${innerWidth}x${innerHeight}` })
   }, [gate])
   useEffect(() => {
+    sound.apply(save.settings)
+    // Leave unreadable or newer data untouched until a valid career replaces it.
+    if (blocked) return
     try {
       const next = JSON.stringify(save)
       if (localStorage.getItem(SAVE_KEY) !== next) localStorage.setItem(SAVE_KEY, next)
+      persist(true)
     } catch {
       persist(false)
     }
-    sound.apply(save.settings)
-  }, [save])
+  }, [save, blocked])
   useEffect(() => {
     // An active match owns its snapshot. Ignore stale events queued before a newer edit.
     if (page === 'match') return
@@ -120,7 +150,8 @@ export default function App() {
       if (event.key !== SAVE_KEY || !event.newValue) return
       if (event.storageArea !== localStorage || localStorage.getItem(SAVE_KEY) !== event.newValue) return
       const incoming = parseSave(event.newValue)
-      if (incoming) update(incoming)
+      if (incoming) restoreCareer(incoming)
+      else blockWrites(true)
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -188,7 +219,7 @@ export default function App() {
   return (
     <div className={`app ${page !== 'home' ? 'subpage' : ''}`} style={ink}>
       {playing ? (
-        <Play spec={spec} save={save} update={update} exit={navigate} />
+        <Play spec={spec} save={save} update={update} restore={restoreCareer} exit={navigate} capture={CAPTURE} />
       ) : (
         <>
           <div className="backdrop" aria-hidden="true">
@@ -218,7 +249,7 @@ export default function App() {
               <Cup save={save} update={update} play={() => enter('cup')} />
             ) : page === 'kit' ? (
               <Loadout save={save} update={update} done={back} range={openRange}>
-                <KitPreview gear={save.gear} />
+                <KitPreview gear={save.gear} finish={save.style?.finish} />
               </Loadout>
             ) : (
               <Team
@@ -244,7 +275,9 @@ export default function App() {
                 setModal('feedback')
               }}
             />
-            {!persistent && <p className="notice !top-2">Storage unavailable. Progress is temporary.</p>}
+            {blocked ? (
+              <p className="notice !top-2">Career unreadable. Progress is temporary. Import a valid career in Settings to restore saving.</p>
+            ) : !persistent && <p className="notice !top-2">Storage unavailable. Progress is temporary.</p>}
           </div>
           {!gate && modal && (
             <Overlay close={back} wide={modal === 'controls' || modal === 'alpha' || modal === 'feedback'}>
@@ -280,7 +313,7 @@ export default function App() {
                   close={back}
                   help={help}
                   save={save}
-                  replace={update}
+                  replace={restoreCareer}
                 />
               )}
             </Overlay>

@@ -84,6 +84,7 @@ export interface ResultSnap {
   shots: number
   accuracy: number
   rewardXp: number
+  unlocks?: string[]
   duration: string
 }
 
@@ -493,6 +494,7 @@ export function Result({
         {final && !snap.practice && !watching && (
           <div className="reward">
             +{snap.rewardXp} XP &nbsp; / &nbsp; {snap.duration} played &nbsp; / &nbsp; {snap.accuracy}% accuracy
+            {snap.unlocks && <div role="status">Unlocked {snap.unlocks.join(' + ')} &middot; Loadout / Style</div>}
           </div>
         )}
         {!final && !watching && (
