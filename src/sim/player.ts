@@ -2,6 +2,10 @@ import { clamp, DT, LOADERS, MARKERS, type Athlete, type FireMode, type Gear } f
 import { clear, resolve, spawnOf, type Bunker, type Point, type Pos } from './field'
 
 export type Call = 'hold' | 'push' | 'mark'
+// First-person shoulder travel, shared by live rendering and fixed-tick replay.
+export function advanceHand(from: number, hand: number, dt: number) {
+  return from + clamp(hand - from, -dt * 9, dt * 9)
+}
 export interface Controls {
   forward?: number
   right?: number
@@ -44,6 +48,7 @@ export class Player {
   dir: number
   slot: number
   hand: number
+  replayHand?: number
   pose: Stance = 'Stand'
   motion = 0
   rest = 0

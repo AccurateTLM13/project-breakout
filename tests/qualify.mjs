@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true })
 const render = suite === 'all' || suite === 'render'
 const server = await createServer({
   mode: 'web', logLevel: 'error',
-  server: { host: '127.0.0.1', port: 0, middlewareMode: !render, hmr: false, watch: null },
+  server: { host: '127.0.0.1', port: 0, middlewareMode: !render, ws: false, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: !render },
 })
 try {

@@ -102,10 +102,10 @@ export function contacts(object, muzzle) {
     previous = buffer(),
     owner,
     hand
-  return (p) => {
+  return (p, seeking = false) => {
     for (const update of points) update()
     ;[previous, current] = [current, previous]
-    if (owner === p && hand !== p.hand) {
+    if (!seeking && owner === p && hand !== p.hand) {
       for (const [a, b] of pairs) [previous[a], previous[b]] = [previous[b], previous[a]]
     }
     for (let i = 0; i < links.length; i++) {
@@ -114,7 +114,8 @@ export function contacts(object, muzzle) {
       v.x = a.x + (b.x - a.x) * t
       v.y = a.y + (b.y - a.y) * t
       v.z = a.z + (b.z - a.z) * t
-      if (owner !== p) Object.assign(previous[i], v)
+      // A seek is a cut. Never sweep contacts from the last displayed frame.
+      if (seeking || owner !== p) Object.assign(previous[i], v)
     }
     owner = p
     hand = p.hand

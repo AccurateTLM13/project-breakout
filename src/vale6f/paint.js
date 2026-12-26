@@ -98,3 +98,16 @@ export function advance(b, field, players, targets) {
 export function release(ball) {
   return paths.get(ball)
 }
+
+// PointTape rebuilds players and balls with different identities. Capture
+// solved inputs by slot and the finalized release paths in tape ball order.
+export function recordPresentation(game) {
+  const poses = game.players.map(p => state(p).snapshot(p))
+  const releases = game.balls.map(release)
+  return view => {
+    for (const p of view.players) state(p).seek(p, poses[p.id])
+    view.balls.forEach((ball, i) => {
+      if (releases[i]) paths.set(ball, releases[i])
+    })
+  }
+}

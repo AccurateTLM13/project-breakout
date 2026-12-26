@@ -116,7 +116,6 @@ function create() {
     start = new Map()
   function pose(p, clip, t, blend = false) {
     transfer.before(p)
-    shoulders.forEach((o, j) => o.position.copy(rest[j]))
     if (owner !== p || !blend) {
       times.clear()
       active.clear()
@@ -147,6 +146,30 @@ function create() {
         Math.min(name === clip ? t : times.get(name) + (name === 'Running' ? DT : 0), a.duration - 0.00001),
       )
     }
+    solve(p)
+  }
+  // Record the blend, not a guessed stance. A frame can contain several
+  // outgoing clips, each on its own timeline, even during a hand change.
+  function snapshot(p) {
+    const clips = []
+    for (const [name, weight] of active) clips.push(name, weight, times.get(name))
+    return { clips, transfer: transfer.snapshot(), releasing: p.releasing }
+  }
+  function seek(p, saved) {
+    active.clear()
+    times.clear()
+    const { clips } = saved
+    for (let i = 0; i < clips.length; i += 3) {
+      active.set(clips[i], clips[i + 1])
+      times.set(clips[i], clips[i + 2])
+    }
+    transfer.seek(saved.transfer)
+    p.releasing = saved.releasing
+    p.exit = undefined
+    solve(p, true)
+  }
+  function solve(p, seeking = false) {
+    shoulders.forEach((o, j) => o.position.copy(rest[j]))
     mix()
     const offset = (active.get('Crouching') || 0) * 0.65 * p.lean
     object.position.set(p.x + offset * Math.cos(p.yaw), 0, p.z + offset * Math.sin(p.yaw))
@@ -189,13 +212,13 @@ function create() {
     object.updateMatrixWorld(true)
     transfer.apply(p)
 
-    fit(p)
+    fit(p, seeking)
     if (p.releasing) {
       const { x, y, z } = muzzle.getWorldPosition(new V())
       p.exit = { x, y, z }
     }
   }
-  return { object, nodes, active, pose }
+  return { object, nodes, active, pose, snapshot, seek }
 }
 // Invert the authored smoothstep so the release and recovery follow simulation height.
 function phase(x) {

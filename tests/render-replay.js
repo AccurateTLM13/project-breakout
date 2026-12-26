@@ -15,10 +15,12 @@ export async function compare(vale) {
   const arena = new Arena(canvas, game, settings)
   const gl = canvas.getContext('webgl2')
   const frames = {}, results = [], live = new Map()
-  const cases = [[1, 0], [17, 0], [17, 1], [31, 0], [40, 2], [54, 0], [54, 1]]
+  const cases = [[1, 0], [5, 1], [17, 0], [17, 1], [31, 0], [40, 2], [54, 0], [54, 1]]
   function draw(g, angle) {
-    arena.reset()
-    arena.draw(g, settings, 0, angle === 2, 1, g.seconds, 1, angle)
+    const continuous = g === game && g.ticks === 5
+    if (!continuous) arena.reset()
+    const camera = g === game && angle === 1 ? -1 : angle
+    arena.draw(g, settings, 0, angle === 2, continuous ? DT : 1, g.seconds, 1, camera)
     if (document.pointerLockElement || Element.prototype.requestPointerLock) throw Error('Pointer isolation')
     const rgba = new Uint8Array(canvas.width * canvas.height * 4)
     gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
@@ -38,6 +40,9 @@ export async function compare(vale) {
   }
   try {
     play(t => {
+      // Follow the switch from the right shoulder in real time, then seek
+      // straight into it from the opposite side on the replay pass.
+      if (t >= 2 && t <= 4) arena.draw(game, settings, 0, false, DT, game.seconds)
       for (const [tick, angle] of cases) if (t === tick) {
         const shot = draw(game, angle)
         if (shot.fitted !== (vale ? 10 : 0) || shot.visible !== (vale ? (angle === 1 ? 9 : 10) : 0)) throw Error('Missing live actors')

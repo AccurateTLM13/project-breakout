@@ -14,6 +14,7 @@ import { clamp, DT } from '../sim/content'
 import { type Impact } from '../sim/paint'
 import { type Settings } from '../sim/career'
 import { type Match } from '../sim/match'
+import { advanceHand } from '../sim/player'
 
 const acid = new T.Color(0xeaff24),
   pink = new T.Color(0xff4876)
@@ -631,7 +632,7 @@ export class Arena {
       const reach = reloadReach(progress) * motion
       this.support.position.set(-.075 * reach, -.19 * reach, .084 * reach)
       this.support.rotation.set(.24 * reach, 0, -.18 * reach)
-      this.flip += clamp(p.hand - this.flip, -dt * 9, dt * 9)
+      this.flip = p.replayHand ?? advanceHand(this.flip, p.hand, dt)
       this.tilt += (run + reload + (g.phase === 'ready' ? 0.58 : 0) - this.tilt) * blend
       const side = Math.sign(this.flip) || p.hand
       if (this.hand !== side) {

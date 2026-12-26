@@ -81,13 +81,16 @@ export function exchange(object) {
       const marker = mirror.clone().multiply(inv).multiply(kit.matrixWorld).multiply(sideFlip)
       start = {
         marker,
-        pose,
+        wrists: arms.map((arm) => pose.get(arm[2])),
         local: nodes.map((b) => (pose.get(b.parent) || new M()).clone().invert().multiply(pose.get(b))),
       }
       frame = 0
     }
     owner = p
     hand = p.hand
+    undo()
+  }
+  function undo() {
     for (const [node, p, q, s] of restore) {
       node.position.copy(p)
       node.quaternion.copy(q)
@@ -139,7 +142,7 @@ export function exchange(object) {
     object.updateMatrixWorld(true)
     for (let i = 0; i < arms.length; i++) {
       const arm = arms[i],
-        from = start.pose.get(arm[2])
+        from = start.wrists[i]
       // Incoming trigger hand moves first. The other hand follows underneath.
       const r = phase[i]
       const a = start.marker.clone().invert().multiply(from),
@@ -163,5 +166,15 @@ export function exchange(object) {
     object.scale.copy(scale)
     object.updateMatrixWorld(true)
   }
-  return { before, apply }
+  // The outgoing matrices are immutable for the entire transfer. Keep one
+  // set per swap, independent of the live skeleton and the last seek.
+  function snapshot() {
+    return start ? { start, frame } : null
+  }
+  function seek(saved) {
+    undo()
+    start = saved?.start
+    frame = saved ? saved.frame - 1 : 0 // apply advances before solving
+  }
+  return { before, apply, snapshot, seek }
 }
