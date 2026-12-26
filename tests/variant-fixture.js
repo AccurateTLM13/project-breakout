@@ -38,14 +38,16 @@ export function regressions(release) {
   return {
     spillway() {
       const spec = { ...exhibition(8207), field: 1, variant: 1, skill: 1, plan: 2, routes: ROUTES[2], away: 1, flip: false }
-      let checked = 0
+      let checked = 0, crossed = false
       simulate(spec, g => {
         if (g.phase !== 'live') return
         checked++
+        if (g.number === 2 && g.ticks === 1163 && g.players[3].x < -16) crossed = true
         for (const p of g.players)
           check(g.nav.visible(p, p), JSON.stringify({ seed: 8207, point: g.number, tick: g.ticks, id: p.id, x:p.x, z:p.z }))
       })
       check(checked > 0, 'missing live ticks')
+      if (game.players[0].fitted) check(crossed, 'fixture never reached the original corner')
       console.log({ checked })
     },
     corner() {
@@ -57,6 +59,12 @@ export function regressions(release) {
           const p = { x: sign * 16.04, z: .15 }
           resolve(p, field)
           check(nav.visible(p, p) && Math.hypot(p.x - sign * 16.04, p.z - .15) < .1, JSON.stringify(p))
+          const again = { ...p }
+          resolve(again, field)
+          check(Math.hypot(p.x - again.x, p.z - again.z) < 1e-9, 'unstable contact')
+          const along = { x: sign * 16.2, z: .14 }
+          resolve(along, field)
+          check(along.x === sign * 16.2 && Math.abs(along.z - .11) < 1e-9, 'blocked wall slide')
         }
       }
     },

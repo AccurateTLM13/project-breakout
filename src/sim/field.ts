@@ -273,6 +273,17 @@ export function clear(field: Bunker[], a: Point, b: Point, pad = 0) {
 }
 
 export function resolve(p: Pos, bunkers: Bunker[]) {
+  // A later contact (e.g. a can beside a wall) can push us through an
+  // earlier plane. Reproject in stable field order until the correction
+  // settles. Bound the work even for contradictory obstacle sets.
+  for (let pass = 0; pass < 12; pass++) {
+    const { x, z } = p
+    projectBody(p, bunkers)
+    if (Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) < 1e-10) break
+  }
+}
+
+function projectBody(p: Pos, bunkers: Bunker[]) {
   p.x = clamp(p.x, BODY - X, X - BODY)
   p.z = clamp(p.z, BODY - Z, Z - BODY)
   for (const b of bunkers) {
@@ -281,7 +292,8 @@ export function resolve(p: Pos, bunkers: Bunker[]) {
     if (Math.abs(x) >= b.w + BODY || Math.abs(z) >= b.d + BODY) continue
     if (COLLIDER[b.kind] === 'cylinder') {
       const len = Math.sqrt((x / (b.w + BODY)) ** 2 + (z / (b.d + BODY)) ** 2)
-      if (len > 0 && len < 1) {
+      if (len === 0) p.x = b.x + b.w + BODY
+      else if (len < 1) {
         p.x = b.x + x / len
         p.z = b.z + z / len
       }
