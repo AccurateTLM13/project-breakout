@@ -5,3 +5,4 @@ export function sample(_game: Match) {}
 export function recordPresentation(_game: Match): ((view: Match) => void) | undefined {
   return undefined
 }
+export async function prepareRules() {}

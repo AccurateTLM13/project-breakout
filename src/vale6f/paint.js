@@ -1,14 +1,33 @@
-import { state, stance } from './motion.js'
 import { bore } from './bore.js'
 export { bore }
 // Compiled only for the Vale 6F game variant.
+// Lazy-load motion.js + kinematics.vpk so cold menu entry pays zero rig bytes.
 import { advance as travelBall, launch as legacy, RADIUS, DRAG, DROP } from '../sim/paint'
 import { DT } from '../sim/content'
 export { botGear } from '../sim/paint'
 const travel = (1 - Math.exp(-DRAG * DT)) / DRAG
 const gravity = (DROP * (DT - travel)) / DRAG
 const samples = new WeakMap()
+let motionMod = null
+let motionPromise = null
+export function prepareRules() {
+  if (!motionPromise) {
+    motionPromise = import('./motion.js').then(async (m) => {
+      await m.prepareRules()
+      motionMod = m
+    }).catch((err) => {
+      motionPromise = null
+      throw err
+    })
+  }
+  return motionPromise
+}
+function requireMotion() {
+  if (!motionMod) throw new Error('Vale rules not prepared — call prepareRules() before Match.step()')
+  return motionMod
+}
 export function sample(g) {
+  const { state, stance } = requireMotion()
   for (const p of g.players) {
     p.releasing = p.fired === g.seconds
     state(p).pose(p, ...stance(p, g, true), true)
@@ -99,15 +118,35 @@ export function release(ball) {
   return paths.get(ball)
 }
 
-// PointTape rebuilds players and balls with different identities. Capture
-// solved inputs by slot and the finalized release paths in tape ball order.
+// PointTape rebuilds players and balls with different identities. Pack all 10
+// solved clip blends into one Float32Array per tick with sparse transfers/releases.
+const scratchPack = []
 export function recordPresentation(game) {
-  const poses = game.players.map(p => state(p).snapshot(p))
-  const releases = game.balls.map(release)
-  return view => {
-    for (const p of view.players) state(p).seek(p, poses[p.id])
-    view.balls.forEach((ball, i) => {
-      if (releases[i]) paths.set(ball, releases[i])
-    })
+  const { state } = requireMotion()
+  scratchPack.length = 0
+  let transfers = null
+  const players = game.players
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i]
+    const tr = state(p).packInto(p, scratchPack)
+    if (tr) {
+      transfers ??= new Array(players.length)
+      transfers[i] = tr
+    }
+  }
+  const packed = Float32Array.from(scratchPack)
+  const releases = game.balls.length ? game.balls.map(release) : null
+  return (view) => {
+    let off = 0
+    for (let i = 0; i < view.players.length; i++) {
+      const p = view.players[i]
+      off = state(p).unpackFrom(p, packed, off, transfers ? transfers[i] : null)
+    }
+    if (releases) {
+      const balls = view.balls
+      for (let i = 0; i < balls.length; i++) {
+        if (releases[i]) paths.set(balls[i], releases[i])
+      }
+    }
   }
 }

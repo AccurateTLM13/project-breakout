@@ -47,12 +47,15 @@ export function paintMask(object, style) {
   for (const mesh of object.getObjectByName('Uniform').children) {
     if (mesh.material.name === 'Fire lens') {
       mesh.material = mesh.material.clone()
+      mesh.material.userData = { ...mesh.material.userData, shared: false }
       mesh.material.color.set(mask.accent)
       mesh.material.metalness = 0.77
     }
     if (mesh.material.name === 'Moulded graphite') {
       mesh.material = mesh.material.clone()
+      mesh.material.userData = { ...mesh.material.userData, shared: false }
       mesh.geometry = mesh.geometry.clone()
+      mesh.geometry.userData = { ...mesh.geometry.userData, shared: false }
       shell(mesh.geometry, mask, mesh.material.color)
       mesh.material.vertexColors = true
       mesh.material.color.set(0xffffff)

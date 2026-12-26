@@ -132,7 +132,7 @@ export function StyleLocker({
         </div>
       </section>
       <section className="kit-preview">
-        {!preview && <span role="status">{failed ? 'Preview unavailable' : 'Loading athlete�'}</span>}
+        {!preview && <span role="status">{failed ? 'Preview unavailable' : 'Loading athlete…'}</span>}
         <canvas
           ref={canvas}
           aria-label="Athlete preview"

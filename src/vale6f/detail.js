@@ -1,31 +1,69 @@
 import { distant } from './finishes.js'
 import * as T from 'three'
-import distanceUrl from './distance.bin?url&inline'
-import closeUrl from './close.bin?url&inline'
-const distance = distanceUrl.split(',')[1]
-const close = closeUrl.split(',')[1]
-const buf = Uint8Array.from(atob(distance), (c) => c.charCodeAt(0)).buffer
-let offset = 0
-function geometry() {
-  const [n, k] = new Uint32Array(buf, offset, 2)
-  offset += 8
-  const inter = new T.InterleavedBuffer(new Float32Array(buf, offset, n), 19)
-  offset += n * 4
-  const g = new T.BufferGeometry()
-  for (const [key, width, start] of [
-    ['position', 3, 0],
-    ['normal', 3, 3],
-    ['color', 3, 6],
-    ['uv', 2, 9],
-    ['skinIndex', 4, 11],
-    ['skinWeight', 4, 15],
-  ])
-    g.setAttribute(key, new T.InterleavedBufferAttribute(inter, width, start))
-  g.setIndex(new T.BufferAttribute(new Uint32Array(buf, offset, k), 1))
-  offset += 4 * k
-  return g
+import distanceUrl from './distance.vpk?url'
+import { fetchPacked, undeltaU16, unshuffle } from './codec.js'
+
+let body, distanceReady
+export function prepareDistance() {
+  if (!distanceReady) {
+    distanceReady = fetchPacked(distanceUrl).then(({ meta, bin }) => {
+      const dv = meta.verts, dk = meta.idx
+      let off = 0
+      const u16Soa = (count) => {
+        const out = new Float32Array(dv * count)
+        for (let c = 0; c < count; c++) {
+          const raw = undeltaU16(unshuffle(bin, off, dv * 2, 2))
+          off += dv * 2
+          const lo = count === 3 ? meta.pMin[c] : meta.uMin[c]
+          const span = (count === 3 ? meta.pMax[c] : meta.uMax[c]) - lo
+          for (let i = 0; i < dv; i++) out[i * count + c] = lo + (raw[i] / 65535) * span
+        }
+        return out
+      }
+      const i8Soa = (count) => {
+        const out = new Float32Array(dv * count)
+        for (let c = 0; c < count; c++) {
+          for (let i = 0; i < dv; i++) {
+            const v = bin[off + i]
+            out[i * count + c] = (v > 127 ? v - 256 : v) / 127
+          }
+          off += dv
+        }
+        return out
+      }
+      const u8Soa = (count, scale) => {
+        const out = new Float32Array(dv * count)
+        for (let c = 0; c < count; c++) {
+          for (let i = 0; i < dv; i++) out[i * count + c] = bin[off + i] / scale
+          off += dv
+        }
+        return out
+      }
+      const pos = u16Soa(3)
+      const norm = i8Soa(3)
+      const col = u8Soa(3, 255)
+      const uv = u16Soa(2)
+      const jnt = u8Soa(4, 1)
+      const wgt = u8Soa(4, 255)
+      const idx = undeltaU16(unshuffle(bin, off, dk * 2, 2))
+      const g = new T.BufferGeometry()
+      g.setAttribute('position', new T.BufferAttribute(pos, 3))
+      g.setAttribute('normal', new T.BufferAttribute(norm, 3))
+      g.setAttribute('color', new T.BufferAttribute(col, 3))
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+      g.setAttribute('skinIndex', new T.BufferAttribute(jnt, 4))
+      g.setAttribute('skinWeight', new T.BufferAttribute(wgt, 4))
+      g.setIndex(new T.BufferAttribute(idx, 1))
+      g.userData.shared = true
+      body = g
+    }).catch((err) => {
+      distanceReady = null
+      throw err
+    })
+  }
+  return distanceReady
 }
-const body = geometry()
+
 const panels = ['Transfer', 'Raglan', 'Ripstop'],
   flips = new WeakMap(),
   reversedImages = new WeakMap()
@@ -57,6 +95,7 @@ function sheet(pieces, left, atlas) {
 function reverse(mat) {
   if (!flips.has(mat)) {
     const m = mat.clone()
+    m.userData = { ...m.userData, shared: false }
     flips.set(mat, m)
     if (reversedImages.has(mat.map)) {
       m.map = reversedImages.get(mat.map)
@@ -78,41 +117,18 @@ function reverse(mat) {
   }
   return flips.get(mat)
 }
-// The close tier shares the full GLB attributes, rig and PBR maps.
-const closeData = new Uint32Array(Uint8Array.from(atob(close), (c) => c.charCodeAt(0)).buffer)
-const reduced = new WeakMap()
-function closeMeshes(uniform, marker) {
-  let cursor = 0
-  const list = [...uniform.children, ...marker.children]
-    .filter((m) => m.isMesh)
-    .map((m) => {
-      const full = m.geometry,
-        n = closeData[cursor++],
-        ix = closeData.subarray(cursor, cursor + n)
-      cursor += n
-      if (!reduced.has(full)) {
-        const g = new T.BufferGeometry()
-        for (const [key, a] of Object.entries(full.attributes)) g.setAttribute(key, a)
-        if (ix.some((k) => k >= full.attributes.position.count)) throw Error('Close mesh order')
-        g.setIndex(new T.BufferAttribute(ix, 1))
-        reduced.set(full, g)
-      }
-      return { m, full, mid: reduced.get(full) }
-    })
-  if (cursor !== closeData.length) throw Error('Incomplete close tier')
-  return list
-}
+
 export function detail(object, i, style) {
-  const uniform = object.getObjectByName('Uniform'),
-    marker = object.getObjectByName('Marker')
+  const uniform = object.getObjectByName('Uniform')
   const full = uniform.children.find((m) => m.isSkinnedMesh)
   const material = new T.MeshLambertMaterial({
     vertexColors: true,
     color: 0xffffff,
     side: T.DoubleSide,
   })
-  const depth = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false })
-  const proxy = new T.SkinnedMesh(distant(body, style), material)
+  const farGeo = distant(body, style)
+  if (farGeo !== body) farGeo.userData = { ...farGeo.userData, shared: false }
+  const proxy = new T.SkinnedMesh(farGeo, material)
   proxy.bind(full.skeleton, full.bindMatrix)
   // Include the extended boots and marker in a conservative skinned bound.
   const bounds = new T.Sphere(new T.Vector3(0, 0.9, 0), 2.45)
@@ -120,7 +136,6 @@ export function detail(object, i, style) {
     mesh.boundingSphere = bounds
     mesh.frustumCulled = true
   }
-  for (const mesh of marker.children) if (mesh.isMesh) mesh.frustumCulled = true
   proxy.castShadow = true
   proxy.receiveShadow = true
   uniform.parent.add(proxy)
@@ -130,29 +145,30 @@ export function detail(object, i, style) {
   const pieces = uniform.children
     .filter((o) => panels.includes(o.material.name))
     .map((o) => ({ o, mat: o.material }))
-  const closeParts = closeMeshes(uniform, marker)
   let detailed = false,
-    macro = false
-  let tier = -1
+    closeKit = false,
+    tier = -1
   const center = new T.Vector3()
+  // Returns 0 (far body + proxy kit), 1 (near body + proxy kit), 2 (near body + full kit).
   return (cam, legacy) => {
     center.copy(object.position)
     center.y += 0.9
-    const reach = i === 0 ? 4.4 : 3.45
-    detailed = center.distanceToSquared(cam.position) < (reach + (detailed ? 0.45 : 0)) ** 2
+    const d2 = center.distanceToSquared(cam.position)
+    const reach = i === 0 ? 2.6 : 1.65
+    detailed = d2 < (reach + (detailed ? 0.15 : 0)) ** 2
     const near = legacy || detailed
-    macro = center.distanceToSquared(cam.position) < (macro ? 1.95 : 1.7) ** 2
-    const next = (legacy ? 8 : 0) + (near ? 4 : 0) + (macro ? 2 : 0) + Number(object.scale.x < 0)
-    if (next === tier) return near
+    closeKit = d2 < (closeKit ? 1.75 : 1.45) ** 2
+    const kitNear = legacy || closeKit
+    const next = (legacy ? 8 : 0) + (near ? 4 : 0) + (kitNear ? 2 : 0) + Number(object.scale.x < 0)
+    if (next === tier) return kitNear ? 2 : near ? 1 : 0
     tier = next
-    if (near) for (const { m, full, mid } of closeParts) m.geometry = legacy || macro ? full : mid
     uniform.visible = near
-    uniform.children.forEach((m) => (m.castShadow = legacy))
+    uniform.children.forEach((m) => (m.castShadow = legacy || near))
     const left = Number(object.scale.x < 0)
     for (const { o, mat } of pieces) o.material = left ? reverse(mat) : mat
     material.map = sheet(pieces, left, atlas)
-    proxy.visible = !legacy
-    proxy.material = near ? depth : material
-    return near
+    proxy.visible = !legacy && !near
+    proxy.material = material
+    return kitNear ? 2 : near ? 1 : 0
   }
 }

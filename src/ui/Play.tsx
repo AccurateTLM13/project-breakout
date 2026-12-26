@@ -152,10 +152,6 @@ export function Play({ save, update, restore, spec, exit, capture }: Props) {
   })
   const [, bumpCapUi] = useState(0)
   const staged = useRef(false)
-  if (cap && !staged.current) {
-    staged.current = true
-    capState.current.seed = stageScenario(game, cap.scenario, cap.seed)
-  }
   function show(m: Layer) {
     if (m === 'replay') track('replay_open', { point: game.number, camera: view.current })
     layerRef.current = m
@@ -771,6 +767,11 @@ export function Play({ save, update, restore, spec, exit, capture }: Props) {
     loadArena(game.range || game.spec.gear.marker === VANGUARD)
       .then((Ctor) => {
         if (cancelled) return
+        if (cap && !staged.current) {
+          staged.current = true
+          capState.current.seed = stageScenario(game, cap.scenario, cap.seed)
+          bumpCapUi((n) => n + 1)
+        }
         ArenaClass = Ctor
         sound.mode(false)
         if (!spec.watch) controller.capture()

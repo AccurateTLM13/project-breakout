@@ -1,4 +1,5 @@
-import rig from './kinematics.json' with { type: 'json' }
+import kinematicsUrl from './kinematics.vpk?url'
+import { fetchPacked, unshuffleF32 } from './codec.js'
 import { M, V, Q } from './math.js'
 import { contacts } from './contacts.js'
 import { exchange } from './exchange.js'
@@ -6,22 +7,54 @@ import { DT } from '../sim/content'
 import { bore } from './bore.js'
 const X = new V(1, 0, 0),
   Y = new V(0, 1, 0)
-const bind = rig.bind.map((a) => {
-  const m = new M()
-  m.elements.set(a)
-  return m
-})
-// Decode once. No mesh, scene graph library, clock or external assets at runtime.
-for (const clip of Object.values(rig.clips))
-  for (const track of clip.tracks) {
-    const rot = track.path === 'rotation',
-      n = rot ? 4 : 3,
-      data = rig.data[track.output]
-    track.times = rig.data[track.input]
-    track.keys = track.times.map((_, i) =>
-      rot ? new Q().copy(data.slice(i * n, i * n + n)) : new V(...data.slice(i * n, i * n + n)),
-    )
+let rig, bind, ready
+export function prepareRules() {
+  if (!ready) {
+    ready = fetchPacked(kinematicsUrl).then(({ meta, bin }) => {
+      let off = 0
+      const take = (count) => {
+        const arr = unshuffleF32(bin, off, count)
+        off += count * 4
+        return arr
+      }
+      const bindF = take(meta.counts.bind)
+      const rotF = take(meta.counts.rot)
+      const posF = take(meta.counts.pos)
+      const timeF = take(meta.counts.time)
+      bind = Array.from({ length: meta.counts.bind / 16 }, (_, i) => {
+        const m = new M()
+        m.elements.set(bindF.subarray(i * 16, i * 16 + 16))
+        return m
+      })
+      const decoded = {}
+      for (const [id, [kind, start, count]] of Object.entries(meta.dataMap)) {
+        if (kind === 0) {
+          decoded[id] = Array.from({ length: count }, (_, i) => {
+            const q = new Q()
+            q.copy([rotF[start + i * 4], rotF[start + i * 4 + 1], rotF[start + i * 4 + 2], rotF[start + i * 4 + 3]])
+            return q
+          })
+        } else if (kind === 1) {
+          decoded[id] = Array.from({ length: count }, (_, i) =>
+            new V(posF[start + i * 3], posF[start + i * 3 + 1], posF[start + i * 3 + 2]),
+          )
+        } else {
+          decoded[id] = timeF.subarray(start, start + count)
+        }
+      }
+      for (const clip of Object.values(meta.clips))
+        for (const track of clip.tracks) {
+          track.times = decoded[track.input]
+          track.keys = decoded[track.output]
+        }
+      rig = meta
+    }).catch((err) => {
+      ready = null
+      throw err
+    })
   }
+  return ready
+}
 class Joint {
   constructor({ name, translation, scale, rotation } = {}) {
     this.name = name
@@ -75,9 +108,21 @@ function create() {
   const muzzle = new Joint({ translation: [0.4643, 0, 0] })
   object.getObjectByName('Marker').attach(muzzle)
   const chest = object.getObjectByName('chest')
+  const clipNames = Object.keys(rig.clips)
+  const clipIds = new Map(clipNames.map((n, i) => [n, i]))
   const times = new Map(),
     tmpQ = new Q(),
-    tmpV = new V()
+    tmpV = new V(),
+    svBefore = new V(),
+    svFwd = new V(),
+    svAxis = new V(),
+    svHead = new V(),
+    svErr = new V(),
+    svTip = new V(),
+    svMuz = new V(),
+    sqAlign = new Q(),
+    sqBlend = new Q(),
+    smInv = new M()
   // Evaluate STEP and LINEAR channels on their own timelines before blending.
   function mix() {
     let total = 0
@@ -150,6 +195,28 @@ function create() {
   }
   // Record the blend, not a guessed stance. A frame can contain several
   // outgoing clips, each on its own timeline, even during a hand change.
+  // Pack active clip state into a caller-supplied number array for compact
+  // replay storage (avoids per-tick per-player object & string allocations).
+  function packInto(p, out) {
+    out.push(p.releasing ? 1 : 0, active.size)
+    for (const [name, weight] of active) out.push(clipIds.get(name), weight, times.get(name))
+    return transfer.snapshot()
+  }
+  function unpackFrom(p, buf, off, savedTransfer) {
+    p.releasing = buf[off++] === 1
+    const count = buf[off++]
+    active.clear()
+    times.clear()
+    for (let i = 0; i < count; i++) {
+      const name = clipNames[buf[off++]]
+      active.set(name, buf[off++])
+      times.set(name, buf[off++])
+    }
+    transfer.seek(savedTransfer)
+    p.exit = undefined
+    solve(p, true)
+    return off
+  }
   function snapshot(p) {
     const clips = []
     for (const [name, weight] of active) clips.push(name, weight, times.get(name))
@@ -169,7 +236,7 @@ function create() {
     solve(p, true)
   }
   function solve(p, seeking = false) {
-    shoulders.forEach((o, j) => o.position.copy(rest[j]))
+    for (let j = 0; j < shoulders.length; j++) shoulders[j].position.copy(rest[j])
     mix()
     const offset = (active.get('Crouching') || 0) * 0.65 * p.lean
     object.position.set(p.x + offset * Math.cos(p.yaw), 0, p.z + offset * Math.sin(p.yaw))
@@ -179,46 +246,57 @@ function create() {
     // Rotate the complete upper body, keeping both hands locked to the marker.
     const aim = p.releasing
       ? 1
-      : 1 - ['Running', 'Dive', 'Slide', 'Idle', 'HitReaction'].reduce((s, k) => s + (active.get(k) || 0), 0)
+      : 1 -
+        ((active.get('Running') || 0) +
+          (active.get('Dive') || 0) +
+          (active.get('Slide') || 0) +
+          (active.get('Idle') || 0) +
+          (active.get('HitReaction') || 0))
     if (aim > 0.0001) {
       const head = skull
-      const before = head.getWorldPosition(new V())
-      const forward = new V(
+      const before = head.getWorldPosition(svBefore)
+      svFwd.set(
         Math.sin(p.yaw) * Math.cos(p.pitch),
         Math.sin(p.pitch),
         -Math.cos(p.yaw) * Math.cos(p.pitch),
       )
       chest.parent.updateWorldMatrix(true, false)
-      const inv = chest.parent.matrixWorld.clone().invert()
+      smInv.elements.set(chest.parent.matrixWorld.elements)
+      smInv.invert()
       muzzle.updateWorldMatrix(true, false)
-      const axis = X.clone().transformDirection(muzzle.matrixWorld).transformDirection(inv)
-      chest.quaternion.premultiply(
-        new Q().slerp(new Q().setFromUnitVectors(axis, forward.transformDirection(inv)), aim),
-      )
+      svAxis.copy(X).transformDirection(muzzle.matrixWorld).transformDirection(smInv)
+      svFwd.transformDirection(smInv)
+      sqAlign.setFromUnitVectors(svAxis, svFwd)
+      sqBlend.copy([0, 0, 0, 1]).slerp(sqAlign, aim)
+      chest.quaternion.premultiply(sqBlend)
       // Pitch about the head to avoid displacing the mask behind cover.
-      const headShift = before.sub(head.getWorldPosition(new V()))
-      object.position.add(headShift)
+      const headPos = head.getWorldPosition(svHead)
+      before.sub(headPos)
+      object.position.add(before)
       // Set the two shoulder origins together to preserve the support hand on the grip.
       const { tip } = bore(p)
-      const err = new V().copy(tip).sub(muzzle.getWorldPosition(new V()))
-      const local = chest.matrixWorld.clone().invert()
-      const shift = err.transformDirection(local, false)
-      if (shift.norm() > 0.13 * aim) {
-        shift.normalize()
-        shift.set(shift.x * 0.13 * aim, shift.y * 0.13 * aim, shift.z * 0.13 * aim)
+      svTip.copy(tip)
+      svMuz.copy(muzzle.getWorldPosition(svHead))
+      svErr.copy(svTip).sub(svMuz)
+      smInv.elements.set(chest.matrixWorld.elements)
+      smInv.invert()
+      svErr.transformDirection(smInv, false)
+      if (svErr.norm() > 0.13 * aim) {
+        svErr.normalize()
+        svErr.set(svErr.x * 0.13 * aim, svErr.y * 0.13 * aim, svErr.z * 0.13 * aim)
       }
-      shoulders.forEach((o) => o.position.add(shift))
+      for (let j = 0; j < shoulders.length; j++) shoulders[j].position.add(svErr)
     }
     object.updateMatrixWorld(true)
     transfer.apply(p)
 
     fit(p, seeking)
     if (p.releasing) {
-      const { x, y, z } = muzzle.getWorldPosition(new V())
+      const { x, y, z } = muzzle.getWorldPosition(svMuz)
       p.exit = { x, y, z }
     }
   }
-  return { object, nodes, active, pose, snapshot, seek }
+  return { object, nodes, active, pose, snapshot, seek, packInto, unpackFrom }
 }
 // Invert the authored smoothstep so the release and recovery follow simulation height.
 function phase(x) {

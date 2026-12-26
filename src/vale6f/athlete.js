@@ -1,26 +1,183 @@
 import * as T from 'three'
 import { lightProbe, film } from '../arena/daylight'
 import { disposeScene } from '../arena/model'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import url from './Vale.glb?url'
+import valeUrl from './vale.vpk?url'
+import { fetchPacked, undeltaI16, undeltaU16, unshuffle, unshuffleF32 } from './codec.js'
 import { item } from '../sim/styles'
 import { marker, triggerPose } from '../arena/Marker'
 import { distantMarker } from '../arena/competitionMarker'
 import { paintMask } from './finishes.js'
 import { teams } from '../sim/teams'
 import { dress } from './uniform.js'
-import { detail } from './detail.js'
+import { detail, prepareDistance } from './detail.js'
 import { state } from './motion.js'
-import { release } from './paint.js'
+import { prepareRules, release } from './paint.js'
 import { clear } from '../sim/field'
 import { RADIUS } from '../sim/paint'
 
 const V = T.Vector3,
   Z = new V(0, 0, 1)
-let asset
+let asset, assetPromise
+
+function decodeBodyPrim(prim, bin, quant) {
+  const vc = prim.vc, ic = prim.ic
+  let off = prim.off
+  const pos = new Float32Array(vc * 3)
+  for (let c = 0; c < 3; c++) {
+    const raw = undeltaI16(unshuffle(bin, off, vc * 2, 2))
+    off += vc * 2
+    for (let i = 0; i < vc; i++) pos[i * 3 + c] = raw[i] / quant.pos
+  }
+  const nrm = new Float32Array(vc * 3)
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < vc; i++) {
+      const v = bin[off + i]
+      nrm[i * 3 + c] = (v > 127 ? v - 256 : v) / quant.nrm
+    }
+    off += vc
+  }
+  let uv = null
+  if (prim.hasUv) {
+    uv = new Float32Array(vc * 2)
+    for (let c = 0; c < 2; c++) {
+      const raw = undeltaU16(unshuffle(bin, off, vc * 2, 2))
+      off += vc * 2
+      for (let i = 0; i < vc; i++) uv[i * 2 + c] = raw[i] / quant.uv
+    }
+  }
+  const jnt = new Float32Array(vc * 4)
+  for (let c = 0; c < 4; c++) {
+    for (let i = 0; i < vc; i++) jnt[i * 4 + c] = bin[off + i]
+    off += vc
+  }
+  const wgt = new Float32Array(vc * 4)
+  for (let c = 0; c < 4; c++) {
+    for (let i = 0; i < vc; i++) wgt[i * 4 + c] = bin[off + i]
+    off += vc
+  }
+  for (let i = 0; i < vc; i++) {
+    const b = i * 4
+    const s = wgt[b] + wgt[b + 1] + wgt[b + 2] + wgt[b + 3] || 1
+    wgt[b] /= s; wgt[b + 1] /= s; wgt[b + 2] /= s; wgt[b + 3] /= s
+  }
+  const idx = undeltaU16(unshuffle(bin, off, ic * 2, 2))
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.BufferAttribute(pos, 3))
+  g.setAttribute('normal', new T.BufferAttribute(nrm, 3))
+  if (uv) g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+  g.setAttribute('skinIndex', new T.BufferAttribute(jnt, 4))
+  g.setAttribute('skinWeight', new T.BufferAttribute(wgt, 4))
+  g.setIndex(new T.BufferAttribute(idx, 1))
+  g.userData.shared = true
+  return g
+}
+
+async function loadVale() {
+  const { meta, bin } = await fetchPacked(valeUrl)
+  const bitmaps = {}
+  await Promise.all(
+    Object.entries(meta.textures).map(async ([key, span]) => {
+      const slice = bin.subarray(span.off, span.off + span.len)
+      const blob = new Blob([slice], { type: 'image/webp' })
+      bitmaps[key] = await createImageBitmap(blob)
+    }),
+  )
+  const texCache = new Map()
+  function tex(ref, srgb) {
+    if (!ref) return null
+    const [key, rx, ry] = ref
+    const id = `${key}|${rx}|${ry}|${srgb}`
+    if (!texCache.has(id)) {
+      const t = new T.Texture(bitmaps[key])
+      t.flipY = false
+      t.needsUpdate = true
+      t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace
+      if (rx > 1 || ry > 1) {
+        t.wrapS = t.wrapT = T.RepeatWrapping
+        t.repeat.set(rx, ry)
+      }
+      t.userData.shared = true
+      texCache.set(id, t)
+    }
+    return texCache.get(id)
+  }
+  const materials = meta.materials.map((m) => {
+    const params = {
+      name: m.name,
+      color: new T.Color().setRGB(m.color[0], m.color[1], m.color[2]),
+      metalness: m.metalness,
+      roughness: m.roughness,
+      side: m.doubleSided ? T.DoubleSide : T.FrontSide,
+    }
+    if (m.map) params.map = tex(m.map, true)
+    if (m.mrMap) params.roughnessMap = params.metalnessMap = tex(m.mrMap, false)
+    if (m.normMap) {
+      params.normalMap = tex(m.normMap, false)
+      if (m.normScale !== undefined) params.normalScale = new T.Vector2(m.normScale, m.normScale)
+    }
+    const mat =
+      m.clearcoat !== undefined
+        ? new T.MeshPhysicalMaterial({
+            ...params,
+            clearcoat: m.clearcoat,
+            clearcoatRoughness: m.clearcoatRoughness,
+          })
+        : new T.MeshStandardMaterial(params)
+    mat.userData.shared = true
+    return mat
+  })
+  const prims = meta.prims.map((p) => ({
+    geometry: decodeBodyPrim(p, bin, meta.quant),
+    material: materials[p.mat],
+  }))
+  const ibm = unshuffleF32(bin, meta.ibm.off, meta.joints.length * 16)
+  const boneInverses = Array.from(
+    { length: meta.joints.length },
+    (_, i) => new T.Matrix4().fromArray(ibm, i * 16),
+  )
+  const jointsSet = new Set(meta.joints)
+  return { meta, prims, boneInverses, jointsSet }
+}
+
+function cloneActor() {
+  const { meta, prims, boneInverses, jointsSet } = asset
+  const nodes = meta.nodes.map((n, i) => {
+    const o = jointsSet.has(i) ? new T.Bone() : new T.Group()
+    if (n.name) o.name = T.PropertyBinding.sanitizeNodeName(n.name)
+    if (n.t) o.position.fromArray(n.t)
+    if (n.r) o.quaternion.fromArray(n.r)
+    if (n.s) o.scale.fromArray(n.s)
+    return o
+  })
+  meta.nodes.forEach((n, i) => {
+    for (const c of n.children) nodes[i].add(nodes[c])
+  })
+  const bones = meta.joints.map((i) => nodes[i])
+  const skeleton = new T.Skeleton(bones, boneInverses)
+  const uniformNode = nodes[meta.nodes.findIndex((n) => n.uniform)]
+  const bindMatrix = new T.Matrix4()
+  for (const { geometry, material } of prims) {
+    const mesh = new T.SkinnedMesh(geometry, material)
+    mesh.bind(skeleton, bindMatrix)
+    uniformNode.add(mesh)
+  }
+  const root = new T.Group()
+  for (const r of meta.roots) root.add(nodes[r])
+  return root
+}
+
 export async function prepareCharacter() {
-  if (!asset) asset = await new GLTFLoader().loadAsync(url)
+  if (!assetPromise) {
+    assetPromise = Promise.all([
+      prepareRules(),
+      prepareDistance(),
+      loadVale().then((data) => { asset = data }),
+    ]).catch((err) => {
+      assetPromise = null
+      throw err
+    })
+  }
+  await assetPromise
 }
 
 // All catalog models are authored along -Z. Find the front ring of the metal
@@ -101,7 +258,7 @@ export function createCharacter(arena, probe, game) {
   const prints = new Map()
   const actors = arena.crew.map((_, i) => actor(i))
   function actor(i) {
-    const object = clone(asset.scene)
+    const object = cloneActor()
     const player = game.players[i]
     const team = teams[player.side ? game.spec.away : game.spec.home]
     const style = game.spec.style
@@ -113,6 +270,7 @@ export function createCharacter(arena, probe, game) {
       if (o.isMesh) {
         if (arena.software && o.material.metalness > 0.5) {
           o.material = o.material.clone()
+          o.material.userData = { ...o.material.userData, shared: false }
           o.material.envMap = probe
           o.material.envMapIntensity = 0.55
         }
@@ -133,19 +291,18 @@ export function createCharacter(arena, probe, game) {
     const anchor = object.getObjectByName('Marker')
     let index = player.gear.marker
     let sync = attachCatalog(anchor, player.gear, personal, true)
-    function weapon(p, near, seconds) {
+    function weapon(p, nearKit, seconds) {
       if (p.gear.marker !== index) {
         disposeScene(anchor)
         index = p.gear.marker
         sync = attachCatalog(anchor, p.gear, personal, true)
         update(true)
       }
-      sync(p, near, seconds)
+      sync(p, nearKit, seconds)
     }
     let targets
     function present(p) {
       const rig = state(p)
-
       targets ??= rig.nodes.map((n) => object.getObjectByName(n.name))
       copyPose(object, rig, targets)
       update(true)
@@ -165,7 +322,8 @@ export function createCharacter(arena, probe, game) {
     a.object.visible = runner.shadow.visible = !hide && (p.alive || (age >= 0 && age < 0.65))
     if (!a.object.visible) return true
     a.present(p)
-    a.weapon(p, a.lod(arena.cam, false), time)
+    const tier = a.lod(arena.cam, false)
+    a.weapon(p, tier >= 2, time)
     // Preserve the existing contact shadow without animating the hidden stock mesh.
     const x = p.previousX + (p.x - p.previousX) * alpha,
       z = p.previousZ + (p.z - p.previousZ) * alpha
@@ -287,7 +445,7 @@ export function previewCharacter(canvas, athlete, gear) {
   }
   function show(style, slot) {
     clearObject()
-    object = clone(asset.scene)
+    object = cloneActor()
     dress(object, palette(teams[0], style), athlete, new Map())
     paintMask(object, style)
     const gun = object.getObjectByName('Marker')

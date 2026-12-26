@@ -116,7 +116,8 @@ function print(panel, team, player, cloth) {
   // Preserve the woven surface from the blank trouser panel and the model's normal maps.
   ctx.globalCompositeOperation = 'screen'
   ctx.globalAlpha = 0.32
-  for (let x = 0; x < canvas.width * 2; x += 512) ctx.drawImage(cloth, 512, 0, 512, 1024, x, 0, 512, 1024)
+  for (let x = 0; x < canvas.width * 2; x += 512)
+    ctx.drawImage(cloth, 0, 0, cloth.width, cloth.height, x, 0, 512, 1024)
   const map = new CanvasTexture(canvas)
   map.flipY = false
   map.colorSpace = SRGBColorSpace
@@ -139,9 +140,11 @@ export function dress(object, team, player, cache) {
       ])
       if (!cache.has(key)) cache.set(key, print(name, team, player, cloth))
       mesh.material = mesh.material.clone()
+      mesh.material.userData = { ...mesh.material.userData, shared: false }
       mesh.material.map = cache.get(key)
     } else if (name === 'Lagoon' || name === 'Vermilion') {
       mesh.material = mesh.material.clone()
+      mesh.material.userData = { ...mesh.material.userData, shared: false }
       mesh.material.color.set(name === 'Lagoon' ? team.accent : team.primary)
     }
   }
