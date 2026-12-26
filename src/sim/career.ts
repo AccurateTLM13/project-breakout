@@ -103,9 +103,18 @@ export function parseSave(raw: string | null): Save | null {
       ['muted', 'motion', 'music', 'invert'].some(
         (k) => s.settings?.[k] !== undefined && typeof s.settings[k] !== 'boolean',
       ) ||
-      !s.results.every((r: Fixture) => r.score.every((n: number) => Number.isSafeInteger(n) && n >= 0))
+      !s.results.every((r: Fixture) => r.score.every((n: number) => Number.isSafeInteger(n) && n >= 0)
+        && Math.max(...r.score) === 2 && r.score[0] !== r.score[1])
     )
       return null
+    // Each Cup round records two distinct race-to-two matches. Validate
+    // pairings against the stored results, without resimulating past games.
+    for (let i = 0; i < s.results.length; i += 2) {
+      const round = fixture({ ...s, results: s.results.slice(0, i) })
+      const [home, other] = s.results.slice(i, i + 2)
+      if (home.a !== 0 || home.b !== round.away || other.a !== round.rest[0] || other.b !== round.rest[1])
+        return null
+    }
     const binds = defaultBinds()
     if (s.settings?.binds !== undefined) {
       if (!s.settings.binds || typeof s.settings.binds !== 'object') return null

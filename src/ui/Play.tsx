@@ -108,16 +108,16 @@ type Layer = '' | 'pause' | 'quit' | 'settings' | 'guide' | 'point' | 'final' | 
 interface Props {
   save: Save
   update: (s: Save) => void
+  restore?: (s: Save) => void
   spec: MatchSpec
   exit: (page: Back) => void
   capture?: CaptureConfig | null
 }
-export function Play({ save, update, spec, exit, capture }: Props) {
+export function Play({ save, update, restore, spec, exit, capture }: Props) {
   const cap = capture ?? null
   const canvas = useRef<HTMLCanvasElement>(null)
   const arena = useRef<Arena | undefined>(undefined),
     input = useRef<Input | undefined>(undefined)
-  const suppressLost = useRef(false)
   const [diagCopied, setDiagCopied] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -461,10 +461,6 @@ export function Play({ save, update, spec, exit, capture }: Props) {
     }
     const stop = (e: Event) => {
       e.preventDefault()
-      if (suppressLost.current) {
-        suppressLost.current = false
-        return
-      }
       recordRendererFailure('contextlost', 'WebGL context lost (OS/GPU memory pressure)')
       trackError(new Error('WebGL context lost'), 'play')
       show('error')
@@ -472,14 +468,7 @@ export function Play({ save, update, spec, exit, capture }: Props) {
     const restored = () => {
       // Automatic recovery: rebuild the arena from scratch on the restored context.
       if (layerRef.current !== 'error') return
-      suppressLost.current = true
-      try {
-        arena.current?.dispose()
-      } catch {
-        /* already gone */
-      }
-      arena.current = undefined
-      show('')
+      retryRenderer()
     }
     window.addEventListener('blur', pause)
     document.addEventListener('pointerlockchange', lock)
@@ -812,14 +801,10 @@ export function Play({ save, update, spec, exit, capture }: Props) {
     exit(spec.mode === 'cup' ? 'cup' : 'home')
   }
   function retryRenderer() {
-    suppressLost.current = true
-    try {
-      arena.current?.dispose()
-    } catch {
-      /* already gone */
-    }
-    arena.current = undefined
+    // A failed constructor never scheduled the next frame. Restart the
+    // effect on a fresh canvas, keeping the match, tape and awards intact.
     show('')
+    setAttempt(n => n + 1)
   }
   async function copyDiag() {
     setDiagCopied(await copyDiagnostics())
@@ -828,7 +813,7 @@ export function Play({ save, update, spec, exit, capture }: Props) {
   const cs = capState.current
   return (
     <div className={cap ? 'match-root capture' : 'match-root'}>
-      <canvas ref={canvas} aria-label="First person speedball arena" />
+      <canvas key={attempt} ref={canvas} aria-label="First person speedball arena" />
       {cap && cs.panel && !layer && (
         <div className="capture-panel">
           <strong>Capture mode</strong>
@@ -914,7 +899,7 @@ export function Play({ save, update, spec, exit, capture }: Props) {
                 update={(settings) => update({ ...save, settings })}
                 help={() => show('guide')}
                 save={save}
-                replace={update}
+                replace={restore ?? update}
               />
             ) : layer === 'guide' ? (
               <Guide

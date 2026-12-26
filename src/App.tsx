@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadKitPreview, preloadArena } from './arena/lazy'
 import { cover } from 'virtual:media'
-import { parseSave, readSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
+import { parseSave, rookie, SAVE_KEY, setup, type Save } from './sim/career'
 import { dailyBadge } from './sim/daily'
 import { squad, type MatchSpec } from './sim/content'
 import { sound } from './sound'
@@ -72,9 +72,11 @@ function seenAlpha() {
 }
 function load() {
   try {
-    return readSave(localStorage.getItem(SAVE_KEY))
+    const raw = localStorage.getItem(SAVE_KEY)
+    const save = parseSave(raw)
+    return { save: save ?? rookie(), blocked: raw !== null && !save }
   } catch {
-    return rookie()
+    return { save: rookie(), blocked: true }
   }
 }
 function seed() {
@@ -90,7 +92,13 @@ const particles = Array.from({ length: 29 }, (_, i) => ({
 }))
 
 export default function App() {
-  const [save, update] = useState<Save>(load)
+  const [initial] = useState(load)
+  const [save, update] = useState<Save>(initial.save)
+  const [blocked, blockWrites] = useState(initial.blocked)
+  function restoreCareer(next: Save) {
+    update(next)
+    blockWrites(false)
+  }
   const [persistent, persist] = useState(true)
   const [page, navigate] = useState<Page>(CAPTURE ? 'match' : 'home')
   const [modal, setModal] = useState<'' | 'controls' | 'settings' | 'alpha' | 'feedback'>(() => {
@@ -124,14 +132,17 @@ export default function App() {
     if (gate) track('device_gate', { stage: 'shown', viewport: `${innerWidth}x${innerHeight}` })
   }, [gate])
   useEffect(() => {
+    sound.apply(save.settings)
+    // Leave unreadable or newer data untouched until a valid career replaces it.
+    if (blocked) return
     try {
       const next = JSON.stringify(save)
       if (localStorage.getItem(SAVE_KEY) !== next) localStorage.setItem(SAVE_KEY, next)
+      persist(true)
     } catch {
       persist(false)
     }
-    sound.apply(save.settings)
-  }, [save])
+  }, [save, blocked])
   useEffect(() => {
     // An active match owns its snapshot. Ignore stale events queued before a newer edit.
     if (page === 'match') return
@@ -139,7 +150,8 @@ export default function App() {
       if (event.key !== SAVE_KEY || !event.newValue) return
       if (event.storageArea !== localStorage || localStorage.getItem(SAVE_KEY) !== event.newValue) return
       const incoming = parseSave(event.newValue)
-      if (incoming) update(incoming)
+      if (incoming) restoreCareer(incoming)
+      else blockWrites(true)
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -207,7 +219,7 @@ export default function App() {
   return (
     <div className={`app ${page !== 'home' ? 'subpage' : ''}`} style={ink}>
       {playing ? (
-        <Play spec={spec} save={save} update={update} exit={navigate} capture={CAPTURE} />
+        <Play spec={spec} save={save} update={update} restore={restoreCareer} exit={navigate} capture={CAPTURE} />
       ) : (
         <>
           <div className="backdrop" aria-hidden="true">
@@ -263,7 +275,9 @@ export default function App() {
                 setModal('feedback')
               }}
             />
-            {!persistent && <p className="notice !top-2">Storage unavailable. Progress is temporary.</p>}
+            {blocked ? (
+              <p className="notice !top-2">Career unreadable. Progress is temporary. Import a valid career in Settings to restore saving.</p>
+            ) : !persistent && <p className="notice !top-2">Storage unavailable. Progress is temporary.</p>}
           </div>
           {!gate && modal && (
             <Overlay close={back} wide={modal === 'controls' || modal === 'alpha' || modal === 'feedback'}>
@@ -299,7 +313,7 @@ export default function App() {
                   close={back}
                   help={help}
                   save={save}
-                  replace={update}
+                  replace={restoreCareer}
                 />
               )}
             </Overlay>
