@@ -1,3 +1,4 @@
+import { careerLevel, levelSize } from '../sim/styles'
 import type { CSSProperties } from 'react'
 import { type Save } from '../sim/career'
 
@@ -92,7 +93,7 @@ export function Crest({ team = 0 }: { team?: number }) {
     </svg>
   )
 }
-export const level = (xp: number) => String(Math.floor(xp / 500) + 1).padStart(2, '0')
+export const level = (xp: number) => String(careerLevel(xp)).padStart(2, '0')
 export function Identity({ save }: { save: Save }) {
   return (
     <div className="identity flex items-center">
@@ -102,7 +103,7 @@ export function Identity({ save }: { save: Save }) {
         <div className="xp flex items-center">
           <b>LVL {level(save.xp[0])}</b>
           <i>
-            <i style={{ width: `${(save.xp[0] % 500) / 5}%` }} />
+            <i style={{ width: `${(save.xp[0] % levelSize) * 100 / levelSize}%` }} />
           </i>
         </div>
       </div>

@@ -25,6 +25,7 @@ import { dailyPlan, dayKey } from '../sim/daily'
 import { loadDaily } from './dailyStore'
 import { type Bunker, type Kind, makeLayout, navigation, SELECTABLE_HOME, spawnOf, stance } from '../sim/field'
 import { Action, Cycle, Title } from './Menu'
+import { StyleLocker } from './StyleLocker'
 import { Crest, level } from './Brand'
 import { venues, horizon } from 'virtual:media'
 
@@ -545,13 +546,18 @@ export function Loadout({
   done,
   range,
 }: Store & { children: React.ReactNode; done: () => void; range: () => void }) {
+  const [styling,setStyling] = useState(false)
+  if (__VALE6F__ && styling) return <StyleLocker save={save} update={update} close={()=>setStyling(false)} />
   const g = save.gear,
     set = (edits: Partial<Gear>) => update({ ...save, gear: { ...g, ...edits } })
   const fireIdx = Math.max(0, FIRE_MODES.indexOf(g.fireMode ?? 'auto'))
   return (
     <main className="interior split">
       <section className="stack">
-        <Title over="Player equipment">Loadout</Title>
+        <div className="flex items-center justify-between">
+          <Title over="Player equipment">Loadout</Title>
+          {__VALE6F__ && <button className="text-button" data-nav onClick={()=>setStyling(true)}>Style <ChevronRight /></button>}
+        </div>
         <div>
           <Cycle
             label="Marker"

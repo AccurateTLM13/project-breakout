@@ -997,3 +997,20 @@ h3,
   width: 1em;
   height: 1em;
 }
+
+.locker .stack {gap: min(2.5vh, 1.5em)}
+.locker .kit-preview canvas {width:100%; height:70%}
+.locker .kit-preview .text-button {font-size:1em; margin-top:.6em; color:var(--lime)}
+.style-slots {display:flex; gap:1.15em; margin-bottom:1em}
+.style-slots button {font:italic 700 1.22em var(--display); text-transform:uppercase; color:#b0b6bf}
+.style-slots button[aria-pressed=true] {color:var(--lime)}
+.style-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55em}
+.style-grid button {display:flex; align-items:center; gap:.75em; padding:.78em; text-align:left; background:#141a21e8; border:1px solid #ffffff24}
+.style-grid button[aria-pressed=true] {background:#2a343e; border-color:var(--lime)}
+.style-grid i {width:2.1em; height:2.6em; transform:skew(-7deg)}
+.style-grid span {font:italic 700 1.2em var(--display);text-transform:uppercase}
+.style-grid small {display:block; font:600 .61em/1.6 system-ui; letter-spacing:.05em; color:#b5c0cf}
+.style-grid svg {width:1em;margin-left:auto}
+.locker .action-row {min-height:3.6em;display:flex;align-items:center}
+@media(max-width:900px){.locker.split{gap:2vw;grid-template-columns: 1.3fr 1fr;padding-inline:4vw}.style-grid button{gap:.45em;padding:.5em}.style-grid i{width:1.4em}}
+@media(max-width:620px){.locker.split{display:flex;flex-direction:column;align-items:stretch}.locker .kit-preview{height:22em}}

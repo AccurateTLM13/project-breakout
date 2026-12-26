@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+declare const __VALE6F__: boolean
+
 declare module 'virtual:media' {
   export const cover: string
   export const horizon: string

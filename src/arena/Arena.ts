@@ -1,6 +1,8 @@
 import * as T from 'three'
+import { createCharacter } from '../vale6f/view'
+export { prepareCharacter } from '../vale6f/view'
 import { MOBILE_PIXEL_BUDGET, recordRendererFailure, rendererPlan } from './glprobe'
-import { canvasMap, disposeScene } from './model'
+import { canvasMap, disposeScene, releaseShared } from './model'
 import { normals, randomSource, softwareMaterials } from './surfaces'
 import { film, lightProbe, rigLighting, sunlight } from './daylight'
 import { stadium } from './stadium'
@@ -12,6 +14,7 @@ import { clamp, DT } from '../sim/content'
 import { type Impact } from '../sim/paint'
 import { type Settings } from '../sim/career'
 import { type Match } from '../sim/match'
+import { advanceHand } from '../sim/player'
 
 const acid = new T.Color(0xeaff24),
   pink = new T.Color(0xff4876)
@@ -101,6 +104,7 @@ export class Arena {
   private loadShift = 0
   private shiftRate = 0
   crew: Runner[] = []
+  private readonly vale: ReturnType<typeof createCharacter>
   model: T.Group
   balls = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial(), 250)
   marks = new T.InstancedMesh(
@@ -209,7 +213,7 @@ export class Arena {
       this.scene.add(pool)
     }
     this.lightView = rigLighting(this.rigScene, this.probe)
-    this.model = marker(g.spec.gear, true)
+    this.model = marker(g.spec.gear, true, g.spec.style?.finish)
     this.kitMarker = g.spec.gear.marker
     this.rigScene.add(this.model)
     this.slide = this.model.getObjectByName('stroke')
@@ -219,6 +223,7 @@ export class Arena {
       this.fallback = softwareMaterials(this.scene)
       this.kitFallback = softwareMaterials(this.rigScene)
     }
+    this.vale = createCharacter(this, this.probe, g)
     this.flip = g.spec.gear.hand
     this.cw = this.canvas.clientWidth
     this.ch = this.canvas.clientHeight
@@ -382,9 +387,9 @@ export class Arena {
       })
     }
   }
-  private paint(g: Match, lag: number) {
+  private paint(g: Match, lag: number, firstPerson = -1) {
     const sig = `${g.seconds - lag}|${g.balls.length}|${this.flecks.length}`
-    if (sig === this.paintSig) return
+    if (sig === this.paintSig && !this.vale) return
     this.paintSig = sig
     const obj = this.moving
     let count = 0
@@ -395,6 +400,7 @@ export class Arena {
       const length = 0.038 + Math.min(0.05, b.age * 0.07)
       obj.scale.set(length, length, 0.134)
       obj.quaternion.setFromUnitVectors(forward, this.axis.set(b.vx, b.vy, b.vz).normalize())
+      this.vale?.project(obj, g, b, lag, firstPerson)
       obj.updateMatrix()
       this.balls.setMatrixAt(count, obj.matrix)
       this.balls.setColorAt(count++, b.by >= 5 ? pink : acid)
@@ -520,7 +526,9 @@ export class Arena {
     for (const runner of g.players) {
       const near = s.quality === 2 && !top && (runner.x - camera.position.x) ** 2 +
         (runner.z - camera.position.z) ** 2 < 60
-      this.crew[runner.id].update(runner, fpView && runner === p, g.seconds, runner.alive ? alpha : 1, near)
+      const hidden = fpView && runner === p
+      if (!this.vale?.show(runner, hidden, g.seconds, alpha))
+        this.crew[runner.id].update(runner, hidden, g.seconds, runner.alive ? alpha : 1, near)
       if (cap && !this.captureHud) continue
       if (!runner.alive || (!top && !capFree && (runner === p || runner.side !== p.side))) continue
       const { x, y, z } = runner.eye
@@ -560,18 +568,20 @@ export class Arena {
         mesh.head.rotation.x = -kick * kick * 0.45
       }
     }
-    this.paint(g, (1 - alpha) * DT)
+    // The first-person barrel depends on the finished recoil and hand transforms.
+    const deferWorld = this.vale && fpView && p.alive
+    if (!deferWorld) this.paint(g, (1 - alpha) * DT)
     const gfx = this.renderer
     gfx.info.reset()
     gfx.clear()
-    gfx.render(this.scene, camera)
+    if (!deferWorld) gfx.render(this.scene, camera)
     if (!top && !sideline && !capFree && p.alive) {
       // Spectators and range hot-swaps see the kit belonging to this player, including its cycle animation.
       if (this.kitOwner !== id || this.kitMarker !== p.gear.marker) {
         this.kitFallback?.dispose()
         this.rigScene.remove(this.model)
         disposeScene(this.model)
-        this.model = marker(p.gear, true)
+        this.model = marker(p.gear, true, id === 0 ? g.spec.style?.finish : undefined)
         this.rigScene.add(this.model)
         this.slide = this.model.getObjectByName('stroke')
         this.trigger = triggerPose(this.model)
@@ -622,7 +632,7 @@ export class Arena {
       const reach = reloadReach(progress) * motion
       this.support.position.set(-.075 * reach, -.19 * reach, .084 * reach)
       this.support.rotation.set(.24 * reach, 0, -.18 * reach)
-      this.flip += clamp(p.hand - this.flip, -dt * 9, dt * 9)
+      this.flip = p.replayHand ?? advanceHand(this.flip, p.hand, dt)
       this.tilt += (run + reload + (g.phase === 'ready' ? 0.58 : 0) - this.tilt) * blend
       const side = Math.sign(this.flip) || p.hand
       if (this.hand !== side) {
@@ -651,6 +661,11 @@ export class Arena {
         'YXZ',
       )
       this.lightView(camera, this.keyVisibility)
+      if (this.vale) {
+        this.vale.mount()
+        this.paint(g, (1 - alpha) * DT, id)
+        gfx.render(this.scene, camera)
+      }
       gfx.clearDepth()
       gfx.render(this.rigScene, this.view)
     } else this.actor = sideline ? id : -1
@@ -661,6 +676,8 @@ export class Arena {
     this.ro?.disconnect()
     this.fallback?.dispose()
     this.kitFallback?.dispose()
+    releaseShared(this.scene)
+    releaseShared(this.rigScene)
     disposeScene(this.scene)
     disposeScene(this.rigScene)
     this.probe.dispose()

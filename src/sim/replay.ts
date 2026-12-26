@@ -1,10 +1,11 @@
 import { clamp, DT, POINT_SECONDS, type MatchSpec } from './content'
 import { Match } from './match'
+import { recordPresentation } from '../vale6f/rules'
 import type { Impact } from './paint'
-import type { Stance } from './player'
+import { advanceHand, type Stance } from './player'
 
 const poses: Stance[] = ['Stand', 'Sprint', 'Crouch', 'Dive', 'Slide']
-const width = 24
+const width = 25
 const size = 10 * width
 const frames = Math.ceil(POINT_SECONDS / DT) + 1
 export type Moment = { time: number; actor: number; target: number; label: string }
@@ -14,6 +15,7 @@ export type Moment = { time: number; actor: number; target: number; label: strin
 export class PointTape {
   private actors = new Float32Array(frames * size)
   private paint: Float32Array[] = []
+  private presentation: ReturnType<typeof recordPresentation>[] = []
   readonly hits: { time: number; hit: Impact }[] = []
   readonly moments: Moment[] = []
   readonly view: Match
@@ -23,6 +25,7 @@ export class PointTape {
     this.view.phase = 'live'
   }
   reset() {
+    this.presentation.length = 0
     this.paint.length = this.hits.length = this.moments.length = 0
     this.duration = 0
   }
@@ -57,6 +60,9 @@ export class PointTape {
       a[j++] = p.balls
       a[j++] = p.pods
       a[j++] = Number(p.needsPump)
+      // Cuts use a large render delta. Derive hand travel from point time
+      // instead of letting that delta snap the marker to the other shoulder.
+      a[j] = t ? advanceHand(a[j - size], p.hand, DT) : p.hand
     }
     const balls = new Float32Array(game.balls.length * 8)
     let j = 0
@@ -71,6 +77,7 @@ export class PointTape {
       balls[j++] = b.age
     }
     this.paint[t] = balls
+    this.presentation[t] = recordPresentation(game)
     for (const event of game.effects) {
       if (event.kind !== 'paint') continue
       const hit = event.hit
@@ -136,6 +143,7 @@ export class PointTape {
       p.balls = a[j++]
       p.pods = a[j++]
       p.needsPump = !!a[j++]
+      p.replayHand = mix()
     }
     const balls = this.paint[tick]
     g.balls.length = 0
@@ -147,6 +155,7 @@ export class PointTape {
         vz: balls[i + 5], by: balls[i + 6], age: balls[i + 7] + dt,
       })
     }
+    this.presentation[tick]?.(g)
     return g
   }
 }

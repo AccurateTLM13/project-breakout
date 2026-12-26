@@ -62,6 +62,7 @@ export default defineConfig(({ mode }) => {
   const standalone = mode !== 'web' && mode !== 'alpha' && mode !== 'mirror'
   return {
     base: './',
+    define: { __VALE6F__: JSON.stringify(process.env.VALE6F === '1') },
     plugins: [
       react(),
       tailwindcss(),
@@ -69,6 +70,11 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
+        // Build-time opt-in keeps the character, pose data and rules out of stock builds.
+        ...(process.env.VALE6F === '1' ? {
+          '../vale6f/rules': path.resolve(__dirname, 'src/vale6f/paint.js'),
+          '../vale6f/view': path.resolve(__dirname, 'src/vale6f/athlete.js'),
+        } : {}),
         '@': path.resolve(__dirname, 'src'),
         'virtual:media': path.resolve(__dirname, standalone ? 'src/art/media.standalone.ts' : 'src/art/media.web.ts'),
       },

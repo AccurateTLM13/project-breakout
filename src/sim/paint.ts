@@ -87,7 +87,7 @@ function sphere(b: Ball, dx: number, dy: number, dz: number, s: Point, end: Shap
   return disc < 0 ? Infinity : (proj - Math.sqrt(disc)) / len
 }
 
-export function advance(ball: Ball, field: Bunker[], players: Player[], targets?: RangeTarget[]): Impact | 'gone' | null {
+export function advance(ball: Ball, field: Bunker[], players: Player[], targets?: RangeTarget[], fitted = false): Impact | 'gone' | null {
   const dx = ball.vx * travel,
     dy = ball.vy * travel - dropStep,
     dz = ball.vz * travel
@@ -119,7 +119,9 @@ export function advance(ball: Ball, field: Bunker[], players: Player[], targets?
     if (!p.alive || ball.by === p.id) continue
     const x = ball.x - p.x,
       z = ball.z - p.z
-    if (Math.abs(x) > 2.6 || Math.abs(z) > 2.6 || ball.y > 3) continue
+    // Fitted athletes can extend a boot behind the origin during a dive.
+    if (Math.abs(x) > 2.6 + (fitted ? Math.abs(dx) : 0) ||
+        Math.abs(z) > 2.6 + (fitted ? Math.abs(dz) : 0) || ball.y > 3) continue
     // Only unobstructed passes close to the actual pose generate pressure.
     if (p.side !== +(ball.by >= 5) && x * x + z * z < 2.2 &&
         Math.abs(ball.y - p.eye.y) < 1 && clear(field, ball, p.eye))

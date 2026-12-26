@@ -83,6 +83,7 @@ if (pending.length || checkMarkers || checkBunkers) {
   const { chromium } = await import('playwright')
   const server = await createServer({
     configFile: false, publicDir: false, logLevel: 'error', cacheDir: '.cache/art-vite',
+    define: { __VALE6F__: JSON.stringify(process.env.VALE6F === '1') },
     server: { host: '127.0.0.1', port: 5193 },
     resolve: { alias: { 'virtual:media': join(process.cwd(), 'src/art/media.web.ts') } },
     optimizeDeps: { entries: ['tools/art/render.ts'] },
