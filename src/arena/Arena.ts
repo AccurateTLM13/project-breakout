@@ -2,7 +2,7 @@ import * as T from 'three'
 import { createCharacter } from '../vale6f/view'
 export { prepareCharacter } from '../vale6f/view'
 import { MOBILE_PIXEL_BUDGET, recordRendererFailure, rendererPlan } from './glprobe'
-import { canvasMap, disposeScene } from './model'
+import { canvasMap, disposeScene, releaseShared } from './model'
 import { normals, randomSource, softwareMaterials } from './surfaces'
 import { film, lightProbe, rigLighting, sunlight } from './daylight'
 import { stadium } from './stadium'
@@ -676,6 +676,8 @@ export class Arena {
     this.ro?.disconnect()
     this.fallback?.dispose()
     this.kitFallback?.dispose()
+    releaseShared(this.scene)
+    releaseShared(this.rigScene)
     disposeScene(this.scene)
     disposeScene(this.rigScene)
     this.probe.dispose()
