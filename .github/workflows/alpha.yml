@@ -55,6 +55,7 @@ jobs:
         run: npm run build:alpha
         env:
           VITE_BUILD_ID: ${{ github.sha }}
+          VALE6F: '1'
       - name: Check alpha build
         if: inputs.target == 'alpha'
         run: npm run test:alpha
