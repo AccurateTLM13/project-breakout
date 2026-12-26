@@ -36,7 +36,7 @@ async function run(label, test) {
   try {
     await test({ p, ctx, home, raw, save, live, click, button, assets })
     assert.deepEqual(errors, [])
-    assert.deepEqual(assets.filter(s => /^stock\/assets\/(Vale-|athlete-)|^stock\/.*\.glb/.test(s)), [])
+    assert.deepEqual(assets.filter(s => /^stock\/assets\/(Vale-|vale-|athlete-|kinematics-|distance-)|^stock\/.*\.(glb|vpk)/.test(s)), [])
     console.log('PASS', label)
   } catch (err) {
     console.error('FAIL', label, err.message.slice(0, 500), errors, (await p.locator('body').innerText()).slice(0, 220))
@@ -148,7 +148,7 @@ try {
       assert.deepEqual(await save(), before)
     })
     await run(v + ' interrupted load', async ({ p, home, save, click, live }) => {
-      const path = v === 'vale' ? '**/Vale-*.glb' : '**/Arena-*.js'
+      const path = v === 'vale' ? '**/vale-*.vpk' : '**/Arena-*.js'
       let held
       const started = new Promise(resolve => {
         p.route(path, route => { held = route; resolve() }, { times: 1 })
@@ -230,7 +230,7 @@ try {
       assert.deepEqual(await save(), before)
     })
     await run(v + ' asset retry', async ({ p, home, click, live, save }) => {
-      const path = v === 'vale' ? '**/Vale-*.glb' : '**/Arena-*.js'
+      const path = v === 'vale' ? '**/vale-*.vpk' : '**/Arena-*.js'
       let blocked = true, failures = 0
       await p.route(path, route => {
         if (!blocked) return route.continue()
@@ -291,7 +291,7 @@ try {
     await p.getByTitle('Settings').click()
     const [download] = await Promise.all([p.waitForEvent('download'), click('Export career')])
     assert.deepEqual(JSON.parse(readFileSync(await download.path())), styled)
-    assert(assets.some(s => /Vale-.*glb/.test(s)))
+    assert(assets.some(s => /vale-.*\.vpk/.test(s)))
   })
 } finally {
   await browser.close()

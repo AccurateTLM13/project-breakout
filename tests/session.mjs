@@ -25,6 +25,7 @@ function memory() {
 try {
   const load = p => server.ssrLoadModule('/src/sim/' + p + '.ts')
   const { Match } = await load('match'), { PointTape } = await load('replay')
+  if (variant === 'vale') await (await server.ssrLoadModule('/src/vale6f/paint.js')).prepareRules()
   const { exhibition, DT, POINT_SECONDS } = await load('content')
   const game = new Match({ ...exhibition(8200), race: 20 }), tape = new PointTape(game.spec)
   assert.equal('presentation' in tape, !baseline)

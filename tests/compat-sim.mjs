@@ -11,6 +11,7 @@ try {
   const sim = name => server.ssrLoadModule('/src/sim/' + name + '.ts')
   const { Match } = await sim('match')
   const { setup, rookie, complete, reward, parseSave, fixture } = await sim('career')
+  if (vale) await (await server.ssrLoadModule('/src/vale6f/paint.js')).prepareRules()
   const { dailySetup, readDaily, recordDaily } = await sim('daily')
   const { styles, unlocked } = await sim('styles')
   const { MARKERS, LOADERS, COLORS, FIRE_MODES, VARIANTS, DT } = await sim('content')

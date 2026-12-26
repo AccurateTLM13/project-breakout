@@ -22,6 +22,7 @@ const server = await createServer({
 })
 try {
   const load = path => server.ssrLoadModule(path)
+  if (vale) await (await load('/src/vale6f/paint.js')).prepareRules()
   const { Match } = await load('/src/sim/match.ts')
   const { exhibition } = await load('/src/sim/content.ts')
   const game = new Match(exhibition())
